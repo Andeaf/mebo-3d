@@ -287,7 +287,6 @@
 
 .drawing__rail {
   fill: #8d9092;
-  stroke: #4c4a45;
 }
 
 .drawing__hidden {
@@ -295,6 +294,7 @@
   stroke: #4c4a45;
   stroke-dasharray: 5 4;
   opacity: 0.55;
+  shape-rendering: crispEdges;
 }
 
 .drawing__plinth {
@@ -332,8 +332,8 @@
 }
 
 .starters__back {
-  gap: 2px;
-  padding: 0 10px 0 4px;
+  gap: 0;
+  padding: 0 8px 0 2px;
 }
 
 .dialog {

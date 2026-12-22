@@ -48,7 +48,7 @@ export const en: Record<TranslationKey, string> = {
   'drawer.box': 'Drawer box (depth × height)',
   'drawer.moveHint':
     'Move the drawer with the arrows in the 3D view (10 mm steps; it snaps to the midpoint between its neighbours, hold Alt or Ctrl for a free move) or with ←/→ and PgUp/PgDn: 1 mm, Shift = 10 mm. A drawer always stays on the front.',
-  'drawer.hardwareHint': 'Every drawer comes with 1 pair of slides and 1 handle.',
+  'drawer.hardwareHint': 'Every drawer comes with 1 pair of slides and 1 handle. A drawer behind a door has no handle.',
 
   'preset.side': 'Side',
   'preset.top': 'Top',
