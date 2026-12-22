@@ -350,4 +350,17 @@ describe('the two example pieces', () => {
     const hardwareOf = (list: CutList) => cutListTables(list, 'combined', LABELS).at(-1)?.rows
     expect(hardwareOf(after)).toEqual(hardwareOf(before))
   })
+
+  it('keep rails of different lengths on rows of their own and add up equal ones', () => {
+    const railsOf = (...specs: CompartmentPieceSpec[]) =>
+      buildCutList(sceneInARow(specs.map(compartmentPieceOf)), SHIPPED)
+        .hardware.filter((row) => row.materialId === 'wardrobe-rail')
+        .map((row) => [row.quantity, row.cutLengthMm])
+    expect(railsOf(wardrobe(), wardrobe())).toEqual([[2, 572]])
+    const [longer] = railsOf(wardrobe(2100))
+    expect(longer[1]).toBeGreaterThan(572)
+    expect(railsOf(wardrobe(), wardrobe(2100))).toEqual([longer, [1, 572]])
+    const loose = sceneInARow([converted(wardrobe()), converted(wardrobe(2100))])
+    expect(buildCutList(loose, SHIPPED).hardware.filter((row) => row.cutLengthMm !== null)).toHaveLength(2)
+  })
 })
