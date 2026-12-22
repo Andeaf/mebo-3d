@@ -61,7 +61,7 @@ by unit tests and shipped in the Windows installer. The source is published
 | UI | React 19, TypeScript 7 |
 | 3D | Three.js 0.185 via @react-three/fiber 9 and @react-three/drei 10 |
 | State | zustand 5 |
-| Tests | Vitest 4 — 513 tests in 43 files, all running in plain Node |
+| Tests | Vitest 4 — 666 tests in 51 files, all running in plain Node; playwright-core drives the real app end to end |
 | Runtime | Node 24 for development; the installer targets Windows 10/11 x64 |
 
 No backend, no network, no environment variables: the application is fully
