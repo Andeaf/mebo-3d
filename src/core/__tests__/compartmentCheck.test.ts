@@ -5,7 +5,7 @@ import { generateCompartmentPiece } from '@core/compartment/generate'
 import { leavesOf, type CompartmentPieceSpec, type DoorGroup, type LeafContent } from '@core/compartment/spec'
 import { createStarterSpec } from '@core/compartment/starters'
 import { designWidthLimits, compartmentPieceOf } from '@core/design'
-import { rangeOf, wardrobe, FRONT } from './compartmentFixtures'
+import { rangeOf, tvBench, wardrobe, FRONT } from './compartmentFixtures'
 
 const empty = createStarterSpec('empty')
 const sized = (widthMm: number, heightMm: number, depthMm: number): CompartmentPieceSpec => ({
@@ -98,6 +98,52 @@ describe('refusals, table 2.4', () => {
     })
     expect(checkCompartmentPiece(resizePiece(spec, { heightMm: 771 }))).toBeNull()
     expect(checkCompartmentPiece(resizePiece(spec, { heightMm: 770 }))).not.toBeNull()
+  })
+})
+
+describe('a size under the general limit', () => {
+  it('names what the compartments of the TV bench need', () => {
+    const bench = resizePiece(tvBench(), { widthMm: 100 })
+    expect(checkCompartmentPiece(bench)).toMatchObject({
+      code: 'too-small',
+      axis: 'width',
+      content: 'drawers',
+      pieceMinMm: 522
+    })
+    expect(checkCompartmentPiece(resizePiece(bench, { widthMm: 521 }))).toMatchObject({ pieceMinMm: 522 })
+    expect(checkCompartmentPiece(resizePiece(bench, { widthMm: 522 }))).toBeNull()
+  })
+
+  it('names the height and the depth the contents need', () => {
+    const heightMm = smallestPieceMm(wardrobe(), 'heightMm')
+    expect(heightMm).toBeGreaterThan(136)
+    expect(checkCompartmentPiece(resizePiece(wardrobe(), { heightMm: 50 }))).toMatchObject({
+      code: 'too-small',
+      axis: 'height',
+      pieceMinMm: heightMm
+    })
+    expect(checkCompartmentPiece(resizePiece(wardrobe(), { depthMm: 50 }))).toEqual({
+      code: 'drawer-depth',
+      inner: true,
+      minMm: 308
+    })
+  })
+
+  it('names the limit raised by the doors when only they need more', () => {
+    const doubles = setDoors(empty, ['c-1'], 2)
+    const minMm = smallestPieceMm(doubles, 'widthMm')
+    expect(minMm).toBeGreaterThan(136)
+    expect(checkCompartmentPiece({ ...doubles, widthMm: 100 })).toMatchObject({ code: 'limit', field: 'widthMm', minMm })
+  })
+
+  it('keeps the general limit when nothing needs more, and above the largest size', () => {
+    expect(checkCompartmentPiece({ ...empty, widthMm: 100 })).toEqual({
+      code: 'limit',
+      field: 'widthMm',
+      minMm: 136,
+      maxMm: 4000
+    })
+    expect(checkCompartmentPiece({ ...tvBench(), widthMm: 4001 })).toMatchObject({ code: 'limit', minMm: 136 })
   })
 })
 
