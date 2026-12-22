@@ -19,9 +19,13 @@ by unit tests and shipped in the Windows installer. The source is published
 
 ## What it does
 
-- **Cabinet catalog.** Five parametric cabinet types — base, wall, tall,
-  drawer and drawer-over-doors — each with width/height/depth, shelves, door
-  leaves, drawer layouts and materials. Every cabinet is generated as a list
+- **Four steps.** Room, Cabinets, Finishes and Price, always clickable, with
+  the running total in view. One click places a cabinet; the bar under the
+  view edits the selected one.
+- **Cabinet catalog.** Nine parametric cabinet types — base, wall, tall,
+  drawer, drawer-over-doors, sink, oven with hob, fridge column and
+  dishwasher space — with their own sizes, doors, drawers and materials.
+  Appliances are drawn, never priced. Every cabinet is generated as a list
   of real cut panels (18 mm carcass, 3 mm back, overlay fronts, edge banding)
   plus its hardware.
 - **Custom pieces.** A one-off piece is built panel by panel inside an
@@ -34,6 +38,9 @@ by unit tests and shipped in the Windows installer. The source is published
   other and to the walls, turn their back to the wall they are dropped on,
   and can never overlap or leave the room — every placement goes through one
   gate in the core.
+- **Finishes.** One front material for the whole project with an override per
+  cabinet, a worktop material and a plinth. Example prices are marked as such
+  wherever they reach the total.
 - **Worktops.** Slabs are derived from the base-cabinet runs on every change
   (never stored), bridge mixed depths, resolve corners into butt joints and
   are priced per slab.
@@ -41,7 +48,7 @@ by unit tests and shipped in the Windows installer. The source is published
   of edge band, pieces of hardware) and every worktop slab is priced against
   an editable JSON price list; the quote updates on every edit.
 - **Direct manipulation with a safety net.** Drag, rotate, nudge with the
-  arrow keys, type coordinates, a translate gizmo for panels and drawers, a
+  arrow keys, type the distance from the wall, a translate gizmo for panels and drawers, a
   vertical arrow for hanging cabinets — and whole-document undo/redo with
   coalesced slider edits.
 - **Projects on disk.** One design = one `.mebo` file (versioned JSON with
@@ -88,7 +95,7 @@ flowchart LR
   end
   subgraph renderer["src/renderer — React + react-three-fiber"]
     viewport["viewport/\n3D scene, gizmos, chains"]
-    panels["panels/ piece/\nsidebar editors, quote"]
+    panels["shell/ steps/ catalogue/\nselection/ piece/ panels/\nsteps, selection bar, quote"]
   end
   subgraph main["src/main — Electron main"]
     ipc["dialogs, atomic file I/O,\nmenu, price-list merge"]
@@ -228,8 +235,10 @@ The Dutch user manual for the workshop is [HANDLEIDING.md](HANDLEIDING.md).
   can visually graze a neighbour's door swing.
 - Panels and drawers inside a custom piece are not collision-checked
   against each other; the 3D view is the review tool.
-- Worktop settings (material, thickness, overhang) are scene-wide; no
-  cutouts, end overhangs or edge profiles.
+- Worktop settings (material, overhang) are scene-wide; no cutouts, end
+  overhangs or edge profiles.
+- No corner cabinet: an L-kitchen keeps a dead corner of 610 × 610 mm under
+  the worktop.
 - Undo coalesces slider edits within a one-second window, so a drag that
   pauses longer becomes two entries.
 - The installer is unsigned and there is no auto-update feed.
