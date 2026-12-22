@@ -51,7 +51,7 @@ die er nog geen heeft, en wordt even breed.
   ruimte vóór de kasten is, ook al zie je nog een stuk vrije wand. Een
   bestaande kast kun je er nog wel zelf naartoe slepen.
 - Past een kast niet meer in de rij, maar is er nog wel een stuk over, dan
-  vraagt een melding of je hem op die maat wilt maken: "Hier is nog 400 mm
+  noemt een melding de wand en de maat: "Langs de achterwand is nog 400 mm
   over: 400 van maken?" Klik op **Maak 400 mm** of op **Sluiten**.
 - Bij een spoelkast, oven en kookplaat, koelkastkolom en vaatwasser wordt
   het apparaat getekend. Het apparaat zelf zit **niet in de prijs**.
@@ -65,7 +65,9 @@ die er nog geen heeft, en wordt even breed.
   altijd twee deuren;
 - **Dupliceren** en **Verwijderen** (in een smal venster alleen de
   pictogrammen);
-- **Meer**, voor alle andere opties.
+- **Meer**, voor alle andere opties. Die komen links te staan, op de plaats
+  van de kastenlijst. Met het kruisje, **Esc** of nog eens **Meer** gaan ze
+  weer dicht.
 
 Maak je een kast breder, dan schuiven de kasten rechts ervan op. Lukt dat
 niet, dan schuift de rij naar links. Past het helemaal niet, dan verandert
@@ -84,7 +86,7 @@ open. Bovenkasten schuiven niet mee met de onderkasten.
 - bij een onderkast de bovenkant: **twee latten** of een **dichte plaat**;
 - het materiaal van de kast;
 - een eigen **front** voor alleen deze kast;
-- de **wandafstand** links en rechts. Typ je een afstand, dan schuiven de
+- de afstand tot de wand: **Wand links** en **Wand rechts**. Typ je een afstand, dan schuiven de
   buurkasten zo nodig mee;
 - **Kwartslag draaien**.
 
@@ -98,11 +100,12 @@ terug. Pijl omhoog en omlaag tellen 1 mm op of af.
 midden van zijn buurman, dan wisselen ze van plaats. Kasten klikken tegen
 elkaar en tegen de wand, draaien vanzelf met hun rug naar de wand en kunnen
 nooit in elkaar staan. Trek je een kast ver van de wand, dan staat hij los.
+In het vooraanzicht schuift een kast alleen langs de wand.
 
 **Hoekkeuken.** Een hoekkast is er nog niet. Het programma laat in de hoek
 610 mm vrij, zodat alle deuren open kunnen. Het werkblad loopt over die hoek
-door. Zet je een hoek links, geef de eerste kast van de achterwand dan een
-wandafstand links van 610.
+door. Zet je een hoek links, typ dan bij de eerste kast van de
+achterwand 610 bij **Meer → Wand links**.
 
 **Beeld.** Rechtsboven in het beeld kies je **3D**, **Vooraanzicht** of
 **Bovenaanzicht**. In het vooraanzicht zie je één wand; je kiest welke. Klik
@@ -116,7 +119,8 @@ openen** laat de binnenkant zien en **Alles in beeld** zet het beeld goed.
   **Overal gelijk** worden ze weer gelijk.
 - **Werkblad**: klik op een materiaal. Het werkblad volgt vanzelf de
   onderkasten en krijgt de dikte van het gekozen materiaal.
-- **Plinthoogte**: typ de hoogte. 0 is geen plint. De onderkasten en het
+- **Plinthoogte**: typ de hoogte. Een nieuw project begint met 100 mm; 0 is
+  geen plint. De onderkasten en het
   werkblad gaan met de plint omhoog.
 - **Meer opties**: werkblad aan of uit, de overstek aan de voorkant en het
   materiaal van de plint.
@@ -217,7 +221,7 @@ voor die tekst.
 
 Vlak bij een wand of een buurkast, tot 30 mm, klikt een kast bij het
 schuiven met de pijltjes weer vast. Wil je daar een kleine afstand, typ hem
-dan bij **Meer → Wandafstand**.
+dan bij **Meer → Wand links** of **Wand rechts**.
 
 ## Prijzen aanpassen
 
