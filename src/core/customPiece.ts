@@ -1160,7 +1160,140 @@ function isFront(panel: CustomPanelSpec, spec: CustomPieceSpec): boolean {
   return panel.orientation === 'xy' && panel.originMm.z >= spec.depthMm
 }
 
-function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): CustomPanelSpec {
+interface Bay {
+  readonly x: Span
+  readonly y: Span
+}
+
+const USEFUL_GAP_MM = 100
+const NARROWEST_BAY_MM = CUSTOM_PIECE_LIMITS.panelSizeMm.min + 2 * SHELF_SIDE_CLEARANCE_MM
+
+function spansMeet(a: Span, b: Span): boolean {
+  return Math.min(a.to, b.to) - Math.max(a.from, b.from) > BESIDE_BOX_MM
+}
+
+function spanOfPanel(panel: CustomPanelSpec, axis: Axis): Span {
+  const { min, max } = panelExtent(panel)
+  return { from: min[axis], to: max[axis] }
+}
+
+function bayAt(
+  spec: CustomPieceSpec,
+  uprights: readonly CustomPanelSpec[],
+  at: { readonly x: number; readonly y: number }
+): Bay | null {
+  let x: Span = { from: 0, to: spec.widthMm }
+  let y: Span = { from: 0, to: spec.heightMm }
+  for (const upright of uprights) {
+    const across = spanOfPanel(upright, 'x')
+    const along = spanOfPanel(upright, 'y')
+    if (at.y <= along.from || at.y >= along.to) {
+      continue
+    }
+    if (at.x > across.from && at.x < across.to) {
+      return null
+    }
+    const isLeft = across.to <= at.x
+    if (isLeft ? across.to >= x.from : across.from <= x.to) {
+      x = isLeft ? { ...x, from: across.to } : { ...x, to: across.from }
+    }
+  }
+  for (const upright of uprights) {
+    const across = spanOfPanel(upright, 'x')
+    const along = spanOfPanel(upright, 'y')
+    const bounds = across.to === x.from || across.from === x.to
+    if (bounds && at.y > along.from && at.y < along.to) {
+      y = { from: Math.max(y.from, along.from), to: Math.min(y.to, along.to) }
+    }
+  }
+  return spanLength(x) < NARROWEST_BAY_MM ? null : { x, y }
+}
+
+function tallestGap(spec: CustomPieceSpec, bay: Bay): Span {
+  const taken = [
+    ...spec.panels
+      .filter((panel) => panel.orientation !== 'xy' && spansMeet(spanOfPanel(panel, 'x'), bay.x))
+      .map((panel) => spanOfPanel(panel, 'y')),
+    ...spec.drawers
+      .filter(({ originMm, widthMm }) => {
+        const centre = originMm.x + widthMm / 2
+        return centre > bay.x.from && centre < bay.x.to
+      })
+      .map(({ originMm, heightMm }) => ({ from: originMm.y, to: originMm.y + heightMm }))
+  ]
+  return widestFreeSpan(taken, bay.y.from, bay.y.to)
+}
+
+function bayOfElement(
+  spec: CustomPieceSpec,
+  uprights: readonly CustomPanelSpec[],
+  elementId: string
+): Bay | null {
+  if (uprights.some((upright) => upright.id === elementId)) {
+    return null
+  }
+  const box = elementAnchor(spec, elementId)?.box
+  const bay = box === undefined ? null : bayAt(spec, uprights, box.center)
+  return bay === null || box === undefined || box.size.x > spanLength(bay.x) + 2 * CARCASS_THICKNESS_MM
+    ? null
+    : bay
+}
+
+function roomFor(gapMm: number): number {
+  return gapMm >= CARCASS_THICKNESS_MM + USEFUL_GAP_MM ? 2 : gapMm >= CARCASS_THICKNESS_MM ? 1 : 0
+}
+
+function widestBay(spec: CustomPieceSpec, uprights: readonly CustomPanelSpec[]): Bay | null {
+  const middles = (edges: readonly number[], end: number): readonly number[] => {
+    const sorted = [...new Set([0, ...edges, end])].sort((a, b) => a - b)
+    return sorted.slice(1).map((edge, index) => (sorted[index] + edge) / 2)
+  }
+  const edgesOf = (axis: Axis): readonly number[] =>
+    uprights.flatMap((upright) => {
+      const { from, to } = spanOfPanel(upright, axis)
+      return [from, to]
+    })
+  const bays = middles(edgesOf('y'), spec.heightMm).flatMap((y) =>
+    middles(edgesOf('x'), spec.widthMm).flatMap((x) => {
+      const bay = bayAt(spec, uprights, { x, y })
+      return bay === null ? [] : [{ bay, gapMm: spanLength(tallestGap(spec, bay)) }]
+    })
+  )
+  const best = bays.reduce<(typeof bays)[number] | null>((found, candidate) => {
+    if (found === null) {
+      return candidate
+    }
+    const roomier = roomFor(candidate.gapMm) - roomFor(found.gapMm)
+    if (roomier !== 0) {
+      return roomier > 0 ? candidate : found
+    }
+    const wider = spanLength(candidate.bay.x) - spanLength(found.bay.x)
+    return wider > SAME_MM || (wider > -SAME_MM && candidate.gapMm > found.gapMm + SAME_MM)
+      ? candidate
+      : found
+  }, null)
+  return best?.bay ?? null
+}
+
+function shelfPlace(spec: CustomPieceSpec, besideId: string | null, depth: Span): Bay {
+  const uprights = spec.panels.filter(
+    (panel) => panel.orientation === 'yz' && spansMeet(spanOfPanel(panel, 'z'), depth)
+  )
+  const bay = (besideId === null ? null : bayOfElement(spec, uprights, besideId)) ??
+    widestBay(spec, uprights) ?? {
+      x: { from: 0, to: spec.widthMm },
+      y: { from: 0, to: spec.heightMm }
+    }
+  const gap = tallestGap(spec, bay)
+  return { x: bay.x, y: spanLength(gap) >= CARCASS_THICKNESS_MM ? gap : bay.y }
+}
+
+function presetPanel(
+  spec: CustomPieceSpec,
+  preset: PanelPreset,
+  id: string,
+  besideId: string | null
+): CustomPanelSpec {
   const t = CARCASS_THICKNESS_MM
   const { widthMm: w, heightMm: h, depthMm: d } = spec
   switch (preset) {
@@ -1190,28 +1323,17 @@ function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): Cu
       }
     }
     case 'shelf': {
-      // Centre it in the tallest free gap between the horizontal panels, so
-      // repeated clicks fan out instead of piling up; sized to the interior
-      // (Phase 12): between the sides' inner faces with the side clearance,
-      // from the back's front face plus the rear clearance to the front
-      // setback. Without a side or a back the envelope face is the bound.
-      const bounds = interiorBounds(spec)
-      const gap = widestFreeSpan(
-        occupiedAlong(spec.panels, 'y', (panel) => panel.orientation === 'xz'),
-        0,
-        h
-      )
-      const range = spanLength(gap) >= t ? gap : { from: 0, to: h }
-      const rearZ = bounds.min.z + SHELF_REAR_CLEARANCE_MM
+      const rearZ = interiorBounds(spec).min.z + SHELF_REAR_CLEARANCE_MM
+      const place = shelfPlace(spec, besideId, { from: rearZ, to: d - SHELF_FRONT_SETBACK_MM })
       return carcassPanel(
         id,
         'shelf',
         'xz',
-        bounds.max.x - bounds.min.x - 2 * SHELF_SIDE_CLEARANCE_MM,
+        cutToTenth(spanLength(place.x) - 2 * SHELF_SIDE_CLEARANCE_MM),
         d - rearZ - SHELF_FRONT_SETBACK_MM,
         {
-          x: bounds.min.x + SHELF_SIDE_CLEARANCE_MM,
-          y: Math.round((range.from + range.to) / 2 - t / 2),
+          x: place.x.from + SHELF_SIDE_CLEARANCE_MM,
+          y: Math.round((place.y.from + place.y.to) / 2 - t / 2),
           z: rearZ
         }
       )
@@ -1269,13 +1391,20 @@ function appendPanel(spec: CustomPieceSpec, panel: CustomPanelSpec): PanelChange
   return { spec: { ...spec, panels: [...spec.panels, fitted] }, panelId: fitted.id }
 }
 
-/** Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE. */
-export function addPresetPanel(spec: CustomPieceSpec, preset: PanelPreset): PanelChange | null {
+/**
+ * Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE.
+ * A shelf goes into the compartment of the element `besideId`, else into the widest.
+ */
+export function addPresetPanel(
+  spec: CustomPieceSpec,
+  preset: PanelPreset,
+  besideId: string | null = null
+): PanelChange | null {
   if (spec.panels.length >= MAX_PANELS_PER_PIECE) {
     return null
   }
   const id = `panel-${nextPanelNumberFor(spec)}`
-  return appendPanel(spec, presetPanel(spec, preset, id))
+  return appendPanel(spec, presetPanel(spec, preset, id, besideId))
 }
 
 /**

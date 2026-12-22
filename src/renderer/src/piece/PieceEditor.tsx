@@ -65,7 +65,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
     updateSelectedDesign({ kind: CUSTOM_PIECE_KIND, spec: commitPieceEdit(spec, next) }, coalesceKey)
 
   const addPreset = (preset: (typeof PANEL_PRESETS)[number]): void => {
-    const change = addPresetPanel(spec, preset)
+    const change = addPresetPanel(spec, preset, selectedElementId)
     if (change !== null) {
       onSpec(change.spec)
       selectElement(change.panelId)
