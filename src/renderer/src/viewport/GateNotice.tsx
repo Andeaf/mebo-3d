@@ -2,6 +2,7 @@ import { useEffect, type ReactElement } from 'react'
 import { designFootprintSize } from '@core/catalog/registry'
 import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
 import { useT, type Translate } from '../i18n'
+import './viewport.css'
 
 const GATE_NOTICE_MS = 3000
 const DETAILED_NOTICE_MS = 7000
@@ -26,6 +27,7 @@ export function GateNotice(): ReactElement | null {
   const t = useT()
   const notice = useAppStore((state) => state.gateNotice)
   const dismiss = useAppStore((state) => state.dismissGateNotice)
+  const belowBar = useAppStore((state) => state.view === 'front')
   const acceptRowOffer = useAppStore((state) => state.acceptRowOffer)
 
   useEffect(() => {
@@ -43,24 +45,33 @@ export function GateNotice(): ReactElement | null {
   if (notice === null) {
     return null
   }
-  if (notice.offer !== null) {
-    return (
-      <div className="gate-notice" role="status">
-        <p>{offerText(t, notice.offer)}</p>
-        <div className="gate-notice__actions">
-          <button type="button" onClick={acceptRowOffer}>
-            {t('gate.offerAccept').replace('{mm}', String(notice.offer.row.widthMm))}
-          </button>
-          <button type="button" onClick={() => dismiss(notice.nonce)}>
-            {t('gate.dismiss')}
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const { offer, nonce } = notice
   return (
-    <button type="button" className="gate-notice" role="status" onClick={() => dismiss(notice.nonce)}>
-      {refusalText(t, notice)}
-    </button>
+    <div className={`v-msg${belowBar ? ' v-msg--below' : ''}`} role="status">
+      <div>
+        <p>{offer === null ? refusalText(t, notice) : offerText(t, offer)}</p>
+        {offer !== null && (
+          <div className="v-msg__actions">
+            <button type="button" onClick={acceptRowOffer}>
+              {t('gate.offerAccept').replace('{mm}', String(offer.row.widthMm))}
+            </button>
+            <button type="button" className="v-msg__quiet" onClick={() => dismiss(nonce)}>
+              {t('gate.dismiss')}
+            </button>
+          </div>
+        )}
+      </div>
+      {offer === null && (
+        <button
+          type="button"
+          className="v-msg__close"
+          aria-label={t('gate.dismiss')}
+          title={t('gate.dismiss')}
+          onClick={() => dismiss(nonce)}
+        >
+          ×
+        </button>
+      )}
+    </div>
   )
 }

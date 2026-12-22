@@ -6,8 +6,9 @@ import type { CustomPieceSpec, PieceAxis } from '@core/customPiece'
 import type { PlacedCabinet } from '@core/scene'
 import type { Vec3 } from '@core/units'
 import { formatQuantity } from '../format'
+import './viewport.css'
 
-const CHAIN_COLOR = '#5aa9ff'
+const CHAIN_COLOR = '#2f6df6'
 /** In front of the fronts (the overlay zone), clear of the gizmo's plane handles. */
 const FRONT_OFFSET_MM = 40
 /** Above the piece, for the depth chains. */
@@ -54,7 +55,7 @@ function GapLine({ gap, axis, through, snapped }: { gap: ChainGap; axis: PieceAx
     [toPoint(withAxis(withAxis(end, axis, gap.toMm - head), perp, through[perp] - wing)), toPoint(end)]
   ]
   const emphasis = gap.own ? 1 : 0.45
-  const className = `chain-label${gap.own ? ' chain-label--own' : ''}${gap.own && snapped ? ' chain-label--snapped' : ''}`
+  const className = `v-chain${gap.own ? ' v-chain--own' : ''}${gap.own && snapped ? ' v-chain--snapped' : ''}`
   return (
     <>
       {strokes.map((points, index) => (

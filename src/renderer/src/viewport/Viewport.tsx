@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
-import { ContactShadows, Grid, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
+import { BackSide, NeutralToneMapping, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import {
   designMountingHeightMm,
   designWithMountingHeightMm,
@@ -10,20 +18,26 @@ import {
 } from '@core/catalog/registry'
 import { elementAnchor, nudgeElement, CUSTOM_PIECE_KIND } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
-import { carcassBottomMm, placedCabinetRect, placedVerticalInterval } from '@core/footprint'
-import { roomInteriorRect } from '@core/room'
-import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
-import { useWorktops } from '@state/selectors'
+import { carcassBottomMm, frontDirection, placedCabinetRect, placedVerticalInterval } from '@core/footprint'
+import { wallOf } from '@core/placement'
+import { effectiveFrontMaterialId, findPlacedCabinet, type PlacedCabinet } from '@core/scene'
+import { usePlinths, useWorktops } from '@state/selectors'
 import { useAppStore } from '@state/store'
+import { useT } from '../i18n'
 import { isFieldPending } from '../panels/pendingField'
+import { CameraRig } from './CameraRig'
+import { rightAlongWall, wallNormal } from './framing'
 import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
+import { visibleOnWall } from './labels'
 import { DimensionChains } from './DimensionChain'
-import { MeasureLine } from './MeasureLine'
 import { MountingGizmo } from './MountingGizmo'
 import { ElementGizmo, type GizmoHandle } from './ElementGizmo'
-import { PlacedCabinetMesh } from './PlacedCabinetMesh'
-import { RoomView } from './RoomView'
-import { WorktopView } from './WorktopView'
+import { CabinetMesh, OpenPiece, SelectionOutline } from './PlacedCabinetMesh'
+import { RoomLight, RoomView } from './RoomView'
+import { ViewBar } from './ViewBar'
+import { LabelProjector, useLabelSet, WidthLabels, type LabelSet } from './WidthLabels'
+import { RowPartsView } from './WorktopView'
+import './viewport.css'
 
 /** Horizontal drag plane at a given height (meters); y = 0 for floor kinds. */
 function planeAtHeight(heightMeters: number): Plane {
@@ -36,49 +50,35 @@ interface DragState {
   offsetZ: number
   attemptedX: number
   attemptedZ: number
-  /** The cabinet's own bottom: dragging a wall cabinet must not parallax. */
-  plane: Plane
+  readonly alongWall: 'x' | 'z' | null
+  /** The cabinet's own bottom, or its front when a wall is seen straight on: dragging must not parallax. */
+  readonly plane: Plane
 }
 
-/** World-mm box to frame: floor rect plus a vertical interval. */
-interface FrameBounds {
-  readonly minX: number
-  readonly maxX: number
-  readonly minY: number
-  readonly maxY: number
-  readonly minZ: number
-  readonly maxZ: number
-}
+const BACKGROUND = '#e9e7e1'
+const RENDERER = { toneMapping: NeutralToneMapping } as const
+const CLICK_TOLERANCE_PX = 5
 
-interface CameraPose {
-  readonly position: Vector3
-  readonly target: Vector3
-}
-
-/** Moves the camera back along its current view direction until `bounds` fits, and looks at its centre. */
-function frameBounds(
-  camera: PerspectiveCamera,
-  controls: OrbitControlsImpl,
-  bounds: FrameBounds,
-  padding: number
-): void {
-  const center = new Vector3(
-    (bounds.minX + bounds.maxX) / 2000,
-    (bounds.minY + bounds.maxY) / 2000,
-    (bounds.minZ + bounds.maxZ) / 2000
+function frontPlane(placed: PlacedCabinet): Plane {
+  const rect = placedCabinetRect(placed)
+  const { x, z } = frontDirection(placed.rotationDeg)
+  return new Plane().setFromNormalAndCoplanarPoint(
+    new Vector3(x, 0, z),
+    new Vector3(
+      (x > 0 ? rect.maxX : rect.minX) / 1000,
+      0,
+      (z > 0 ? rect.maxZ : rect.minZ) / 1000
+    )
   )
-  const spanX = (bounds.maxX - bounds.minX) / 1000
-  const spanY = (bounds.maxY - bounds.minY) / 1000
-  const spanZ = (bounds.maxZ - bounds.minZ) / 1000
-  const radius = Math.max(0.6, Math.sqrt(spanX * spanX + spanY * spanY + spanZ * spanZ) / 2)
-  const distance = (radius / Math.sin((camera.fov * Math.PI) / 360)) * padding
-  const direction = camera.position.clone().sub(controls.target).normalize()
-  camera.position.copy(center.clone().add(direction.multiplyScalar(distance)))
-  controls.target.copy(center)
-  controls.update()
 }
 
-function SceneContents(): ReactElement {
+interface SceneContentsProps {
+  readonly visible: readonly PlacedCabinet[]
+  readonly labels: LabelSet
+  readonly labelLayerRef: RefObject<HTMLDivElement | null>
+}
+
+function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): ReactElement {
   const scene = useAppStore((state) => state.scene)
   const selectedCabinetId = useAppStore((state) => state.selectedCabinetId)
   const editingPieceId = useAppStore((state) => state.editor.editingPieceId)
@@ -99,21 +99,24 @@ function SceneContents(): ReactElement {
   const cancelGesture = useAppStore((state) => state.cancelGesture)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
-  const fitViewNonce = useAppStore((state) => state.fitViewNonce)
+  const deleteSelected = useAppStore((state) => state.deleteSelected)
+  const duplicateSelected = useAppStore((state) => state.duplicateSelected)
+  const view = useAppStore((state) => state.view)
+  const frontWall = useAppStore((state) => state.frontWall)
+  const doorsOpen = useAppStore((state) => state.doorsOpen)
   const priceDb = useAppStore((state) => state.priceDb)
   const showDimensions = useAppStore((state) => state.showDimensions)
   const toggleDimensions = useAppStore((state) => state.toggleDimensions)
   const snapHint = useAppStore((state) => state.snapHint)
   const slabs = useWorktops()
+  const plinths = usePlinths()
   const editing = editingPieceId !== null
 
-  const { camera, gl } = useThree()
+  const { camera, gl, invalidate } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const raycaster = useMemo(() => new Raycaster(), [])
   const dragRef = useRef<DragState | null>(null)
   const [dragging, setDragging] = useState(false)
-  /** Where the camera stood before the editor framed the piece; restored on exit. */
-  const poseBeforeEditRef = useRef<CameraPose | null>(null)
   /**
    * The mounted gizmo, if any. Its control and r3f's picking listen to the
    * same canvas, so a press on a handle must not also reach the meshes or
@@ -125,6 +128,22 @@ function SceneContents(): ReactElement {
     gizmoRef.current = handle
   }, [])
   const pointerOnGizmo = useCallback((): boolean => gizmoRef.current?.isActive() ?? false, [])
+
+  useLayoutEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    const redraw = (): void => {
+      gl.shadowMap.needsUpdate = true
+      invalidate()
+    }
+    gl.domElement.addEventListener('webglcontextrestored', redraw)
+    return () => gl.domElement.removeEventListener('webglcontextrestored', redraw)
+  }, [gl, invalidate])
+
+  useLayoutEffect(() => {
+    gl.shadowMap.needsUpdate = true
+  }, [gl, scene, visible, slabs, plinths, priceDb, doorsOpen, view, frontWall, editingPieceId])
+
+  useLayoutEffect(() => invalidate())
 
   const pointOnPlaneMm = (event: PointerEvent, plane: Plane): { x: number; z: number } | null => {
     const rect = gl.domElement.getBoundingClientRect()
@@ -151,7 +170,9 @@ function SceneContents(): ReactElement {
     if (event.button !== 0) {
       return
     }
-    const plane = planeAtHeight(carcassBottomMm(placed, scene.plinth.heightMm) / 1000)
+    const alongX = placed.rotationDeg === 0 || placed.rotationDeg === 180
+    const plane =
+      view === 'front' ? frontPlane(placed) : planeAtHeight(carcassBottomMm(placed, scene.plinth.heightMm) / 1000)
     const grabPoint = pointOnPlaneMm(event.nativeEvent, plane)
     if (grabPoint === null) {
       return
@@ -162,6 +183,7 @@ function SceneContents(): ReactElement {
       offsetZ: placed.positionZ - grabPoint.z,
       attemptedX: placed.positionX,
       attemptedZ: placed.positionZ,
+      alongWall: view !== 'front' ? null : alongX ? 'x' : 'z',
       plane
     }
     if (controlsRef.current !== null) {
@@ -170,6 +192,12 @@ function SceneContents(): ReactElement {
     beginGesture()
     setDragging(true)
   }
+
+  const startDragRef = useRef(startDrag)
+  startDragRef.current = startDrag
+  const onPress = useCallback((placed: PlacedCabinet, event: ThreeEvent<PointerEvent>): void => {
+    startDragRef.current(placed, event)
+  }, [])
 
   const finishDrag = useCallback((): void => {
     dragRef.current = null
@@ -201,8 +229,12 @@ function SceneContents(): ReactElement {
       if (point === null) {
         return
       }
-      drag.attemptedX = point.x + drag.offsetX
-      drag.attemptedZ = point.z + drag.offsetZ
+      if (drag.alongWall !== 'z') {
+        drag.attemptedX = point.x + drag.offsetX
+      }
+      if (drag.alongWall !== 'x') {
+        drag.attemptedZ = point.z + drag.offsetZ
+      }
       moveSelected(drag.attemptedX, drag.attemptedZ)
     }
     const onPointerUp = (): void => {
@@ -233,7 +265,13 @@ function SceneContents(): ReactElement {
         if (gizmoRef.current?.isDragging() ?? false) {
           return
         }
-        const { scene: current, editor, selectedCabinetId: selectedId } = useAppStore.getState()
+        const {
+          scene: current,
+          editor,
+          selectedCabinetId: selectedId,
+          view: currentView,
+          frontWall: currentWall
+        } = useAppStore.getState()
         const distance = nudgeDistanceMm(command)
         const piece = editor.editingPieceId === null ? undefined : findPlacedCabinet(current, editor.editingPieceId)
         if (piece !== undefined) {
@@ -279,6 +317,13 @@ function SceneContents(): ReactElement {
           return
         }
         event.preventDefault()
+        if (currentView === 'front') {
+          if (command.axis === 'x') {
+            const right = rightAlongWall(wallNormal(current.room, currentWall))
+            nudgeSelected(right.x * distance, right.z * distance)
+          }
+          return
+        }
         nudgeSelected(command.axis === 'x' ? distance : 0, command.axis === 'z' ? distance : 0)
         return
       }
@@ -291,6 +336,19 @@ function SceneContents(): ReactElement {
           event.preventDefault()
           redo()
           break
+        case 'delete':
+        case 'duplicate': {
+          event.preventDefault()
+          const { editor, gestureBase } = useAppStore.getState()
+          if (!event.repeat && editor.editingPieceId === null && gestureBase === null) {
+            if (command === 'delete') {
+              deleteSelected()
+            } else {
+              duplicateSelected()
+            }
+          }
+          break
+        }
         case 'rotate':
           rotateSelected() // a no-op while a piece is open
           break
@@ -312,108 +370,100 @@ function SceneContents(): ReactElement {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [undo, redo, rotateSelected, toggleDimensions, exitPieceEditor, cancelDrag, updateSelectedDesign, nudgeSelected])
+  }, [
+    undo,
+    redo,
+    rotateSelected,
+    toggleDimensions,
+    exitPieceEditor,
+    cancelDrag,
+    updateSelectedDesign,
+    nudgeSelected,
+    deleteSelected,
+    duplicateSelected
+  ])
 
-  // Runs on mount too (nonce 0), so the room is framed from the first frame:
-  // OrbitControls does not apply its target prop before the first render.
-  useEffect(() => {
-    const currentScene = useAppStore.getState().scene
-    const controls = controlsRef.current
-    if (controls === null || !(camera instanceof PerspectiveCamera)) {
-      return
-    }
-    // Frame the room: every cabinet is inside it by invariant, so this always
-    // contains the furniture too — including anything hanging on a wall.
-    const bounds = roomInteriorRect(currentScene.room)
-    const maxTopMm = Math.max(
-      currentScene.room.wallHeightMm,
-      ...currentScene.cabinets.map((cabinet) => placedVerticalInterval(cabinet, currentScene.plinth.heightMm).topMm)
-    )
-    frameBounds(camera, controls, { ...bounds, minY: 0, maxY: maxTopMm }, 1.15)
-    // Reacts to the nonce only; the scene is read fresh via getState above.
-  }, [fitViewNonce])
-
-  // Entering the editor frames the piece; leaving it puts the camera back.
-  // The frame follows the piece when it MOVES (the gate relocated it, or it
-  // went up on the wall) but not when it merely resizes, so a slider drag
-  // does not make the camera jump.
   const editedPiece = editingPieceId === null ? undefined : findPlacedCabinet(scene, editingPieceId)
-  const editedBottomMm = editedPiece === undefined ? 0 : carcassBottomMm(editedPiece, scene.plinth.heightMm)
   // Scene mode: the vertical arrow on the selected item while it hangs (and
   // for the rest of a drag that just put it on the floor).
   const selectedCabinet = selectedCabinetId === null ? undefined : findPlacedCabinet(scene, selectedCabinetId)
   const selectedMountingMm = selectedCabinet === undefined ? null : designMountingHeightMm(selectedCabinet.design)
   const showMountingGizmo =
-    !editing && selectedCabinet !== undefined && (selectedMountingMm !== null || mountingDrag)
+    !editing && view !== 'top' && selectedCabinet !== undefined && (selectedMountingMm !== null || mountingDrag)
+  const lifts = useMemo(() => {
+    const carcassTops = new Map(
+      scene.cabinets.map((placed) => [placed.id, placedVerticalInterval(placed, scene.plinth.heightMm).topMm])
+    )
+    return new Map(
+      slabs.flatMap((slab) =>
+        slab.memberIds.map((id): [string, number] => [id, slab.topMm - (carcassTops.get(id) ?? slab.topMm)])
+      )
+    )
+  }, [scene, slabs])
+  const visibleIds = useMemo(() => new Set(visible.map((placed) => placed.id)), [visible])
+  const shownSlabs = useMemo(
+    () => slabs.filter((slab) => slab.memberIds.some((id) => visibleIds.has(id))),
+    [slabs, visibleIds]
+  )
+  const shownPlinths = useMemo(
+    () => plinths.filter((strip) => strip.memberIds.some((id) => visibleIds.has(id))),
+    [plinths, visibleIds]
+  )
+
+  const missPressRef = useRef<{ readonly x: number; readonly y: number } | null>(null)
   useEffect(() => {
-    const controls = controlsRef.current
-    if (controls === null || !(camera instanceof PerspectiveCamera)) {
-      return
-    }
-    if (editingPieceId !== null) {
-      const placed = findPlacedCabinet(useAppStore.getState().scene, editingPieceId)
-      if (placed === undefined) {
+    const onPointerUp = (event: PointerEvent): void => {
+      const press = missPressRef.current
+      missPressRef.current = null
+      if (press === null || Math.hypot(event.clientX - press.x, event.clientY - press.y) > CLICK_TOLERANCE_PX) {
         return
       }
-      if (poseBeforeEditRef.current === null) {
-        poseBeforeEditRef.current = {
-          position: camera.position.clone(),
-          target: controls.target.clone()
-        }
+      if (useAppStore.getState().editor.editingPieceId !== null) {
+        selectElement(null)
+      } else {
+        selectCabinet(null)
       }
-      const rect = placedCabinetRect(placed)
-      const { bottomMm, topMm } = placedVerticalInterval(placed, useAppStore.getState().scene.plinth.heightMm)
-      frameBounds(camera, controls, { ...rect, minY: bottomMm, maxY: topMm }, 1.6)
-    } else if (poseBeforeEditRef.current !== null) {
-      camera.position.copy(poseBeforeEditRef.current.position)
-      controls.target.copy(poseBeforeEditRef.current.target)
-      controls.update()
-      poseBeforeEditRef.current = null
     }
-  }, [
-    editingPieceId,
-    editedPiece?.positionX,
-    editedPiece?.positionZ,
-    editedPiece?.rotationDeg,
-    editedBottomMm,
-    camera
-  ])
+    window.addEventListener('pointerup', onPointerUp)
+    return () => window.removeEventListener('pointerup', onPointerUp)
+  }, [selectCabinet, selectElement])
 
   return (
     <>
-      <color attach="background" args={['#1d2026']} />
-      <ambientLight intensity={0.65} />
-      <directionalLight position={[3, 6, 4]} intensity={1.2} />
-      <directionalLight position={[-4, 3, -3]} intensity={0.35} />
+      <color attach="background" args={[BACKGROUND]} />
+      <RoomLight room={scene.room} view={view} frontWall={frontWall} />
+      <CameraRig controlsRef={controlsRef} />
+      <LabelProjector labels={labels} layerRef={labelLayerRef} view={view} />
 
-      {scene.cabinets.map((placed) =>
-        editing ? (
-          <PlacedCabinetMesh
+      {visible.map((placed) =>
+        placed.id === editingPieceId ? (
+          <OpenPiece
             key={placed.id}
             placed={placed}
-            selected={placed.id === selectedCabinetId}
+            frontMaterialId={effectiveFrontMaterialId(scene, placed)}
+            plinthMm={scene.plinth.heightMm}
             priceDb={priceDb}
-            editing={placed.id === editingPieceId}
             selectedElementId={selectedElementId}
             onSelectElement={selectElement}
             pointerBlocked={pointerOnGizmo}
-            dimmed={placed.id !== editingPieceId}
           />
         ) : (
-          <PlacedCabinetMesh
+          <CabinetMesh
             key={placed.id}
             placed={placed}
-            selected={placed.id === selectedCabinetId}
+            frontMaterialId={effectiveFrontMaterialId(scene, placed)}
+            plinthMm={scene.plinth.heightMm}
+            worktopLiftMm={lifts.get(placed.id) ?? 0}
+            doorsOpen={doorsOpen}
             priceDb={priceDb}
-            onPointerDown={(event) => startDrag(placed, event)}
-            // Selects on the first press, opens the editor on the second; a
-            // no-op for catalog cabinets (the store checks the family).
-            onDoubleClick={(event) => {
-              event.stopPropagation()
-              enterPieceEditor()
-            }}
+            dimmed={editing}
+            onPress={onPress}
+            onOpen={enterPieceEditor}
           />
         )
+      )}
+      {!editing && selectedCabinet !== undefined && visibleIds.has(selectedCabinet.id) && (
+        <SelectionOutline placed={selectedCabinet} plinthMm={scene.plinth.heightMm} />
       )}
 
       {/* The translate gizmo on the selected element (a panel or a drawer) of the open piece, and its dimension chains. */}
@@ -441,8 +491,9 @@ function SceneContents(): ReactElement {
         )}
 
       {/* The vertical arrow on a hanging item: drags its mounting height. */}
-      {showMountingGizmo && selectedCabinet !== undefined && (
+      {showMountingGizmo && selectedCabinet !== undefined && visibleIds.has(selectedCabinet.id) && (
         <MountingGizmo
+          key={view}
           placed={selectedCabinet}
           mountingHeightMm={selectedMountingMm ?? 0}
           onHandle={setGizmoHandle}
@@ -451,64 +502,46 @@ function SceneContents(): ReactElement {
       )}
 
       {/* Derived from the scene, never picked: a click on a slab reaches the cabinet under it. */}
-      <WorktopView slabs={slabs} priceDb={priceDb} dimmed={editing} />
+      <RowPartsView slabs={shownSlabs} plinths={shownPlinths} priceDb={priceDb} dimmed={editing} />
 
-      <RoomView room={scene.room} />
+      <RoomView room={scene.room} view={view} frontWall={frontWall} />
 
-      {!editing && <MeasureLine />}
-
-      {/* Invisible catcher below the grid: clicking empty floor deselects (the panel while editing). */}
       <mesh
-        rotation-x={-Math.PI / 2}
-        position={[0, -0.002, 0]}
-        onPointerDown={() => {
-          if (pointerOnGizmo()) {
-            return // the press is the gizmo's; clearing the selection would unmount it mid-drag
-          }
-          if (editing) {
-            selectElement(null)
-          } else if (!dragging) {
-            selectCabinet(null)
+        visible={false}
+        onPointerDown={(event) => {
+          if (!pointerOnGizmo() && event.button === 0) {
+            missPressRef.current = { x: event.nativeEvent.clientX, y: event.nativeEvent.clientY }
           }
         }}
       >
-        <planeGeometry args={[400, 400]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <boxGeometry args={[400, 400, 400]} />
+        <meshBasicMaterial side={BackSide} />
       </mesh>
-
-      <ContactShadows position={[0, 0.001, 0]} opacity={0.35} scale={6} blur={2.4} far={1.4} />
-      {/* Confined to the room floor: the grid stops where the walls start. */}
-      <Grid
-        position={[0, 0, 0]}
-        args={[scene.room.widthMm / 1000, scene.room.lengthMm / 1000]}
-        cellSize={0.1}
-        cellThickness={0.6}
-        cellColor="#3a3e46"
-        sectionSize={0.5}
-        sectionThickness={1}
-        sectionColor="#4c5261"
-        fadeDistance={30}
-        fadeStrength={1}
-      />
-      <OrbitControls
-        ref={controlsRef}
-        makeDefault
-        target={[0, 0.9, 0]}
-        enableDamping
-        minDistance={0.4}
-        maxDistance={12}
-        maxPolarAngle={Math.PI / 2 - 0.01}
-      />
     </>
   )
 }
 
 export function Viewport(): ReactElement {
+  const t = useT()
+  const scene = useAppStore((state) => state.scene)
+  const view = useAppStore((state) => state.view)
+  const frontWall = useAppStore((state) => state.frontWall)
+  const selectedId = useAppStore((state) => state.selectedCabinetId)
+  const editing = useAppStore((state) => state.editor.editingPieceId !== null)
+  const labelLayerRef = useRef<HTMLDivElement | null>(null)
+  const visible = useMemo(
+    () => (view === 'front' ? visibleOnWall(scene, frontWall, wallOf) : scene.cabinets),
+    [scene, view, frontWall]
+  )
+  const labels = useLabelSet(scene, visible, view, editing ? null : selectedId)
   return (
-    // Outside the default room's front-right corner, so the near walls hide
-    // themselves; the fit-view on mount then frames whatever room is loaded.
-    <Canvas camera={{ position: [4.4, 3.3, 5.4], fov: 42 }}>
-      <SceneContents />
-    </Canvas>
+    <div className="v-view">
+      <Canvas frameloop="demand" shadows="percentage" gl={RENDERER}>
+        <SceneContents visible={visible} labels={labels} labelLayerRef={labelLayerRef} />
+      </Canvas>
+      <WidthLabels labels={labels} layerRef={labelLayerRef} />
+      {!editing && <ViewBar />}
+      {scene.cabinets.length === 0 && <p className="v-empty">{t('view.empty')}</p>}
+    </div>
   )
 }

@@ -1,64 +1,76 @@
-import type { ReactElement } from 'react'
-import { Edges } from '@react-three/drei'
+import { useMemo, type ReactElement } from 'react'
+import type { FloorRect } from '@core/footprint'
 import type { PriceDatabase } from '@core/materials'
+import type { PlinthStrip } from '@core/plinthLayout'
 import type { WorktopSlab } from '@core/worktopLayout'
-import { colorForMaterial, darken, FALLBACK_WORKTOP_COLOR } from './materialColor'
+import { finishOf, type Part } from './cabinetParts'
+import { FALLBACK_PANEL_COLOR, FALLBACK_WORKTOP_COLOR } from './materialColor'
+import { useLines, useSolid } from './PlacedCabinetMesh'
+import { surfaces } from './surfaces'
 
-/** A slab is one box (no stacked alphas), so it can stay a little more visible than a dimmed cabinet. */
-const DIMMED_OPACITY = 0.12
+const WORLD_ORIGIN = { x: 0, y: 0, z: 0 }
+const ignorePointer = (): null => null
 
-interface WorktopViewProps {
-  readonly slabs: readonly WorktopSlab[]
-  readonly priceDb: PriceDatabase | null
-  /** Edit mode: faded with the other cabinets so the open piece stands out. */
-  readonly dimmed?: boolean
+function slabPart(
+  rect: FloorRect,
+  bottomMm: number,
+  topMm: number,
+  axis: 'x' | 'z',
+  finish: Part['finish']
+): Part {
+  return {
+    box: {
+      center: { x: (rect.minX + rect.maxX) / 2, y: (bottomMm + topMm) / 2, z: (rect.minZ + rect.maxZ) / 2 },
+      size: { x: rect.maxX - rect.minX, y: topMm - bottomMm, z: rect.maxZ - rect.minZ }
+    },
+    finish,
+    grain: axis,
+    outlined: true,
+    motion: null
+  }
 }
 
-/**
- * The derived worktop slabs: one box per slab, drawn in world space (every
- * slab is world-axis-aligned because rotations are multiples of 90°),
- * coloured by the worktop material with darker edges. Never a pick target —
- * a click falls through to the cabinet underneath — and not selectable in
- * Phase 7.
- */
-export function WorktopView({ slabs, priceDb, dimmed = false }: WorktopViewProps): ReactElement {
+interface RowPartsViewProps {
+  readonly slabs: readonly WorktopSlab[]
+  readonly plinths: readonly PlinthStrip[]
+  readonly priceDb: PriceDatabase | null
+  readonly dimmed: boolean
+}
+
+export function RowPartsView({ slabs, plinths, priceDb, dimmed }: RowPartsViewProps): ReactElement | null {
+  const parts = useMemo(
+    () => [
+      ...slabs.map((slab) =>
+        slabPart(
+          slab.rect,
+          slab.bottomMm,
+          slab.topMm,
+          slab.axis,
+          finishOf(priceDb, slab.materialId, FALLBACK_WORKTOP_COLOR)
+        )
+      ),
+      ...plinths.map((strip) =>
+        slabPart(strip.rect, 0, strip.heightMm, strip.axis, finishOf(priceDb, strip.materialId, FALLBACK_PANEL_COLOR))
+      )
+    ],
+    [slabs, plinths, priceDb]
+  )
+  const solid = useSolid(parts, WORLD_ORIGIN)
+  const lines = useLines(parts, WORLD_ORIGIN)
+  const shared = surfaces()
+  if (parts.length === 0) {
+    return null
+  }
   return (
     <group>
-      {slabs.map((slab) => {
-        const color = colorForMaterial(priceDb, slab.materialId, FALLBACK_WORKTOP_COLOR)
-        const { rect } = slab
-        return (
-          <mesh
-            key={slab.id}
-            position={[
-              (rect.minX + rect.maxX) / 2000,
-              (slab.bottomMm + slab.topMm) / 2000,
-              (rect.minZ + rect.maxZ) / 2000
-            ]}
-            raycast={() => null}
-          >
-            <boxGeometry
-              args={[
-                (rect.maxX - rect.minX) / 1000,
-                (slab.topMm - slab.bottomMm) / 1000,
-                (rect.maxZ - rect.minZ) / 1000
-              ]}
-            />
-            {/* Keyed on `dimmed` for the same reason as the cabinet panels: a
-                material compiled opaque never fades, a fresh one does. */}
-            <meshStandardMaterial
-              key={dimmed ? 'dimmed' : 'solid'}
-              color={color}
-              roughness={0.6}
-              metalness={0.05}
-              transparent={dimmed}
-              opacity={dimmed ? DIMMED_OPACITY : 1}
-              depthWrite={!dimmed}
-            />
-            {!dimmed && <Edges color={darken(color, 0.55)} threshold={15} />}
-          </mesh>
-        )
-      })}
+      <mesh
+        geometry={solid}
+        material={dimmed ? shared.dimmed : shared.solid}
+        castShadow={!dimmed}
+        receiveShadow={!dimmed}
+        raycast={ignorePointer}
+      />
+      {!dimmed && <lineSegments geometry={lines} material={shared.lines} raycast={ignorePointer} />}
     </group>
   )
 }
