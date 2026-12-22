@@ -90,13 +90,11 @@ async function emptyFloor(session, box) {
       }
     }
   }
-  return assert.fail('no empty floor found')
+  return null
 }
 
-export async function cabinetPositions(session) {
+async function scanForCabinets(session, box, empty) {
   const { page } = session
-  const box = await page.locator('canvas').boundingBox()
-  const empty = await emptyFloor(session, box)
   const hits = new Map()
   for (let gx = 0.2; gx < 0.85; gx += 0.04) {
     for (const gy of [0.5, 0.56, 0.62]) {
@@ -111,6 +109,15 @@ export async function cabinetPositions(session) {
       }
     }
   }
-  assert.ok(hits.size > 0, 'no cabinet found in the 3D view')
   return [...hits.entries()].sort(([a], [b]) => a - b).map(([, at]) => at)
+}
+
+export async function cabinetPositions(session, count = 1) {
+  const box = await session.page.locator('canvas').boundingBox()
+  const empty = await poll(() => emptyFloor(session, box), (at) => at !== null, 'the 3D view to take a click')
+  return poll(
+    () => scanForCabinets(session, box, empty),
+    (spots) => spots.length === count,
+    `${count} cabinets in the 3D view`
+  )
 }
