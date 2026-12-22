@@ -24,6 +24,8 @@ async function labelX(session, id) {
 async function pressPoint(session, id) {
   const { page } = session
   const canvas = await page.locator('canvas').boundingBox()
+  await sleep(300)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   const x = await labelX(session, id)
   for (let part = 0.86; part > 0.1; part -= 0.02) {
     const y = canvas.y + canvas.height * part

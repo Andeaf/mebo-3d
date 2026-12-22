@@ -10,6 +10,7 @@ import {
   openMore,
   selectFromPriceList,
   setPlinth,
+  sleep,
   STEPS,
   total
 } from '../world.mjs'
@@ -113,12 +114,19 @@ async function check(session, what) {
 }
 
 async function setContentSize(session, [width, height]) {
-  await session.app.evaluate(
-    ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size),
-    [width, height]
-  )
+  const asked = [width, height]
   await poll(
-    () => session.page.evaluate(() => [window.innerWidth, window.innerHeight]),
+    async () => {
+      await session.app.evaluate(
+        ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size),
+        asked
+      )
+      await sleep(300)
+      const shown = await session.page.evaluate(() => [window.innerWidth, window.innerHeight])
+      asked[0] += width - shown[0]
+      asked[1] += height - shown[1]
+      return shown
+    },
     ([w, h]) => Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2,
     `the window to be ${width} x ${height}`
   )
