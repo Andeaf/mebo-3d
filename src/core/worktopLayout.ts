@@ -1,5 +1,15 @@
 import { designWorktopEligible } from './catalog/registry'
 import {
+  acrossAxis,
+  cornerIsFree,
+  deadCornerBetween,
+  extentOf,
+  rangeOf,
+  stretchEndTo,
+  withRange,
+  type FloorRow
+} from './cornerJoint'
+import {
   frontDirection,
   intersectRects,
   intervalsOverlapMm,
@@ -32,7 +42,11 @@ import type { WorktopSettings } from './worktop'
  *     from the deepest back to the common front.
  *  3. The slab's floor rect is the stretch's carcass union pushed forward by
  *     `frontOverhangMm` (from the CARCASS front, like the placement model),
- *     with flush ends (no end overhang), clipped to the room interior.
+ *     with flush ends (no end overhang), clipped to the room interior. Only at
+ *     a dead corner (two perpendicular runs of one height ending within
+ *     DEAD_CORNER_CLEARANCE_MM of each other's front, nothing in the corner)
+ *     does a slab reach past its run: the lower cabinet number's slab runs on
+ *     to the other run's rear, the other one comes up to it.
  *  4. Slabs never intersect. Two slabs intersect when their rects overlap
  *     AND their vertical intervals overlap (the cabinets' own rule, so a low
  *     run's lip disappearing inside a taller run's carcass is not a
@@ -71,6 +85,7 @@ export interface WorktopSlab {
 /** A slab under construction: the same box, with its members and its sort key. */
 interface Piece {
   readonly rect: FloorRect
+  readonly carcass: FloorRow
   readonly bottomMm: number
   readonly topMm: number
   readonly axis: RunAxis
@@ -78,24 +93,6 @@ interface Piece {
   /** The lowest `cab-<n>` among the stretch's members (Infinity for ids of another shape). */
   readonly orderNumber: number
   readonly orderId: string
-}
-
-function across(axis: RunAxis): RunAxis {
-  return axis === 'x' ? 'z' : 'x'
-}
-
-function extent(rect: FloorRect, axis: RunAxis): number {
-  return axis === 'x' ? rect.maxX - rect.minX : rect.maxZ - rect.minZ
-}
-
-function range(rect: FloorRect, axis: RunAxis): readonly [number, number] {
-  return axis === 'x' ? [rect.minX, rect.maxX] : [rect.minZ, rect.maxZ]
-}
-
-function withRange(rect: FloorRect, axis: RunAxis, from: number, to: number): FloorRect {
-  return axis === 'x'
-    ? { ...rect, minX: from, maxX: to }
-    : { ...rect, minZ: from, maxZ: to }
 }
 
 /** Rect AND interval, exactly as `placedCabinetsCollide`; the invariant every layout satisfies. */
@@ -187,6 +184,7 @@ function stretchPiece(
   const bottomMm = Math.max(...members.map((member) => placedVerticalInterval(member, plinthMm).topMm))
   return {
     rect,
+    carcass: { rect: carcass, rotationDeg: run.rotationDeg },
     bottomMm,
     topMm: bottomMm + thicknessMm,
     axis: run.axis,
@@ -204,6 +202,39 @@ function comparePieces(a: Piece, b: Piece): number {
     return a.orderId.localeCompare(b.orderId)
   }
   return a.rect.minX - b.rect.minX || a.rect.minZ - b.rect.minZ
+}
+
+function coverDeadCorners(
+  sorted: readonly Piece[],
+  cabinets: readonly PlacedCabinet[],
+  plinthMm: number
+): Piece[] {
+  const pieces = [...sorted]
+  for (let i = 0; i < pieces.length; i += 1) {
+    for (let j = i + 1; j < pieces.length; j += 1) {
+      const through = pieces[i]
+      const butting = pieces[j]
+      const corner = deadCornerBetween(through.carcass, butting.carcass)
+      if (corner === null || Math.abs(through.bottomMm - butting.bottomMm) > FLUSH_TOLERANCE_MM) {
+        continue
+      }
+      const obstacles = cabinets
+        .filter((cabinet) => placedVerticalInterval(cabinet, plinthMm).bottomMm < through.topMm)
+        .map(placedCabinetRect)
+      if (!cornerIsFree(corner, obstacles)) {
+        continue
+      }
+      pieces[i] = {
+        ...through,
+        rect: stretchEndTo(through.rect, through.axis, corner.a.direction, corner.a.otherRearMm)
+      }
+      pieces[j] = {
+        ...butting,
+        rect: stretchEndTo(butting.rect, butting.axis, corner.b.direction, corner.b.otherFrontMm)
+      }
+    }
+  }
+  return pieces
 }
 
 interface Intersection {
@@ -244,14 +275,14 @@ interface Strip {
  * so removing it clears the pair completely.
  */
 function stripOf(piece: Piece, other: Piece, overlap: FloorRect): Strip {
-  const axis = piece.axis !== other.axis ? piece.axis : across(piece.axis)
-  const [from, to] = range(overlap, axis)
-  return { axis, from, to, areaMm2: (to - from) * extent(piece.rect, across(axis)) }
+  const axis = piece.axis !== other.axis ? piece.axis : acrossAxis(piece.axis)
+  const [from, to] = rangeOf(overlap, axis)
+  return { axis, from, to, areaMm2: (to - from) * extentOf(piece.rect, acrossAxis(axis)) }
 }
 
 /** The 0–2 pieces of `rect` left when the band `from..to` along `axis` is removed. */
 function removeStrip(rect: FloorRect, strip: Strip): readonly FloorRect[] {
-  const [low, high] = range(rect, strip.axis)
+  const [low, high] = rangeOf(rect, strip.axis)
   const remaining: FloorRect[] = []
   if (strip.from - low > OVERLAP_EPSILON_MM) {
     remaining.push(withRange(rect, strip.axis, low, strip.from))
@@ -306,8 +337,8 @@ function toSlab(piece: Piece, number: number, materialId: string): WorktopSlab {
     bottomMm: piece.bottomMm,
     topMm: piece.topMm,
     axis: piece.axis,
-    lengthMm: extent(piece.rect, piece.axis),
-    depthMm: extent(piece.rect, across(piece.axis)),
+    lengthMm: extentOf(piece.rect, piece.axis),
+    depthMm: extentOf(piece.rect, acrossAxis(piece.axis)),
     memberIds: piece.members.map((member) => member.id)
   }
 }
@@ -343,7 +374,7 @@ export function computeWorktops(scene: SceneDesign, thicknessMm: number): readon
     }
   }
   pieces.sort(comparePieces)
-  return resolveIntersections(pieces).map((piece, index) =>
+  return resolveIntersections(coverDeadCorners(pieces, scene.cabinets, plinthMm)).map((piece, index) =>
     toSlab(piece, index + 1, settings.materialId)
   )
 }
