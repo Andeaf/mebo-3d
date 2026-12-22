@@ -80,7 +80,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
             />
             {item.lengthMm !== null && (
               <span className="field__hint hardware-row__length">
-                × {shownMm(item.lengthMm)} {t('unit.mm')}
+                {shownMm(item.lengthMm)} {t('unit.mm')}
               </span>
             )}
             <button
