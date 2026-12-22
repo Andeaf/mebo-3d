@@ -6,8 +6,17 @@ import {
   backPanel,
   bottomPanel,
   boundingSizeWithFronts,
+  boxBetween,
+  doorHardware,
+  fixedShelfPanel,
+  hingesPerDoor,
+  mergeHardware,
+  overlayDoorRow,
   sidePanels,
   topPanel,
+  CARCASS_THICKNESS_MM,
+  FRONT_GAP_MM,
+  FRONT_REVEAL_MM,
   type CabinetBuild
 } from './parts'
 
@@ -17,6 +26,12 @@ export const FRIDGE_COLUMN_LIMITS = {
   heightMm: { min: 1900, max: 2400 },
   depthMm: { min: 560, max: 560 }
 } as const
+const FRIDGE_NICHE_HEIGHT_MM = 1780
+const LOWER_FRONT_HEIGHT_MM = 700
+const UPPER_FRONT_HEIGHT_MM = 1101
+const FRIDGE_WIDTH_MM = 556
+const FRIDGE_HEIGHT_MM = 1772
+const FRIDGE_DEPTH_MM = 545
 
 export interface FridgeColumnParams {
   readonly widthMm: number
@@ -63,14 +78,47 @@ export function generateFridgeColumn(params: FridgeColumnParams): CabinetBuild {
   if (errors.length > 0) {
     throw new Error(`invalid fridge column params: ${errors.join('; ')}`)
   }
+  const nicheBottomMm = CARCASS_THICKNESS_MM
+  const upperBottomMm = FRONT_REVEAL_MM + LOWER_FRONT_HEIGHT_MM + FRONT_GAP_MM
+  const topBottomMm = upperBottomMm + UPPER_FRONT_HEIGHT_MM + FRONT_GAP_MM
+  const fronts = [
+    { bottomMm: FRONT_REVEAL_MM, heightMm: LOWER_FRONT_HEIGHT_MM },
+    { bottomMm: upperBottomMm, heightMm: UPPER_FRONT_HEIGHT_MM },
+    { bottomMm: topBottomMm, heightMm: params.heightMm - FRONT_REVEAL_MM - topBottomMm }
+  ]
+  const centerX = params.widthMm / 2
   return {
     panels: [
       ...sidePanels(params),
       bottomPanel(params),
       topPanel(params),
-      backPanel(params)
+      backPanel(params),
+      fixedShelfPanel(params, nicheBottomMm + FRIDGE_NICHE_HEIGHT_MM + CARCASS_THICKNESS_MM / 2),
+      ...fronts.flatMap((front, index) =>
+        overlayDoorRow(params, 1, front.bottomMm, front.heightMm, index + 1)
+      )
     ],
-    hardware: [],
-    boundingSizeMm: boundingSizeWithFronts(params, false)
+    hardware: mergeHardware(
+      fronts.flatMap((front) => doorHardware(1, hingesPerDoor(front.heightMm)))
+    ),
+    boundingSizeMm: boundingSizeWithFronts(params, true),
+    appliances: [
+      {
+        kind: 'fridge',
+        on: 'carcass',
+        box: boxBetween(
+          {
+            x: centerX - FRIDGE_WIDTH_MM / 2,
+            y: nicheBottomMm,
+            z: params.depthMm - FRIDGE_DEPTH_MM
+          },
+          {
+            x: centerX + FRIDGE_WIDTH_MM / 2,
+            y: nicheBottomMm + FRIDGE_HEIGHT_MM,
+            z: params.depthMm
+          }
+        )
+      }
+    ]
   }
 }

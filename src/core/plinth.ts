@@ -9,6 +9,8 @@ export interface PlinthSettings {
 export const PLINTH_LIMITS = {
   heightMm: { min: 0, max: 200 }
 } as const
+export const PLINTH_SETBACK_MM = 50
+export const PLINTH_THICKNESS_MM = 18
 
 export const DEFAULT_PLINTH_HEIGHT_MM = 0
 export const DEFAULT_PLINTH_MATERIAL_ID = 'melamine-white-18'

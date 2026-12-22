@@ -1,5 +1,5 @@
 import type { EdgeBanding, HardwareItem, Panel, PanelEdgeId, PanelRole } from '../panel'
-import type { Box3, Size3 } from '../units'
+import type { Box3, Size3, Vec3 } from '../units'
 
 /**
  * Construction pieces shared by every cabinet kind in the catalog.
@@ -255,14 +255,20 @@ export function shelfPanelsBetween(
 }
 
 /** A row of overlay doors over the carcass width, `doorHeight` tall and centred at `centerYMm`. */
-function doorRow(spec: CarcassSpec, doorCount: number, centerYMm: number, doorHeight: number): Panel[] {
+function doorRow(
+  spec: CarcassSpec,
+  doorCount: number,
+  centerYMm: number,
+  doorHeight: number,
+  firstNumber = 1
+): Panel[] {
   const availableWidth = spec.widthMm - 2 * FRONT_REVEAL_MM
   const doorWidth = doorCount === 2 ? (availableWidth - FRONT_GAP_MM) / 2 : availableWidth
   const panels: Panel[] = []
   for (let i = 0; i < doorCount; i += 1) {
     const leftX = FRONT_REVEAL_MM + i * (doorWidth + FRONT_GAP_MM)
     panels.push({
-      id: `door-${i + 1}`,
+      id: `door-${firstNumber + i}`,
       role: 'door',
       materialId: spec.carcassMaterialId,
       lengthMm: doorHeight,
@@ -292,9 +298,48 @@ export function overlayDoorRow(
   spec: CarcassSpec,
   doorCount: number,
   bottomMm: number,
-  heightMm: number
+  heightMm: number,
+  firstNumber = 1
 ): Panel[] {
-  return doorRow(spec, doorCount, bottomMm + heightMm / 2, heightMm)
+  return doorRow(spec, doorCount, bottomMm + heightMm / 2, heightMm, firstNumber)
+}
+
+export interface PlainFrontSpec {
+  readonly widthMm: number
+  readonly depthMm: number
+  readonly frontMaterialId: string
+  readonly edgeBandMaterialId: string
+}
+
+export function plainFrontPanel(spec: PlainFrontSpec, bottomMm: number, heightMm: number): Panel {
+  const widthMm = spec.widthMm - 2 * FRONT_REVEAL_MM
+  return {
+    id: 'front-1',
+    role: 'front',
+    materialId: spec.frontMaterialId,
+    lengthMm: heightMm,
+    widthMm,
+    thicknessMm: DOOR_THICKNESS_MM,
+    edgeBanding: {
+      materialId: spec.edgeBandMaterialId,
+      edges: ['length-1', 'length-2', 'width-1', 'width-2']
+    },
+    box: {
+      center: {
+        x: spec.widthMm / 2,
+        y: bottomMm + heightMm / 2,
+        z: spec.depthMm + DOOR_THICKNESS_MM / 2
+      },
+      size: { x: widthMm, y: heightMm, z: DOOR_THICKNESS_MM }
+    }
+  }
+}
+
+export function boxBetween(min: Vec3, max: Vec3): Box3 {
+  return {
+    center: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
+    size: { x: max.x - min.x, y: max.y - min.y, z: max.z - min.z }
+  }
 }
 
 // Provisional until the company's real list arrives.
