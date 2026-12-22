@@ -380,13 +380,18 @@ function reconcileWith(
 function addDesign(
   state: SceneState & Pick<AppState, 'nextCabinetNumber' | 'selectedCabinetId' | 'view' | 'frontWall'>,
   design: CabinetDesign,
-  frontMaterialId: string | null = null
+  copy: { readonly frontMaterialId: string | null } | null = null
 ): Partial<AppState> {
+  const frontMaterialId = copy?.frontMaterialId ?? null
   const id = `cab-${state.nextCabinetNumber}`
   const result = placeNew(
     state.scene,
     { id, design, frontMaterialId },
-    { besideId: state.selectedCabinetId, wallId: state.view === 'front' ? state.frontWall : null }
+    {
+      besideId: state.selectedCabinetId,
+      wallId: state.view === 'front' ? state.frontWall : null,
+      matchBelow: copy === null
+    }
   )
   const offer: PendingOffer | null =
     result.offer === null
@@ -410,6 +415,10 @@ function addDesign(
     selectedCabinetId: id,
     nextCabinetNumber: state.nextCabinetNumber + 1
   }
+}
+
+function openEditor(id: string): Pick<AppState, 'editor' | 'step' | 'view'> {
+  return { editor: enterEditor(id), step: 'cabinets', view: '3d' }
 }
 
 function shownWall(state: Pick<AppState, 'view'>, wallId: WallId | null): Partial<AppState> {
@@ -438,16 +447,16 @@ function freshDocument(
   return { scene, savedScene: scene, history: EMPTY_HISTORY, gestureBase: null, gateNotice: null }
 }
 
-// Scene invariant: every mutation that adds or moves a cabinet goes through
-// placeWithoutOverlap (or is rejected), so the store never holds overlaps.
-// While the piece editor is open the scene-level gestures (select, move,
-// rotate, duplicate) are no-ops: the UI hides them, and this backs that up.
 function startOfWork(
   step: WorkflowStep
 ): Pick<AppState, 'step' | 'view' | 'frontWall' | 'doorsOpen' | 'widthEditId'> {
   return { step, view: '3d', frontWall: 'back', doorsOpen: false, widthEditId: null }
 }
 
+// Scene invariant: every mutation that adds or moves a cabinet goes through
+// core/placement.ts or core/snap.ts (or is rejected), so the store never holds overlaps.
+// While the piece editor is open the scene-level gestures (select, move,
+// rotate, duplicate) are no-ops: the UI hides them, and this backs that up.
 export const useAppStore = create<AppState>((set) => ({
   ...freshDocument(createEmptyScene()),
   selectedCabinetId: null,
@@ -473,7 +482,15 @@ export const useAppStore = create<AppState>((set) => ({
 
   setStep: (step) => set({ step, editor: NO_EDITOR, snapHint: null }),
 
-  setView: (view) => set((state) => (isEditing(state.editor) ? {} : { view })),
+  setView: (view) =>
+    set((state) => {
+      if (isEditing(state.editor)) {
+        return {}
+      }
+      const selected = selectedOf(state)
+      const wallId = selected === undefined ? null : wallOf(state.scene, selected)
+      return { view, ...(view === 'front' && wallId !== null ? { frontWall: wallId } : {}) }
+    }),
 
   setFrontWall: (wallId) => set({ frontWall: wallId }),
 
@@ -596,7 +613,7 @@ export const useAppStore = create<AppState>((set) => ({
       if (typeof addedId !== 'string') {
         return added // the refusal notice, nothing else
       }
-      return { ...added, editor: enterEditor(addedId) }
+      return { ...added, ...openEditor(addedId) }
     }),
 
   enterPieceEditor: () =>
@@ -605,7 +622,7 @@ export const useAppStore = create<AppState>((set) => ({
       if (selected === undefined || !isCustomPieceDesign(selected.design)) {
         return {}
       }
-      return { editor: enterEditor(selected.id) }
+      return openEditor(selected.id)
     }),
 
   exitPieceEditor: () => set({ editor: NO_EDITOR, snapHint: null }),
@@ -619,7 +636,7 @@ export const useAppStore = create<AppState>((set) => ({
       if (selected === undefined || isEditing(state.editor)) {
         return {}
       }
-      return addDesign(state, selected.design, selected.frontMaterialId)
+      return addDesign(state, selected.design, selected)
     }),
 
   deleteSelected: () =>
@@ -653,8 +670,10 @@ export const useAppStore = create<AppState>((set) => ({
       }
       const clamped = clampDesign(design)
       const updated: PlacedCabinet = { ...selected, design: clamped }
+      const before = designFootprintSize(selected.design)
+      const after = designFootprintSize(clamped)
       const inRow =
-        designFootprintSize(clamped).widthMm !== designFootprintSize(selected.design).widthMm &&
+        (after.widthMm !== before.widthMm || after.depthMm !== before.depthMm) &&
         wallOf(state.scene, selected) !== null
       const change = inRow
         ? landed(state, resizeInRow(state.scene, updated), scoped(selected.id, coalesceKey), 'change')

@@ -52,6 +52,7 @@ export interface NewCabinet {
 export interface PlacementTarget {
   readonly besideId: string | null
   readonly wallId: WallId | null
+  readonly matchBelow: boolean
 }
 
 export interface WallDistance {
