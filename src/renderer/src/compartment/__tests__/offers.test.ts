@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { checkCompartmentPiece } from '@core/compartment/check'
 import { resizePiece, setPartSize } from '@core/compartment/edit'
 import {
   isSplit,
@@ -18,6 +19,7 @@ import {
   doorOptions,
   hingeOf,
   levelAround,
+  partSizeRange,
   sizeChains,
   type DoorChoice,
   type Option
@@ -168,5 +170,20 @@ describe('what the panel offers', () => {
       ['equal', 664]
     ])
     expect(isSplit(fixed.root)).toBe(true)
+  })
+})
+
+describe('the sizes one compartment can take', () => {
+  it.each(['wardrobe', 'tv-bench'] as const)('names the smallest and the largest that work: %s', (starter) => {
+    const piece = createStarterSpec(starter)
+    const [{ parts }] = sizeChains(piece, [])
+    const { id, fromMm, toMm } = parts[0]
+    const { minMm, maxMm } = partSizeRange(piece, id, toMm - fromMm, piece.widthMm)
+    const problem = (mm: number) => checkCompartmentPiece(setPartSize(piece, id, mm))
+    expect(minMm).toBeLessThan(toMm - fromMm)
+    expect(maxMm).toBeGreaterThan(toMm - fromMm)
+    expect([problem(minMm), problem(maxMm)]).toEqual([null, null])
+    expect(problem(minMm - 1)).not.toBeNull()
+    expect(problem(maxMm + 1)).not.toBeNull()
   })
 })

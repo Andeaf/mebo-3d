@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { checkCompartmentPiece } from '@core/compartment/check'
 import { resizePiece, setPartSize } from '@core/compartment/edit'
 import { areaHeight, areaWidth, layoutPiece, type Area, type CompartmentBox } from '@core/compartment/layout'
 import {
@@ -14,7 +15,7 @@ import type { PlacedCabinet } from '@core/scene'
 import { buildForPlaced, usePlinths } from '@state/selectors'
 import { useAppStore } from '@state/store'
 import { useT, type Translate } from '../i18n'
-import { compartmentNumbers, leafIdsIn, sizeChains, type SizeChain } from './offers'
+import { compartmentNumbers, leafIdsIn, partSizeRange, sizeChains, type SizeChain } from './offers'
 import { FrontDrawing } from './FrontDrawing'
 import { filled, shownMm } from './problemText'
 import { SizeTag } from './SizeTag'
@@ -113,6 +114,7 @@ export function FrontPicture({ placed, spec }: FrontPictureProps): ReactElement 
   const doorsHidden = useAppStore((state) => state.pieceDoorsHidden)
   const selectCompartment = useAppStore((state) => state.selectCompartment)
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
+  const refusePiece = useAppStore((state) => state.refusePiece)
   const plinths = usePlinths()
   const build = buildForPlaced({ frontMaterialId }, placed)
   const geometry = useMemo(() => new GeneratedGeometry(build).describe(), [build])
@@ -176,9 +178,18 @@ export function FrontPicture({ placed, spec }: FrontPictureProps): ReactElement 
             x={across ? middle : width + line + SIDE_PX / 2}
             y={across ? height + line + CHAIN_PX / 2 : spec.heightMm * pxPerMm - middle}
             own={covered.every((id) => selectedLeaves.includes(id))}
-            onCommit={(mm) =>
-              updateSelectedDesign(compartmentPieceOf(setPartSize(spec, part.id, mm)), `size:${part.id}`)
-            }
+            onCommit={(mm) => {
+              const next = setPartSize(spec, part.id, mm)
+              if (checkCompartmentPiece(next) === null) {
+                updateSelectedDesign(compartmentPieceOf(next), `size:${part.id}`)
+              } else {
+                refusePiece({
+                  code: 'limit',
+                  field: across ? 'widthMm' : 'heightMm',
+                  ...partSizeRange(spec, part.id, part.toMm - part.fromMm, totalMm)
+                })
+              }
+            }}
             {...(part.size === 'equal'
               ? {}
               : {

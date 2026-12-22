@@ -166,9 +166,12 @@ export async function sameCompartmentInBothViews(world) {
       await button(session, 'Deuren verbergen').click()
       await still(session)
     }
-    for (const [index, id] of ids.entries()) {
-      await page.mouse.click(...(await labelIn3D(session, id)))
-      await poll(() => title.innerText(), (text) => text === `Vak ${index + 1}`, `compartment ${index + 1} in 3D`)
+    for (const lower of [0, 220]) {
+      for (const [index, id] of ids.entries()) {
+        const [x, y] = await labelIn3D(session, id)
+        await page.mouse.click(x, y + lower)
+        await poll(() => title.innerText(), (text) => text === `Vak ${index + 1}`, `compartment ${index + 1} in 3D`)
+      }
     }
   }
   await session.shot('wardrobe-3d-open')
@@ -253,7 +256,7 @@ export async function compartmentSizes(world) {
   await tags.first().click()
   await page.keyboard.type('5000')
   await page.keyboard.press('Enter')
-  await page.locator('.v-msg').waitFor()
+  assert.match(await page.locator('.v-msg').innerText(), /De breedte moet tussen \d+ en 1\d{3} mm liggen/)
   await session.shot('size-refused')
   assert.deepEqual((await sizes())[0], '542,7')
 }
@@ -459,4 +462,52 @@ export async function grainOfTheFronts(world) {
   await choice(session, 'Weergave', '3D').click()
   await still(session)
   await session.shot('bench-on-plinth-3d')
+}
+
+export async function keysLeaveThePieceAlone(world) {
+  const session = await world.open()
+  const { page } = session
+  for (const starter of ['Tv-meubel', 'Kledingkast']) {
+    await startWith(session, starter)
+    await part(session, 2).click()
+    const before = await saveTo(session, world.file(`${starter}-1.mebo`), `${starter}-1`)
+    for (const view of ['Voorkant', '3D']) {
+      await choice(session, 'Weergave', view).click()
+      await page.evaluate(() => document.activeElement?.blur())
+      for (const key of ['ArrowLeft', 'Shift+ArrowUp', 'PageUp', 'PageDown', 'Delete', 'r', 'm', 'Control+d']) {
+        await page.keyboard.press(key)
+      }
+    }
+    const after = await saveTo(session, world.file(`${starter}-2.mebo`), `${starter}-2`)
+    assert.deepEqual(after.scene, before.scene)
+    await still(session)
+    await session.shot(`editor-3d-${starter.toLowerCase()}`)
+    await undoButton(session).click()
+    await page.locator('.catalogue').waitFor()
+  }
+}
+
+export async function openThePieceAgain(world) {
+  const session = await world.open()
+  const { page } = session
+  await startWith(session, 'Tv-meubel')
+  await choice(session, 'Weergave', '3D').click()
+  await button(session, 'Klaar', BAR).click()
+  await still(session)
+  await session.shot('tv-bench-scene')
+  await button(session, 'Vakken bewerken').click()
+  await leafCount(session, 3)
+  assert.deepEqual(await selectedNumbers(session), [])
+  await part(session, 2).click()
+  await choice(session, 'Inhoud', 'Leeg').click()
+  await button(session, 'Klaar', BAR).click()
+  await still(session)
+  const label = await page.locator('.v-label').first().boundingBox()
+  await page.mouse.dblclick(label.x + label.width / 2, label.y - 30)
+  await leafCount(session, 3)
+  await undoButton(session).click()
+  await part(session, 2).click()
+  assert.equal(await choice(session, 'Inhoud', 'Lades').getAttribute('aria-pressed'), 'true')
+  await undoButton(session).click()
+  await page.locator('.catalogue').waitFor()
 }

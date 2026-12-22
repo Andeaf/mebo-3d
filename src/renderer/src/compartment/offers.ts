@@ -9,6 +9,7 @@ import {
   neighbourSpan,
   setContent,
   setDoors,
+  setPartSize,
   wholeSplit,
   type PieceEdit
 } from '@core/compartment/edit'
@@ -266,4 +267,26 @@ export function sizeChains(spec: CompartmentPieceSpec, ids: readonly string[]): 
     node = placeOf(spec.root, node.id)?.split ?? null
   }
   return chains
+}
+
+export function partSizeRange(
+  spec: CompartmentPieceSpec,
+  id: string,
+  nowMm: number,
+  totalMm: number
+): { readonly minMm: number; readonly maxMm: number } {
+  const fits = (mm: number): boolean => checkCompartmentPiece(setPartSize(spec, id, mm)) === null
+  const furthest = (from: number, to: number): number => {
+    let [good, bad] = [from, to]
+    while (Math.abs(bad - good) > 1) {
+      const middle = Math.trunc((good + bad) / 2)
+      if (fits(middle)) {
+        good = middle
+      } else {
+        bad = middle
+      }
+    }
+    return good
+  }
+  return { minMm: furthest(Math.ceil(nowMm), 0), maxMm: furthest(Math.floor(nowMm), Math.ceil(totalMm)) }
 }
