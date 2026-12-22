@@ -4,7 +4,8 @@ import { isCustomPieceDesign } from '@core/catalog/registry'
 import { addPresetPanel, CUSTOM_PIECE_KIND, type CustomPieceSpec } from '@core/customPiece'
 import { commitPieceEdit, fitInteriorPanels, interiorFitPending } from '@core/customPieceFit'
 import { PROJECT_SCHEMA_VERSION, type ProjectDocument } from '@core/project'
-import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
+import { sceneHasOverlap } from '@core/footprint'
+import { findPlacedCabinet, type PlacedCabinet, type SceneDesign } from '@core/scene'
 import { COALESCE_WINDOW_MS } from '@state/history'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { startWithBaseCabinet } from './startFixture'
@@ -306,32 +307,34 @@ function threeWideCabinets(): void {
   expect(cabinetIds()).toEqual(['cab-1', 'cab-2', 'cab-3'])
 }
 
-/** Packs the 2000 × 2000 minimum room with 1200 × 700 cabinets so nothing else fits anywhere. */
+/** Tiles the 2000 × 2000 minimum room with 1200- and 800-wide cabinets so nothing else fits anywhere. */
 function packedRoom(): void {
-  // Two 1200-wide cabinets side by side need 2400: so one per row, two rows
-  // of 700 deep fit 2000 (1400), a third does not. Then 600-deep fillers
-  // beside them: 2000 − 1200 = 800 wide, 1 row of 700 each → two more.
-  const room = state().scene.room
-  state().updateRoom({ ...room, widthMm: 2000, lengthMm: 2000 })
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200, depthMm: 700 } })
-  state().placeSelected(-400, -650)
-  state().addCabinet('base-cabinet')
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200, depthMm: 700 } })
-  state().placeSelected(-400, 50)
-  state().addCabinet('base-cabinet')
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 800, depthMm: 700 } })
-  state().placeSelected(600, -650)
-  state().addCabinet('base-cabinet')
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 800, depthMm: 700 } })
-  state().placeSelected(600, 50)
-  state().addCabinet('base-cabinet')
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200, depthMm: 600 } })
-  state().placeSelected(-400, 700)
-  state().addCabinet('base-cabinet')
-  state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 800, depthMm: 600 } })
-  state().placeSelected(600, 700)
-  expect(cabinetIds()).toHaveLength(6)
-  expect(state().gateNotice).toBeNull()
+  const design = selected().design
+  if (design.kind !== 'base-cabinet') {
+    throw new Error('expected a base cabinet')
+  }
+  const tiles = [
+    [1200, 700, -400, -650],
+    [1200, 700, -400, 50],
+    [800, 700, 600, -650],
+    [800, 700, 600, 50],
+    [1200, 600, -400, 700],
+    [800, 600, 600, 700]
+  ]
+  const scene: SceneDesign = {
+    ...state().scene,
+    room: { ...state().scene.room, widthMm: 2000, lengthMm: 2000 },
+    cabinets: tiles.map(([widthMm, depthMm, positionX, positionZ], index) => ({
+      id: `cab-${index + 1}`,
+      design: { kind: 'base-cabinet', params: { ...design.params, widthMm, depthMm } },
+      positionX,
+      positionZ,
+      rotationDeg: 0,
+      frontMaterialId: null
+    }))
+  }
+  expect(sceneHasOverlap(scene)).toBe(false)
+  store.setState({ scene, selectedCabinetId: 'cab-6', nextCabinetNumber: 7 })
 }
 
 describe('rejected updates', () => {
@@ -351,13 +354,13 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toMatchObject({ reason: 'room', nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(false)
     // Held against the wall: every further refusal is a NEW notice (restarts the strip).
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toMatchObject({ reason: 'room', nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, nonce: 2 })
   })
 
   it('a refused add raises the add notice and consumes no id', () => {
@@ -366,14 +369,14 @@ describe('rejected updates', () => {
     const entries = pastLength()
     const nextNumber = state().nextCabinetNumber
     state().addCabinet('base-cabinet')
-    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(state().nextCabinetNumber).toBe(nextNumber)
     state().duplicateSelected()
-    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 2 })
     state().addCustomPiece('Maatwerk')
-    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 3 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 3 })
     expect(state().editor.editingPieceId).toBeNull()
     expect(state().scene).toBe(before)
   })
@@ -383,14 +386,65 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().rotateSelected()
-    expect(state().gateNotice).toMatchObject({ reason: 'rotate', nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'rotate', missingMm: null, offer: null, nonce: 1 })
     expect(state().scene).toBe(before)
     // Widening the 800-wide filler to 1200 fits nowhere.
     state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200 } }, 'widthMm')
-    expect(state().gateNotice).toMatchObject({ reason: 'change', nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: null, offer: null, nonce: 2 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(true) // it was dirty before; a refusal changes nothing
+  })
+
+  it('widening in a full row names the missing mm; the other cabinets move when it fits', () => {
+    state().setSelectedDistance('left', 0)
+    for (const widthMm of [1200, 1200, 940]) {
+      state().addCabinet('base-cabinet')
+      setWidth(widthMm, false)
+    }
+    state().selectCabinet('cab-2')
+    const before = state().scene
+    setWidth(1000, false)
+    setWidth(1100, false)
+    expect(state().gateNotice).toBeNull()
+    expect(findPlacedCabinet(state().scene, 'cab-4')?.positionX).toBe(1370)
+    state().undo()
+    state().undo()
+    expect(state().scene).toBe(before)
+    state().selectCabinet('cab-1')
+    setWidth(700, false)
+    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: 40, offer: null, nonce: 1 })
+    expect(state().scene).toBe(before)
+  })
+
+  it('offers the remainder of the row; one click takes it, one undo step back', () => {
+    state().setSelectedDistance('left', 0)
+    for (const widthMm of [1200, 1200, 600]) {
+      state().addCabinet('base-cabinet')
+      setWidth(widthMm, false)
+    }
+    state().addCabinet('base-cabinet')
+    const elsewhere = selected()
+    expect(state().gateNotice).toEqual({
+      reason: 'offer',
+      missingMm: null,
+      offer: {
+        row: { wallId: 'back', fromMm: 1600, widthMm: 400 },
+        cabinetId: 'cab-5',
+        placedOn: 'left',
+        design: elsewhere.design,
+        frontMaterialId: null
+      },
+      nonce: 1
+    })
+    const entries = pastLength()
+    state().acceptRowOffer()
+    expect(state().gateNotice).toBeNull()
+    expect(selected()).toMatchObject({ id: 'cab-5', positionX: 1800, positionZ: -1220, rotationDeg: 0 })
+    expect(baseParams().widthMm).toBe(400)
+    expect(pastLength()).toBe(entries + 1)
+    state().undo()
+    expect(findPlacedCabinet(state().scene, 'cab-5')).toEqual(elsewhere)
   })
 
   it('a nudge into a wall is not a refusal (the gate resolved it) and raises nothing', () => {

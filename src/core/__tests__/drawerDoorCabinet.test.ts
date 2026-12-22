@@ -21,10 +21,11 @@ import {
 } from '@core/catalog/registry'
 import type { PriceDatabase } from '@core/materials'
 import type { Panel, PanelRole } from '@core/panel'
+import { placeNew } from '@core/placement'
 import { createDefaultRoom } from '@core/room'
 import type { SceneDesign } from '@core/scene'
 import { quoteForScene } from '@core/scenePricing'
-import { connectedRuns, placeWithoutOverlap, spawnPlacement } from '@core/snap'
+import { connectedRuns } from '@core/snap'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { computeWorktops } from '@core/worktopLayout'
 import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
@@ -251,8 +252,13 @@ describe('the onderkast met lade in a run', () => {
     const base: CabinetDesign = createDefaultDesign('base-cabinet')
     const combined: CabinetDesign = createDefaultDesign('drawer-door-cabinet')
     let scene: SceneDesign = { room, worktop, cabinets: [], ...WHITE_WITHOUT_PLINTH }
-    scene = placeWithoutOverlap(scene, { id: 'cab-1', design: base, ...spawnPlacement(scene, base), frontMaterialId: null })
-    scene = placeWithoutOverlap(scene, { id: 'cab-2', design: combined, ...spawnPlacement(scene, combined), frontMaterialId: null })
+    for (const [id, design, besideId] of [['cab-1', base, null], ['cab-2', combined, 'cab-1']] as const) {
+      const result = placeNew(scene, { id, design, frontMaterialId: null }, { besideId, wallId: null, matchBelow: true })
+      if (!result.ok) {
+        throw new Error('refused')
+      }
+      scene = result.scene
+    }
     expect(scene.cabinets).toHaveLength(2)
     const [first, second] = scene.cabinets
     // Flush side to side, fronts aligned, both backs on the back wall.

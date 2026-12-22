@@ -8,10 +8,11 @@ import {
   placedVerticalInterval,
   sceneHasOverlap
 } from '@core/footprint'
+import { placeNew } from '@core/placement'
 import { createDefaultRoom, roomContainsRect } from '@core/room'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
-import { connectedRun, placeWithoutOverlap, resolveSnap, spawnPlacement } from '@core/snap'
+import { connectedRun, placeWithoutOverlap, resolveSnap } from '@core/snap'
 import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // An 1800 × 500 × 400 TV unit with a carcass and a front, so the overlay
@@ -90,8 +91,12 @@ describe('a custom piece in the scene', () => {
     expect(roomContainsRect(room, placedCabinetRect(far.cabinets[0]))).toBe(true)
   })
 
-  it('spawns against the back wall like the first cabinet', () => {
-    const spawn = spawnPlacement(scene(), tvUnit())
-    expect(spawn).toEqual({ positionX: 0, positionZ: -room.lengthMm / 2 + 200, rotationDeg: 0 })
+  it('starts in the left corner of the back wall like any first cabinet', () => {
+    const result = placeNew(
+      scene(),
+      { id: 'cab-1', design: tvUnit(), frontMaterialId: null },
+      { besideId: null, wallId: null, matchBelow: true }
+    )
+    expect(result.ok && result.scene.cabinets[0]).toMatchObject({ positionX: -1100, positionZ: -1300, rotationDeg: 0 })
   })
 })
