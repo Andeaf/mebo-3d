@@ -81,7 +81,12 @@ export function roomBounds(room: RoomDesign): BoundsMm {
   return { ...roomInteriorRect(room), minY: 0, maxY: room.wallHeightMm }
 }
 
-export function lookDirection(scene: SceneDesign): Vector3 {
+export interface ViewSide {
+  readonly wall: WallId
+  readonly side: 1 | -1
+}
+
+export function kitchenSide(scene: SceneDesign): ViewSide {
   const widths = new Map<WallId, number>()
   for (const placed of scene.cabinets) {
     const wall = wallOf(scene, placed)
@@ -94,9 +99,13 @@ export function lookDirection(scene: SceneDesign): Vector3 {
   const index = CLOCKWISE.indexOf(main)
   const onRight = widthOn(CLOCKWISE[(index + 1) % 4])
   const onLeft = widthOn(CLOCKWISE[(index + 3) % 4])
-  const normal = wallNormal(scene.room, main)
+  return { wall: main, side: onRight > onLeft ? -1 : 1 }
+}
+
+export function lookDirection(scene: SceneDesign): Vector3 {
+  const { wall, side } = kitchenSide(scene)
+  const normal = wallNormal(scene.room, wall)
   const right = rightAlongWall(normal)
-  const side = onRight > onLeft ? -1 : 1
   return normal
     .multiplyScalar(Math.cos(TURN_RAD) * Math.cos(TILT_RAD))
     .addScaledVector(right, side * Math.sin(TURN_RAD) * Math.cos(TILT_RAD))

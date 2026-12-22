@@ -75,7 +75,7 @@ function woodGrain(): Texture {
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, 1024, 512)
     context.strokeStyle = '#8a5a2a'
-    grainLines(context, random, { x: 0, y: 0, width: 1024, height: 512 }, 260, 1)
+    grainLines(context, random, { x: 0, y: 0, width: 1024, height: 512 }, 200, 0.7)
   })
 }
 
@@ -92,8 +92,8 @@ function floorBoards(): Texture {
         [joint, split],
         [split, joint + size]
       ]) {
-        const tone = 0.93 + random() * 0.1
-        const color = [214, 186, 148].map((channel) => Math.round(Math.min(255, channel * tone)))
+        const tone = 0.965 + random() * 0.05
+        const color = [205, 176, 138].map((channel) => Math.round(Math.min(255, channel * tone)))
         const seed = Math.floor(random() * 1e9)
         for (const wrap of [0, -size]) {
           const board = { x: from + wrap, y, width: to - from, height: rowHeight }
@@ -103,14 +103,14 @@ function floorBoards(): Texture {
           context.clip()
           context.fillStyle = `rgb(${color.join(',')})`
           context.fillRect(board.x, board.y, board.width, board.height)
-          context.strokeStyle = '#8a6d49'
-          grainLines(context, seeded(seed), board, 22, 0.8)
-          context.fillStyle = 'rgba(92, 66, 36, 0.35)'
+          context.strokeStyle = '#94744c'
+          grainLines(context, seeded(seed), board, 18, 0.6)
+          context.fillStyle = 'rgba(92, 66, 36, 0.22)'
           context.fillRect(board.x, board.y, 1.5, board.height)
           context.restore()
         }
       }
-      context.fillStyle = 'rgba(92, 66, 36, 0.35)'
+      context.fillStyle = 'rgba(92, 66, 36, 0.22)'
       context.fillRect(0, y, size, 1.5)
     }
   })

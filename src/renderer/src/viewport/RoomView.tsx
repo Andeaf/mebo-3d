@@ -12,8 +12,8 @@ import type { ViewMode } from '@state/store'
 import { rightAlongWall, wallNormal } from './framing'
 import { surfaces, FLOOR_TILE_M } from './surfaces'
 
-const WALL_COLOR = '#f4f0e8'
-const WALL_RENDER_THICKNESS_MM = 100
+const WALL_COLOR = '#ebe8e2'
+const WALL_RENDER_THICKNESS_MM = 60
 const FLOOR_THICKNESS_M = 0.02
 const SHADOW_MAP_SIZE = 2048
 
@@ -115,9 +115,14 @@ export function RoomView({ room, view, frontWall }: RoomViewProps): ReactElement
   )
 }
 
-export function RoomLight({ room, view, frontWall }: RoomViewProps): ReactElement {
+interface RoomLightProps {
+  readonly room: RoomDesign
+  readonly wall: WallId
+  readonly side: 1 | -1
+}
+
+export function RoomLight({ room, wall, side }: RoomLightProps): ReactElement {
   const sunRef = useRef<DirectionalLight | null>(null)
-  const wall = view === 'front' ? frontWall : 'back'
   useLayoutEffect(() => {
     const sun = sunRef.current
     if (sun === null) {
@@ -131,7 +136,7 @@ export function RoomLight({ room, view, frontWall }: RoomViewProps): ReactElemen
     sun.position
       .copy(sun.target.position)
       .addScaledVector(normal, reach * 1.25)
-      .addScaledVector(right, reach * 0.75)
+      .addScaledVector(right, side * reach * 0.75)
     sun.position.y += reach * 1.35
     sun.target.updateMatrixWorld()
     const { camera } = sun.shadow
@@ -142,21 +147,21 @@ export function RoomLight({ room, view, frontWall }: RoomViewProps): ReactElemen
     camera.near = 0.1
     camera.far = reach * 4
     camera.updateProjectionMatrix()
-  }, [room, wall])
+  }, [room, wall, side])
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#d8cbb6', 1.9]} />
+      <hemisphereLight args={['#ffffff', '#ebe6dd', 2.2]} />
       <directionalLight
         ref={sunRef}
-        color="#fff3df"
-        intensity={1.9}
+        color="#fff9f0"
+        intensity={1.45}
         castShadow
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.012}
         shadow-radius={4}
       />
-      <directionalLight position={[-4, 3, 3]} color="#ffffff" intensity={0.35} />
+      <directionalLight position={[-4, 3, 3]} color="#ffffff" intensity={0.3} />
     </>
   )
 }

@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { BackSide, NeutralToneMapping, Plane, Raycaster, Vector2, Vector3 } from 'three'
+import { BackSide, NoToneMapping, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import {
   designMountingHeightMm,
   designWithMountingHeightMm,
@@ -26,7 +26,7 @@ import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { isFieldPending } from '../panels/pendingField'
 import { CameraRig } from './CameraRig'
-import { rightAlongWall, wallNormal } from './framing'
+import { kitchenSide, rightAlongWall, wallNormal } from './framing'
 import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
 import { visibleOnWall } from './labels'
 import { DimensionChains } from './DimensionChain'
@@ -56,7 +56,7 @@ interface DragState {
 }
 
 const BACKGROUND = '#e9e7e1'
-const RENDERER = { toneMapping: NeutralToneMapping } as const
+const RENDERER = { toneMapping: NoToneMapping } as const
 const CLICK_TOLERANCE_PX = 5
 
 function frontPlane(placed: PlacedCabinet): Plane {
@@ -400,6 +400,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       )
     )
   }, [scene, slabs])
+  const kitchen = useMemo(() => kitchenSide(scene), [scene])
   const visibleIds = useMemo(() => new Set(visible.map((placed) => placed.id)), [visible])
   const shownSlabs = useMemo(
     () => slabs.filter((slab) => slab.memberIds.some((id) => visibleIds.has(id))),
@@ -431,7 +432,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   return (
     <>
       <color attach="background" args={[BACKGROUND]} />
-      <RoomLight room={scene.room} view={view} frontWall={frontWall} />
+      <RoomLight room={scene.room} wall={view === 'front' ? frontWall : kitchen.wall} side={kitchen.side} />
       <CameraRig controlsRef={controlsRef} />
       <LabelProjector labels={labels} layerRef={labelLayerRef} view={view} />
 

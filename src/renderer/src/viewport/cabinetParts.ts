@@ -37,8 +37,8 @@ const DRAWER_PULL_LEFT_INSIDE_MM = 60
 const OAK_WORKTOP_ID = 'worktop-oak-40'
 
 const STEEL: Finish = { color: '#8d9092', wood: false, metalness: 0.35, roughness: 0.35 }
-const HANDLE: Finish = { color: '#55585a', wood: false, metalness: 0.3, roughness: 0.4 }
-const GLASS: Finish = { color: '#16181a', wood: false, metalness: 0, roughness: 0.2 }
+const HANDLE: Finish = { color: '#4b4e50', wood: false, metalness: 0.3, roughness: 0.4 }
+const GLASS: Finish = { color: '#1d2023', wood: false, metalness: 0, roughness: 0.2 }
 const BASIN: Finish = { color: '#4a4d4f', wood: false, metalness: 0.2, roughness: 0.45 }
 const ENAMEL: Finish = { color: '#e9ecee', wood: false, metalness: 0, roughness: 0.4 }
 
