@@ -12,6 +12,7 @@ export const FRONT = 'melamine-white-18'
 export const shippedPrices: PriceDatabase = {
   materials: [
     { id: 'melamine-white-18', name: 'Board', category: 'board', priceUnit: 'm2', pricePerUnitEur: 14.5, thicknessMm: 18 },
+    { id: 'front-oak-18', name: 'Oak', category: 'board', priceUnit: 'm2', pricePerUnitEur: 62, thicknessMm: 18 },
     { id: 'hdf-back-3', name: 'Back', category: 'board', priceUnit: 'm2', pricePerUnitEur: 6.25, thicknessMm: 3 },
     { id: 'abs-edge', name: 'Edge', category: 'edgeband', priceUnit: 'm', pricePerUnitEur: 0.85, thicknessMm: 1 },
     { id: 'hinge-standard', name: 'Hinge', category: 'hardware', priceUnit: 'piece', pricePerUnitEur: 3.4 },

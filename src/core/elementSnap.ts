@@ -19,8 +19,9 @@ import type { Vec3 } from './units'
  * its gaps equals another gap of the same chain ("as wide as that one").
  * Every other axis, and a chain axis with no target in reach, lands on the
  * grid as before. Alt held (`mode: 'free'`) suppresses all of it: the raw
- * position, whole millimetres. The result still goes through `moveElement`,
- * which clamps it.
+ * position, whole millimetres. An axis that is not dragged keeps a fraction
+ * it already had (a door of a converted piece at 604.5). The result still
+ * goes through `moveElement`, which clamps it.
  *
  * Neighbours are members of the chain (panels of the same orientation; for
  * a drawer, drawers and front panels) on either side of the element at its
@@ -32,6 +33,16 @@ export const MIDPOINT_SNAP_MM = 8
 
 export type SnapMode = 'snap' | 'free'
 export type SnapKind = 'midpoint' | 'equal'
+
+const NOT_DRAGGED_MM = 1e-3
+
+function keptFractions(stored: Vec3, attempted: Vec3, landed: Vec3): Vec3 {
+  const kept = (axis: PieceAxis): number =>
+    !Number.isInteger(stored[axis]) && Math.abs(attempted[axis] - stored[axis]) < NOT_DRAGGED_MM
+      ? stored[axis]
+      : landed[axis]
+  return { x: kept('x'), y: kept('y'), z: kept('z') }
+}
 
 export interface SnapResult {
   readonly originMm: Vec3
@@ -94,13 +105,15 @@ export function snapElementMove(
   attemptedMm: Vec3,
   mode: SnapMode
 ): SnapResult {
-  if (mode === 'free') {
-    return { originMm: round(attemptedMm), snapped: null }
-  }
-  let originMm = grid(attemptedMm)
-  let snapped: SnapResult['snapped'] = null
   const members = chainMembers(spec, elementId)
   const stored = members.find((member) => member.id === elementId)
+  const land = (landed: Vec3): Vec3 =>
+    stored === undefined ? landed : keptFractions(stored.min, attemptedMm, landed)
+  if (mode === 'free') {
+    return { originMm: land(round(attemptedMm)), snapped: null }
+  }
+  let originMm = land(grid(attemptedMm))
+  let snapped: SnapResult['snapped'] = null
   if (stored === undefined) {
     return { originMm, snapped }
   }

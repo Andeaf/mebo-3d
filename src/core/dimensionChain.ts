@@ -1,4 +1,5 @@
 import {
+  drawerCarcassDepthMm,
   panelExtent,
   pieceElementKind,
   axesOf,
@@ -69,15 +70,16 @@ export function chainAxesOf(spec: CustomPieceSpec, elementId: string): readonly 
   }
 }
 
-/** A drawer front's box: on the face, one door thick, in the overlay zone. */
+/** A drawer front's box, one door thick: in the overlay zone, or set back for an inner drawer. */
 function drawerMember(spec: CustomPieceSpec, drawer: CustomPieceSpec['drawers'][number]): ChainMember {
+  const faceMm = drawerCarcassDepthMm(spec, drawer)
   return {
     id: drawer.id,
-    min: { x: drawer.originMm.x, y: drawer.originMm.y, z: spec.depthMm },
+    min: { x: drawer.originMm.x, y: drawer.originMm.y, z: faceMm },
     max: {
       x: drawer.originMm.x + drawer.widthMm,
       y: drawer.originMm.y + drawer.heightMm,
-      z: spec.depthMm + DOOR_THICKNESS_MM
+      z: faceMm + DOOR_THICKNESS_MM
     }
   }
 }

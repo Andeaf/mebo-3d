@@ -1,4 +1,3 @@
-import { clampToLimit } from './cabinet'
 import {
   axesOf,
   interiorBounds,
@@ -43,6 +42,7 @@ import {
  */
 
 type Side = 'min' | 'max'
+const SAME_MM = 1e-6
 type BoundKey = `${PieceAxis}:${Side}`
 
 const AXES: readonly PieceAxis[] = ['x', 'y', 'z']
@@ -99,7 +99,7 @@ function fitEdge(
     }
   }
   // The shell claims its space.
-  if (side === 'min' ? desired < bound : desired > bound) {
+  if (side === 'min' ? desired < bound - SAME_MM : desired > bound + SAME_MM) {
     desired = bound
   }
   return desired === edge ? panel : withEdge(panel, axis, side, desired)
@@ -111,7 +111,7 @@ function clampOrigin(spec: CustomPieceSpec, panel: CustomPanelSpec): CustomPanel
   const space = { x: spec.widthMm, y: spec.heightMm, z: spec.depthMm }
   let originMm = panel.originMm
   for (const axis of AXES) {
-    const clamped = clampToLimit(originMm[axis], { min: 0, max: Math.max(0, space[axis] - size[axis]) })
+    const clamped = Math.min(Math.max(0, space[axis] - size[axis]), Math.max(0, originMm[axis]))
     if (clamped !== originMm[axis]) {
       originMm = withAxis(originMm, axis, clamped)
     }

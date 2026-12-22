@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import {
   axesOf,
   duplicatePanel,
+  editPanel,
   panelBoxSize,
   panelNumberOf,
   panelRanges,
@@ -21,6 +22,7 @@ import { useT, type TranslationKey } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
 import { isEdgeBand, isPanelBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
+import { shownMm } from './shownMm'
 import { Segmented } from '../panels/Segmented'
 
 interface PanelFieldsProps {
@@ -56,10 +58,8 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
   const axes = axesOf(panel.orientation)
   const size = panelBoxSize(panel)
 
-  const withPanel = (next: Partial<Omit<CustomPanelSpec, 'id'>>): CustomPieceSpec => ({
-    ...spec,
-    panels: spec.panels.map((entry) => (entry.id === panel.id ? { ...entry, ...next } : entry))
-  })
+  const withPanel = (next: Partial<Omit<CustomPanelSpec, 'id'>>): CustomPieceSpec =>
+    editPanel(spec, panel.id, next)
   /** A discrete pick (role, material, orientation, an edge): one undo entry each. */
   const patch = (next: Partial<Omit<CustomPanelSpec, 'id'>>): void => onSpec(withPanel(next))
   /** A slider or spinner: a burst on the same field is one undo entry. */
@@ -143,21 +143,21 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
       <h3 className="piece__subtitle">{t('panel.position')}</h3>
       <DimensionField
         labelKey="panel.originX"
-        value={panel.originMm.x}
+        value={shownMm(panel.originMm.x)}
         min={0}
         max={ranges.originMaxMm.x}
         onChange={(x) => burst({ originMm: { ...panel.originMm, x } }, 'originMm.x')}
       />
       <DimensionField
         labelKey="panel.originY"
-        value={panel.originMm.y}
+        value={shownMm(panel.originMm.y)}
         min={0}
         max={ranges.originMaxMm.y}
         onChange={(y) => burst({ originMm: { ...panel.originMm, y } }, 'originMm.y')}
       />
       <DimensionField
         labelKey="panel.originZ"
-        value={panel.originMm.z}
+        value={shownMm(panel.originMm.z)}
         min={0}
         max={ranges.originMaxMm.z}
         onChange={(z) => burst({ originMm: { ...panel.originMm, z } }, 'originMm.z')}

@@ -185,16 +185,30 @@ function dividedLeaf(leaf: Leaf, count: number, direction: SplitDirection, first
   }
 }
 
+function withHinges(node: Compartment, hinge: HingeSide): Compartment {
+  return node.doors.every((group) => group.hinge === hinge)
+    ? node
+    : { ...node, doors: node.doors.map((group) => ({ ...group, hinge })) }
+}
+
 function redivided(split: Split, count: number, firstNumber: number): Split {
+  const before = split.parts.length
+  const hinged = (node: Compartment, from: number, to: number): Compartment => {
+    const usual = hingeFor(from, before, split.direction)
+    return split.direction === 'columns' &&
+      node.doors.every((group) => coversWhole(node, group) && group.hinge === usual)
+      ? withHinges(node, hingeFor(to, count, split.direction))
+      : node
+  }
   const last = split.parts[split.parts.length - 1].content
   const parts = Array.from({ length: count }, (_, index) => ({
     size: 'equal' as const,
     content:
       index < split.parts.length
-        ? split.parts[index].content
+        ? hinged(split.parts[index].content, index, index)
         : isSplit(last)
           ? emptyLeaf(`c-${firstNumber + index}`)
-          : { ...last, id: `c-${firstNumber + index}` }
+          : { ...hinged(last, before - 1, index), id: `c-${firstNumber + index}` }
   }))
   return {
     ...split,
@@ -390,5 +404,14 @@ export function resizePiece(
   spec: CompartmentPieceSpec,
   patch: Partial<Pick<CompartmentPieceSpec, 'widthMm' | 'heightMm' | 'depthMm'>>
 ): CompartmentPieceSpec {
-  return settleDoors({ ...spec, ...patch })
+  const whole = (field: keyof typeof patch): number => {
+    const typed = patch[field]
+    return typed === undefined || typed === spec[field] ? spec[field] : Math.round(typed)
+  }
+  return settleDoors({
+    ...spec,
+    widthMm: whole('widthMm'),
+    heightMm: whole('heightMm'),
+    depthMm: whole('depthMm')
+  })
 }
