@@ -190,3 +190,48 @@ export async function benchStaysOnWall(world) {
   assert.deepEqual((await saveTo(again, world.file('Weer.mebo'), 'Weer')).scene, turned.scene)
   assert.deepEqual(readJson(path).scene, turned.scene)
 }
+
+export async function pieceRefusals(world) {
+  const session = await world.open()
+  const { page } = session
+  await smallWindow(session)
+  await addItem(session, 'Onderkast')
+  await addItem(session, 'Maatwerkstuk')
+  await page.locator('.column').getByRole('button', { name: 'Tv-meubel', exact: true }).click()
+  await page.getByRole('button', { name: 'Klaar', exact: true }).click()
+  const full = await saveTo(session, world.file('Vol.mebo'), 'Vol')
+  const [unit, bench] = full.scene.cabinets
+  unit.design.params.widthMm = 800
+  bench.design.spec.widthMm = 800
+  const poses = [[0, -720, 0], [720, 0, 270], [0, 720, 180], [-720, 0, 90]]
+  full.scene.plinth.heightMm = 0
+  Object.assign(full.scene.room, { widthMm: 2000, lengthMm: 2000 })
+  full.scene.cabinets = [
+    { ...bench, id: 'cab-1', positionX: 0, positionZ: 0, rotationDeg: 0 },
+    ...poses.map(([positionX, positionZ, rotationDeg], index) => ({
+      ...unit,
+      id: `cab-${index + 2}`,
+      positionX,
+      positionZ,
+      rotationDeg
+    }))
+  ]
+  writeFileSync(world.file('Los.mebo'), JSON.stringify(full))
+  await session.answer('open', world.file('Los.mebo'))
+  await session.menu('CmdOrCtrl+O')
+  await expectTitle(session, 'Los')
+  await selectFromPriceList(session, 1)
+  await page.keyboard.press('ArrowRight')
+  await expectText(session, 'Aan geen enkele wand is plaats voor dit stuk op deze hoogte.')
+  await inThreeLanguages(session, 'no-wall')
+  await page.keyboard.press('ArrowRight')
+  await expectText(session, 'Aan geen enkele wand')
+  assert.deepEqual((await saveTo(session, world.file('Zelfde.mebo'), 'Zelfde')).scene, full.scene)
+  await setWidth(session, 100)
+  await poll(
+    async () => (await notice(session).allInnerTexts()).join(''),
+    (shown) => shown !== '' && !shown.includes('wand'),
+    'the reason of the piece'
+  )
+  await inThreeLanguages(session, 'piece-refused')
+}

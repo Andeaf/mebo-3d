@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compartmentPieceOf, designWithWidthMm, validateDesign } from '@core/design'
+import { compartmentPieceOf, designWidthLimits, designWithWidthMm, validateDesign } from '@core/design'
 import { checkCompartmentPiece } from '@core/compartment/check'
 import { createStarterSpec } from '@core/compartment/starters'
 import { resizeInRow, resizeRoom, setDistanceFromWall, type PlacementResult } from '@core/placement'
@@ -98,7 +98,8 @@ describe('the width of a compartment piece', () => {
   })
 
   it('is never offered at a width its compartments do not fit in', () => {
-    for (const freeMm of [300, 521, 522, 900, 1500]) {
+    const smallest = designWidthLimits(compartmentPieceOf(createStarterSpec('tv-bench')))!.min
+    for (const freeMm of [300, smallest - 1, smallest, 900, 1500]) {
       const taken = 4000 - freeMm
       const row = backRow(-2000, 1200, 1200, taken - 2400 > 1200 ? 1200 : taken - 2400)
       const last = taken - 3600
@@ -108,9 +109,9 @@ describe('the width of a compartment piece', () => {
       if (result.offer !== null) {
         const offered = designWithWidthMm(compartmentPieceOf(bench), result.offer.widthMm)
         expect(offered.kind === 'compartment-piece' && checkCompartmentPiece(offered.spec)).toBeNull()
-        expect(freeMm).toBeGreaterThanOrEqual(522)
+        expect(freeMm).toBeGreaterThanOrEqual(smallest)
       } else {
-        expect(freeMm).toBeLessThan(522)
+        expect(freeMm).toBeLessThan(smallest)
       }
     }
   })

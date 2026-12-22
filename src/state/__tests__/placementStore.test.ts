@@ -285,6 +285,8 @@ function random(seed: number): (max: number) => number {
 }
 
 describe('random steps with hanging pieces', () => {
+  let offersTaken = 0
+
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('keep every back on a wall, and the project opens again (seed %i)', (seed) => {
     const pick = random(seed * 7919)
     const seen = new Map<string, number>()
@@ -313,7 +315,6 @@ describe('random steps with hanging pieces', () => {
             state().addCabinet((['base-cabinet', 'wall-cabinet', 'tall-cabinet'] as const)[pick(3)])
           }
         },
-        offer: () => state().acceptRowOffer(),
         lineUp: () => state().acceptLineUp(),
         drag: () => {
           state().beginGesture()
@@ -363,6 +364,12 @@ describe('random steps with hanging pieces', () => {
       const name = pieces.length === 0 && pick(2) === 0 ? 'starter' : names[pick(names.length)]
       actions[name]()
       expectSound(`step ${step}, ${name}`)
+      if ((state().gateNotice?.offer ?? null) !== null && pick(2) === 0) {
+        const offered = state().scene
+        state().acceptRowOffer()
+        expectSound(`step ${step}, the offer`)
+        offersTaken += state().scene === offered ? 0 : 1
+      }
       if (state().scene !== scene) {
         seen.set(name, (seen.get(name) ?? 0) + 1)
       }
@@ -372,8 +379,10 @@ describe('random steps with hanging pieces', () => {
       hangingSteps += hangingPieces().length > 0 ? 1 : 0
     }
     expect(hangingSteps).toBeGreaterThan(200)
-    for (const name of ['drag', 'rotate', 'nudge', 'distance', 'width', 'depth', 'mounting', 'floor', 'duplicate', 'room']) {
+    for (const name of ['drag', 'rotate', 'nudge', 'distance', 'width', 'depth', 'mounting', 'arrow', 'floor', 'duplicate', 'room']) {
       expect(seen.get(name) ?? 0, `${name} changed something`).toBeGreaterThan(0)
     }
   })
+
+  it('took row offers on the way', () => expect(offersTaken).toBeGreaterThan(5))
 })
