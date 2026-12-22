@@ -11,6 +11,10 @@ export const dictionaries: Record<Language, Record<TranslationKey, string>> = { 
 
 export type Translate = (key: TranslationKey) => string
 
+export function translateNow(key: TranslationKey): string {
+  return dictionaries[useAppStore.getState().language][key]
+}
+
 /**
  * Translation function bound to the current UI language in the store. Its
  * identity changes only with the language, so effects and memos may depend

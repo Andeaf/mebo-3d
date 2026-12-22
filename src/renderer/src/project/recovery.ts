@@ -4,20 +4,16 @@ import { createRecoveryAutosave } from '@state/recoveryAutosave'
 import { runRecoveryStartup } from '@state/recoveryStartup'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { formatDateTime } from '../format'
-import { dictionaries, type TranslationKey } from '../i18n'
+import { translateNow } from '../i18n'
 
 const store = useAppStore
-
-function translate(key: TranslationKey): string {
-  return dictionaries[store.getState().language][key]
-}
 
 let writeFailureShown = false
 
 function reportWriteFailure(message: string): void {
   if (!writeFailureShown) {
     writeFailureShown = true
-    store.getState().setProjectError(`${translate('project.recoveryWriteError')} ${message}`)
+    store.getState().setProjectError(`${translateNow('project.recoveryWriteError')} ${message}`)
   }
 }
 
@@ -79,18 +75,18 @@ export async function startUp(openExternal: (path: string) => Promise<unknown>):
       return result.status === 'found' ? result.text : null
     },
     ask: (file) => {
-      const name = file.path === null ? translate('project.untitled') : projectNameFromPath(file.path)
+      const name = file.path === null ? translateNow('project.untitled') : projectNameFromPath(file.path)
       const time = formatDateTime(file.savedAt, store.getState().language)
       return window.api.confirmRecovery({
-        title: translate('project.recoveryTitle'),
+        title: translateNow('project.recoveryTitle'),
         message: [
-          translate('project.recoveryMessage'),
+          translateNow('project.recoveryMessage'),
           '',
-          `${translate('project.recoveryProject')} ${name}`,
-          `${translate('project.recoveryTime')} ${time}`
+          `${translateNow('project.recoveryProject')} ${name}`,
+          `${translateNow('project.recoveryTime')} ${time}`
         ].join('\n'),
-        restore: translate('project.recoveryRestore'),
-        discard: translate('project.recoveryDiscard')
+        restore: translateNow('project.recoveryRestore'),
+        discard: translateNow('project.recoveryDiscard')
       })
     },
     restore: (file) => store.getState().restoreProject(file.document, file.path),
@@ -108,7 +104,7 @@ export async function startUp(openExternal: (path: string) => Promise<unknown>):
     },
     reportDamaged: (location) => {
       const { projectError, setProjectError } = store.getState()
-      const notice = `${translate('project.recoveryDamaged')} ${location}`
+      const notice = `${translateNow('project.recoveryDamaged')} ${location}`
       setProjectError(projectError === null ? notice : `${projectError} ${notice}`)
     }
   })

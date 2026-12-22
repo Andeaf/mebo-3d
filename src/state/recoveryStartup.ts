@@ -27,7 +27,7 @@ async function recover(io: RecoveryStartupIo): Promise<string | null> {
     }
     return null
   } catch {
-    return io.setAside()
+    return io.setAside().catch(() => '')
   }
 }
 

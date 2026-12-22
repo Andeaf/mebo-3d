@@ -93,6 +93,16 @@ describe('recovery at start-up', () => {
     ).toEqual(expected)
   })
 
+  it('still starts and opens the launch file when even moving aside fails', async () => {
+    const log = await run({
+      read: async () => '{ half',
+      setAside: async () => {
+        throw new Error('no answer')
+      }
+    })
+    expect(log).toEqual(['autosave', 'launch file', 'report '])
+  })
+
   it('sets the file aside rather than deleting it when the question cannot be asked', async () => {
     const text = recoveryText()
     const log = await run({
