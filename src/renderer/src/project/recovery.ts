@@ -96,12 +96,8 @@ export async function startUp(openExternal: (path: string) => Promise<unknown>):
       store.subscribe(autosave.changed)
       autosave.start()
     },
-    openLaunchFile: async () => {
-      const path = await window.api.getLaunchProjectPath()
-      if (path !== null) {
-        await openExternal(path)
-      }
-    },
+    launchPath: () => window.api.getLaunchProjectPath(),
+    open: openExternal,
     reportDamaged: (location) => {
       const { projectError, setProjectError } = store.getState()
       const notice = `${translateNow('project.recoveryDamaged')} ${location}`

@@ -5,6 +5,7 @@ import { isProjectDirty, useAppStore } from '@state/store'
 
 const store = useAppStore
 const PATH = 'C:\\Klanten\\Keuken.mebo'
+const OTHER_PATH = 'C:\\Klanten\\Ander.mebo'
 const CREATED = '2026-01-02T03:04:05.000Z'
 const SAVED_AT = '2026-05-06T07:08:09.000Z'
 
@@ -42,7 +43,8 @@ async function run(overrides: Partial<RecoveryStartupIo>, choice: RecoveryChoice
       return 'damaged.json'
     },
     startAutosave: () => log.push('autosave'),
-    openLaunchFile: async () => log.push('launch file'),
+    launchPath: async () => OTHER_PATH,
+    open: async (path) => log.push(path === OTHER_PATH ? 'launch file' : path),
     reportDamaged: (location) => log.push(`report ${location}`),
     ...overrides
   })
@@ -68,6 +70,19 @@ describe('recovery at start-up', () => {
     expect(await run({ read: async () => text }, 'discard')).toEqual(['ask', 'remove', 'autosave', 'launch file'])
   })
 
+  it('does not open the restored project again when it is the launch file', async () => {
+    const text = recoveryText()
+    const launchPath = async (): Promise<string> => 'c:/klanten/KEUKEN.mebo'
+    const read = async (): Promise<string> => text
+    expect(await run({ read, launchPath }, 'restore')).toEqual(['ask', 'restore', 'autosave'])
+    expect(await run({ read, launchPath }, 'discard')).toEqual([
+      'ask',
+      'remove',
+      'autosave',
+      'c:/klanten/KEUKEN.mebo'
+    ])
+  })
+
   it('does nothing at all while the question is open', async () => {
     const log: string[] = []
     void run({
@@ -75,7 +90,10 @@ describe('recovery at start-up', () => {
       ask: () => new Promise(() => log.push('ask')),
       remove: async () => log.push('remove'),
       startAutosave: () => log.push('autosave'),
-      openLaunchFile: async () => log.push('launch file')
+      launchPath: async () => {
+        log.push('launch path')
+        return null
+      }
     })
     await new Promise((done) => setTimeout(done, 20))
     expect(log).toEqual(['ask'])

@@ -9,33 +9,49 @@ export interface RecoveryStartupIo {
   readonly remove: () => Promise<unknown>
   readonly setAside: () => Promise<string>
   readonly startAutosave: () => void
-  readonly openLaunchFile: () => Promise<unknown>
+  readonly launchPath: () => Promise<string | null>
+  readonly open: (path: string) => Promise<unknown>
   readonly reportDamaged: (location: string) => void
 }
 
-async function recover(io: RecoveryStartupIo): Promise<string | null> {
+interface RecoveryOutcome {
+  readonly restoredPath: string | null
+  readonly damagedLocation: string | null
+}
+
+const NOTHING_RECOVERED: RecoveryOutcome = { restoredPath: null, damagedLocation: null }
+
+function isSameFile(a: string, b: string): boolean {
+  const normalized = (path: string): string => path.replace(/\//g, '\\').toLowerCase()
+  return normalized(a) === normalized(b)
+}
+
+async function recover(io: RecoveryStartupIo): Promise<RecoveryOutcome> {
   try {
     const text = await io.read()
     if (text === null) {
-      return null
+      return NOTHING_RECOVERED
     }
     const file = parseRecovery(text)
     if ((await io.ask(file)) === 'restore') {
       io.restore(file)
-    } else {
-      await io.remove()
+      return { restoredPath: file.path, damagedLocation: null }
     }
-    return null
+    await io.remove()
+    return NOTHING_RECOVERED
   } catch {
-    return io.setAside().catch(() => '')
+    return { restoredPath: null, damagedLocation: await io.setAside().catch(() => '') }
   }
 }
 
 export async function runRecoveryStartup(io: RecoveryStartupIo): Promise<void> {
-  const damagedLocation = await recover(io)
+  const { restoredPath, damagedLocation } = await recover(io)
   io.startAutosave()
   try {
-    await io.openLaunchFile()
+    const path = await io.launchPath()
+    if (path !== null && (restoredPath === null || !isSameFile(path, restoredPath))) {
+      await io.open(path)
+    }
   } finally {
     if (damagedLocation !== null) {
       io.reportDamaged(damagedLocation)
