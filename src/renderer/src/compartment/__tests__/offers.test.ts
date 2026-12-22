@@ -116,7 +116,7 @@ describe('what the panel offers', () => {
     const { options } = doorOptions(empty, [empty.root.id], false)
     expect(options.map((option) => option.problem)).toEqual([
       null,
-      { code: 'door-wide', ownerId: 'c-1', maxMm: 600, hasMm: 1196 },
+      { code: 'door-wide', ownerId: 'c-1', leaves: 1, maxMm: 600, hasMm: 1196 },
       null
     ])
   })

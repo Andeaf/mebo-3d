@@ -140,7 +140,7 @@ export const cutlistRo: Record<CutlistKey, string> = {
   'cutlist.noMaterials': 'Fără lista de prețuri nu se cunosc numele materialelor.',
   'cutlist.noticeSizes':
     'Dimensiuni finite, cu cant inclus. Lungimea = direcția fibrei. De confirmat de atelier.',
-  'cutlist.noticeBands': 'Cant: L = muchie pe lungime, l = muchie pe lățime.',
+  'cutlist.noticeBands': 'Cant: L = muchie pe lungime, Lăț = muchie pe lățime.',
 
   'cutlist.savePdf': 'Salvează PDF',
   'cutlist.print': 'Tipărește',
@@ -175,7 +175,7 @@ export const cutlistRo: Record<CutlistKey, string> = {
   'cutlist.column.unit': 'Unitate',
   'cutlist.column.cutLength': 'Lungime tăiere (mm)',
   'cutlist.edge.length': 'L',
-  'cutlist.edge.width': 'l',
+  'cutlist.edge.width': 'Lăț',
 
   'cutlist.part.side': 'Laterală',
   'cutlist.part.bottom': 'Placă inferioară',

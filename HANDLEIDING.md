@@ -118,7 +118,7 @@ openen** laat de binnenkant zien en **Alles in beeld** zet het beeld goed.
 
 ## Stap 3: Afwerking
 
-- **Fronten, hele keuken**: klik op een kleur en alle kasten krijgen dat front.
+- **Fronten, hele project**: klik op een kleur en alle kasten krijgen dat front.
   Eén kast een andere kleur geven doe je bij **Meer → Front van deze kast**. Hebben
   sommige kasten een eigen front, dan staat eronder hoeveel het er zijn. Met
   **Overal gelijk** worden ze weer gelijk.

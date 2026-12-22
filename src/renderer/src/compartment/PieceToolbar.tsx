@@ -39,7 +39,10 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
         title={hasDoors ? undefined : t('compartment.noDoors')}
         onClick={togglePieceDoors}
       >
-        {t(doorsHidden && hasDoors ? 'compartment.showDoors' : 'compartment.hideDoors')}
+        <span className="piece-bar__either">
+          <span data-shown={!(doorsHidden && hasDoors)}>{t('compartment.hideDoors')}</span>
+          <span data-shown={doorsHidden && hasDoors}>{t('compartment.showDoors')}</span>
+        </span>
       </button>
       <button type="button" className="button button--primary" onClick={exitPieceEditor}>
         {t('compartment.done')}

@@ -3,7 +3,8 @@ import type { CabinetDesign } from '@core/cabinet'
 import { checkCompartmentPiece, type PieceProblem } from '@core/compartment/check'
 import { convertToLoosePanels, type ConversionProblem } from '@core/compartment/convert'
 import type { PieceEdit } from '@core/compartment/edit'
-import { compartmentsOf, isSplit } from '@core/compartment/spec'
+import { areaWidth, layoutPiece } from '@core/compartment/layout'
+import { compartmentsOf, isSplit, MAX_DOOR_LEAF_MM } from '@core/compartment/spec'
 import { createStarterSpec, type PieceStarter } from '@core/compartment/starters'
 import { createDefaultDesign, type CabinetKind } from '@core/catalog/registry'
 import {
@@ -94,6 +95,14 @@ function materialsErrorOf(error: unknown): MaterialsError {
   }
   return { kind: 'other', detail: error instanceof Error ? error.message : String(error) }
 }
+
+export interface DoorsDoubled {
+  readonly code: 'doors-doubled'
+  readonly maxMm: number
+  readonly count: number
+}
+
+export type PieceNotice = PieceProblem | ConversionProblem | DoorsDoubled
 
 export type WorkflowStep = 'room' | 'cabinets' | 'finishes' | 'price'
 
@@ -270,7 +279,7 @@ export interface GateNotice {
   readonly missingMm: number | null
   readonly offer: PendingOffer | null
   readonly wallId: WallId | null
-  readonly problem: PieceProblem | ConversionProblem | null
+  readonly problem: PieceNotice | null
   readonly lineUp: LineUp | null
   readonly nonce: number
 }
@@ -375,13 +384,36 @@ function refused(
 
 function pieceRefused(
   state: Pick<AppState, 'gateNotice'>,
-  problem: PieceProblem | ConversionProblem
+  problem: PieceNotice
 ): Pick<AppState, 'gateNotice'> {
   return refused(state, 'piece', null, null, { problem })
 }
 
 function problemOf(design: CabinetDesign): PieceProblem | null {
   return isCompartmentPieceDesign(design) ? checkCompartmentPiece(design.spec) : null
+}
+
+function doubledDoors(before: CabinetDesign, after: CabinetDesign): DoorsDoubled | null {
+  if (!isCompartmentPieceDesign(before) || !isCompartmentPieceDesign(after)) {
+    return null
+  }
+  const old = layoutPiece(before.spec).doors
+  const doors = layoutPiece(after.spec).doors
+  const doubled = doors.some((door) => {
+    const was = old.find((other) => other.ownerId === door.ownerId && other.groupIndex === door.groupIndex)
+    return (
+      was !== undefined &&
+      was.group.leaves < door.group.leaves &&
+      areaWidth(was.front) !== areaWidth(door.front)
+    )
+  })
+  return doubled
+    ? {
+        code: 'doors-doubled',
+        maxMm: MAX_DOOR_LEAF_MM,
+        count: doors.reduce((sum, door) => sum + door.group.leaves, 0)
+      }
+    : null
 }
 
 function landed(
@@ -593,8 +625,10 @@ function designChange(
   if (change.scene === undefined) {
     return change
   }
+  const doubled = doubledDoors(selected.design, clamped)
+  const told = doubled === null ? change : { ...change, ...pieceRefused(state, doubled) }
   return {
-    ...(after.widthMm === before.widthMm || hangs(updated) ? change : withLineUp(state, change)),
+    ...(after.widthMm === before.widthMm || hangs(updated) ? told : withLineUp(state, told)),
     editor: reconcileEditor(state.editor, clamped)
   }
 }
@@ -672,7 +706,7 @@ export const useAppStore = create<AppState>((set) => ({
   acceptRowOffer: () =>
     set((state) => {
       const offer = state.gateNotice?.offer ?? null
-      if (offer === null || isEditing(state.editor)) {
+      if (offer === null || (isEditing(state.editor) && offer.cabinetId !== state.editor.editingPieceId)) {
         return {}
       }
       const design = clampDesign(designWithWidthMm(offer.design, offer.row.widthMm))

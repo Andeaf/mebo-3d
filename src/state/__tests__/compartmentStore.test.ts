@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { divide, resizePiece } from '@core/compartment/edit'
-import { isSplit, type CompartmentPieceSpec } from '@core/compartment/spec'
+import { divide, resizePiece, setDoors } from '@core/compartment/edit'
+import { compartmentsOf, isSplit, type CompartmentPieceSpec } from '@core/compartment/spec'
 import { compartmentPieceOf, generateCabinet, isCompartmentPieceDesign } from '@core/design'
 import { placedVerticalInterval } from '@core/footprint'
 import { describeFronts } from '@core/geometry/fronts'
@@ -70,7 +70,7 @@ describe('a compartment piece in the store', () => {
   })
 
   it('shows a refused choice as a notice while the editor is open, and changes nothing else', () => {
-    const problem = { code: 'door-wide', ownerId: 'part-1', maxMm: 600, hasMm: 1196 } as const
+    const problem = { code: 'door-wide', ownerId: 'part-1', leaves: 1, maxMm: 600, hasMm: 1196 } as const
     state().refusePiece(problem)
     expect(state().gateNotice).toBeNull()
     state().addCompartmentPiece('empty', '')
@@ -79,6 +79,36 @@ describe('a compartment piece in the store', () => {
     expect(state().gateNotice).toMatchObject({ reason: 'piece', problem })
     expect(state().scene).toBe(scene)
     expect(state().history).toBe(history)
+  })
+})
+
+describe('what the open piece tells and offers', () => {
+  it('says how many doors there are when widening doubles them, and not for a chosen door count', () => {
+    state().addCompartmentPiece('wardrobe', '')
+    state().updateSelectedDesign(compartmentPieceOf(resizePiece(pieceSpec(), { widthMm: 1801 })))
+    expect(state().gateNotice).toBeNull()
+    state().updateSelectedDesign(compartmentPieceOf(resizePiece(pieceSpec(), { widthMm: 2000 })))
+    expect(state().gateNotice?.problem).toEqual({ code: 'doors-doubled', maxMm: 600, count: 6 })
+    state().undo()
+    const [first] = compartmentsOf(pieceSpec().root).filter((node) => node.doors.length > 0)
+    state().editPiece({ spec: setDoors(pieceSpec(), [first.id], 2, false), selectedIds: [first.id] })
+    expect(state().gateNotice).toBeNull()
+  })
+
+  it('makes the open piece narrower when its offer is accepted, and keeps it open', () => {
+    const { widthMm } = state().scene.room
+    const units = Math.floor((widthMm - 300) / 600)
+    for (let unit = 0; unit < units; unit += 1) {
+      state().addCabinet('base-cabinet')
+    }
+    state().addCompartmentPiece('bookcase', '')
+    const offer = state().gateNotice?.offer
+    expect(offer?.cabinetId).toBe(state().editor.editingPieceId)
+    const open = state().editor.editingPieceId
+    state().acceptRowOffer()
+    expect(state().gateNotice).toBeNull()
+    expect(pieceSpec().widthMm).toBe(offer?.row.widthMm)
+    expect(state().editor.editingPieceId).toBe(open)
   })
 })
 

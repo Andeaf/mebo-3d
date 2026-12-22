@@ -1,5 +1,4 @@
-import type { PieceProblem } from '@core/compartment/check'
-import type { ConversionProblem } from '@core/compartment/convert'
+import type { PieceNotice } from '@state/store'
 import type { Translate } from '../i18n'
 
 export function shownMm(t: Translate, mm: number): string {
@@ -10,8 +9,10 @@ export function filled(text: string, values: Readonly<Record<string, string>>): 
   return Object.entries(values).reduce((result, [key, value]) => result.replaceAll(`{${key}}`, value), text)
 }
 
-export function problemText(t: Translate, problem: PieceProblem | ConversionProblem): string {
+export function problemText(t: Translate, problem: PieceNotice): string {
   switch (problem.code) {
+    case 'doors-doubled':
+      return filled(t('problem.doorsDoubled'), { max: shownMm(t, problem.maxMm), count: String(problem.count) })
     case 'limit':
       return filled(t(`problem.limit.${problem.field}`), { min: shownMm(t, problem.minMm), max: shownMm(t, problem.maxMm) })
     case 'too-small': {
@@ -34,7 +35,7 @@ export function problemText(t: Translate, problem: PieceProblem | ConversionProb
     case 'drawer-front':
       return filled(t(`problem.drawerFront.${problem.axis}`), { max: shownMm(t, problem.maxMm), has: shownMm(t, problem.hasMm) })
     case 'door-wide':
-      return filled(t('problem.doorWide'), { max: shownMm(t, problem.maxMm), has: shownMm(t, problem.hasMm) })
+      return filled(t(problem.leaves === 2 ? 'problem.doorsWide' : 'problem.doorWide'), { max: shownMm(t, problem.maxMm), has: shownMm(t, problem.hasMm) })
     case 'door-narrow':
       return filled(t('problem.doorNarrow'), { min: shownMm(t, problem.minMm), has: shownMm(t, problem.hasMm) })
     case 'panels':

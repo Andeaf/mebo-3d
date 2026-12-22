@@ -196,7 +196,7 @@ function doorProblem(spec: CompartmentPieceSpec, ids: readonly string[], wanted:
   )
   return wide === undefined
     ? null
-    : { code: 'door-wide', ownerId: wide.ownerId, maxMm: MAX_DOOR_LEAF_MM, hasMm: areaWidth(wide.front) }
+    : { code: 'door-wide', ownerId: wide.ownerId, leaves: 1, maxMm: MAX_DOOR_LEAF_MM, hasMm: areaWidth(wide.front) }
 }
 
 export function doorOptions(

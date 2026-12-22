@@ -108,7 +108,13 @@ export function RoomView({ room, view, frontWall }: RoomViewProps): ReactElement
           raycast={ignorePointer}
         >
           <boxGeometry args={[wall.size[0], wall.size[1], wall.size[2]]} />
-          <meshStandardMaterial color={WALL_COLOR} roughness={0.95} />
+          <meshStandardMaterial
+            color={WALL_COLOR}
+            roughness={0.95}
+            polygonOffset
+            polygonOffsetFactor={3}
+            polygonOffsetUnits={3}
+          />
         </mesh>
       ))}
     </group>

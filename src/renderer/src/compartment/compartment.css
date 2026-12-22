@@ -360,3 +360,15 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.piece-bar__either {
+  display: grid;
+}
+
+.piece-bar__either > span {
+  grid-area: 1 / 1;
+}
+
+.piece-bar__either > [data-shown='false'] {
+  visibility: hidden;
+}

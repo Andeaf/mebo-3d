@@ -47,6 +47,7 @@ describe('leaves by width, table 2.3', () => {
     const spec = columns(sized(1800, 2400, 600), 3)
     expect(checkCompartmentPiece(setDoors(spec, ['c-2', 'c-3', 'c-4'], 2, true))).toMatchObject({
       code: 'door-wide',
+      leaves: 2,
       maxMm: 600,
       hasMm: 896.5
     })

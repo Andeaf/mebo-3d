@@ -19,6 +19,7 @@ import {
   MAX_COMPARTMENTS,
   MAX_DEPTH,
   MAX_DOOR_LEAF_MM,
+  type LeafCount,
   MAX_NAME_LENGTH,
   MAX_PARTS_PER_SPLIT,
   MIN_COMPARTMENT_MM,
@@ -54,7 +55,13 @@ export type PieceProblem =
       readonly maxMm: number
       readonly hasMm: number
     }
-  | { readonly code: 'door-wide'; readonly ownerId: string; readonly maxMm: number; readonly hasMm: number }
+  | {
+      readonly code: 'door-wide'
+      readonly ownerId: string
+      readonly leaves: LeafCount
+      readonly maxMm: number
+      readonly hasMm: number
+    }
   | { readonly code: 'door-narrow'; readonly ownerId: string; readonly minMm: number; readonly hasMm: number }
   | { readonly code: 'structure'; readonly detail: string }
 
@@ -348,7 +355,7 @@ export function checkCompartmentPiece(spec: CompartmentPieceSpec): PieceProblem 
   for (const door of doors) {
     const leafMm = doorLeafMm(areaWidth(door.front), door.group.leaves)
     if (leafMm > MAX_DOOR_LEAF_MM + FITS_MM) {
-      return { code: 'door-wide', ownerId: door.ownerId, maxMm: MAX_DOOR_LEAF_MM, hasMm: leafMm }
+      return { code: 'door-wide', ownerId: door.ownerId, leaves: door.group.leaves, maxMm: MAX_DOOR_LEAF_MM, hasMm: leafMm }
     }
     if (leafMm < MIN_DOOR_LEAF_MM - FITS_MM) {
       return { code: 'door-narrow', ownerId: door.ownerId, minMm: MIN_DOOR_LEAF_MM, hasMm: leafMm }
