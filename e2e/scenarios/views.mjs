@@ -16,20 +16,32 @@ const showView = (session, name) => session.page.getByRole('button', { name, exa
 const placesOf = (document) => document.scene.cabinets.map(({ positionX }) => positionX)
 const bar = (session) => session.page.locator('.bar[data-cabinet-id]')
 
-async function labelX(session, id) {
-  const box = await session.page.locator(`[data-width="${id}"]`).boundingBox()
-  return box.x + box.width / 2
-}
-
 async function redrawn(session) {
   await sleep(300)
   await session.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
 }
 
+async function labelAt(session, id) {
+  let earlier = null
+  return poll(
+    async () => {
+      await redrawn(session)
+      const box = await session.page.locator(`[data-width="${id}"]`).boundingBox()
+      const now = [box.x + box.width / 2, box.y]
+      const still = earlier !== null && now.every((value, axis) => Math.abs(value - earlier[axis]) < 0.5)
+      earlier = now
+      return still ? now : null
+    },
+    (place) => place !== null,
+    `the width label of ${id} to come to rest`
+  )
+}
+
+const labelX = async (session, id) => (await labelAt(session, id))[0]
+
 async function pressPoint(session, id) {
   const { page } = session
   const canvas = await page.locator('canvas').boundingBox()
-  await redrawn(session)
   const x = await labelX(session, id)
   for (let part = 0.86; part > 0.1; part -= 0.02) {
     const y = canvas.y + canvas.height * part
@@ -72,7 +84,6 @@ export async function reorderByDragging(world) {
   assert.deepEqual(placesOf(await save('Begin')), [-1700, -1000, -300])
   for (const view of ['Vooraanzicht', 'Bovenaanzicht']) {
     await showView(session, view)
-    await redrawn(session)
     const scale = ((await labelX(session, 'cab-3')) - (await labelX(session, 'cab-1'))) / 1400
     await dragBy(session, 'cab-1', 750, scale, drop)
     assert.deepEqual(placesOf(await save(`${view}-heen`)), [-900, -1600, -300], view)
@@ -94,9 +105,7 @@ export async function reorderIn3d(world) {
   const labels = []
   for (const number of [3, 1]) {
     await selectFromPriceList(session, number)
-    await sleep(200)
-    const box = await page.locator(`[data-width="cab-${number}"]`).boundingBox()
-    labels.push([box.x + box.width / 2, box.y])
+    labels.push(await labelAt(session, `cab-${number}`))
   }
   const [last, first] = labels
   const [x, y] = [first[0], first[1] - 120]
@@ -106,7 +115,7 @@ export async function reorderIn3d(world) {
   await sleep(100)
   await page.mouse.up()
   assert.equal(await selectedId(session), 'cab-1')
-  assert.deepEqual(placesOf(await save('Heen')), [-900, -1600, -300])
+  assert.deepEqual(placesOf(await save('Heen')), [-900, -1600, -300], `dragged from ${first} towards ${last}`)
   await undoButton(session).click()
   assert.deepEqual(placesOf(await save('Terug')), [-1700, -1000, -300])
 }
