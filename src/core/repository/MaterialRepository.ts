@@ -1,4 +1,5 @@
 import { parsePriceDatabase, type PriceDatabase } from '../materials'
+import { findDecimalComma, PriceListError } from '../priceListError'
 
 /**
  * Storage abstraction for the price database. Today the data lives in
@@ -23,8 +24,13 @@ export class JsonMaterialRepository implements MaterialRepository {
     try {
       raw = JSON.parse(text)
     } catch {
-      throw new Error('materials.json bevat geen geldige JSON')
+      throw new PriceListError(findDecimalComma(text) ?? { kind: 'invalid-json' })
     }
-    return parsePriceDatabase(raw)
+    try {
+      return parsePriceDatabase(raw)
+    } catch (error) {
+      const problem = findDecimalComma(text)
+      throw problem === null ? error : new PriceListError(problem)
+    }
   }
 }

@@ -156,6 +156,10 @@ export const ro: Record<TranslationKey, string> = {
   'price.title': 'Detaliere preț',
   'price.loading': 'Se încarcă prețurile…',
   'price.loadError': 'Baza de prețuri nu a putut fi încărcată:',
+  'price.loadError.decimalComma':
+    'materials.json, linia {line}: scrie {suggestion} în loc de {found}. Prețurile și grosimile se scriu cu punct, nu cu virgulă.',
+  'price.loadError.invalidJson':
+    'materials.json nu este un fișier JSON valid. Verifică dacă lipsește sau este în plus o virgulă, o ghilimea sau o paranteză.',
   'price.missing': 'Materiale necunoscute (lipsesc din baza de prețuri):',
   'price.category.board': 'Plăci',
   'price.category.edgeband': 'Cant',

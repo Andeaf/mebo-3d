@@ -4,9 +4,9 @@ import type { MaterialCategory, PriceUnit } from '@core/materials'
 import type { QuoteLine } from '@core/pricing'
 import type { SceneQuote, WorktopQuoteLine } from '@core/scenePricing'
 import { useSceneQuote } from '@state/selectors'
-import { useAppStore } from '@state/store'
+import { useAppStore, type MaterialsError } from '@state/store'
 import { formatEur, formatQuantity } from '../format'
-import { useT, type TranslationKey } from '../i18n'
+import { useT, type Translate, type TranslationKey } from '../i18n'
 
 /** The cabinet material blocks; the worktop category has a block of its own (slabs + any worktop-material line). */
 const CABINET_CATEGORIES: readonly MaterialCategory[] = ['board', 'edgeband', 'hardware']
@@ -217,6 +217,20 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
   )
 }
 
+function materialsErrorText(t: Translate, error: MaterialsError): string {
+  switch (error.kind) {
+    case 'decimal-comma':
+      return t('price.loadError.decimalComma')
+        .replace('{line}', String(error.line))
+        .replace('{suggestion}', error.suggestion)
+        .replace('{found}', error.found)
+    case 'invalid-json':
+      return t('price.loadError.invalidJson')
+    case 'other':
+      return error.detail
+  }
+}
+
 /** Materials status (loading / failed), shared by the scene and the piece price. */
 export function MaterialsStatus(): ReactElement | null {
   const t = useT()
@@ -228,7 +242,7 @@ export function MaterialsStatus(): ReactElement | null {
   if (materialsState === 'error') {
     return (
       <p className="panel__error">
-        {t('price.loadError')} {materialsError}
+        {t('price.loadError')} {materialsError !== null && materialsErrorText(t, materialsError)}
       </p>
     )
   }

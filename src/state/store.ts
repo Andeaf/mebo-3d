@@ -17,6 +17,7 @@ import {
 import type { SnapKind } from '@core/elementSnap'
 import { cabinetOverlapsOthers, placedCabinetRect } from '@core/footprint'
 import type { PriceDatabase } from '@core/materials'
+import { PriceListError, type PriceListProblem } from '@core/priceListError'
 import type { ProjectDocument } from '@core/project'
 import type { MaterialRepository } from '@core/repository/MaterialRepository'
 import { clampRoom, createDefaultRoom, roomContainsRect, type RoomDesign } from '@core/room'
@@ -56,6 +57,15 @@ import { markOpened, markSaved, type ProjectStatus, NEW_PROJECT } from './projec
 import { loadRecentProjects, storeRecentProjects, type RecentProject } from './recentProjects'
 
 export type MaterialsLoadState = 'loading' | 'ready' | 'error'
+
+export type MaterialsError = PriceListProblem | { readonly kind: 'other'; readonly detail: string }
+
+function materialsErrorOf(error: unknown): MaterialsError {
+  if (error instanceof PriceListError) {
+    return error.problem
+  }
+  return { kind: 'other', detail: error instanceof Error ? error.message : String(error) }
+}
 
 const INITIAL_KIND: CabinetKind = 'base-cabinet'
 
@@ -106,7 +116,7 @@ interface AppState {
   readonly fitViewNonce: number
   readonly priceDb: PriceDatabase | null
   readonly materialsState: MaterialsLoadState
-  readonly materialsError: string | null
+  readonly materialsError: MaterialsError | null
   readonly language: Language
   /** Where the scene lives on disk (never whether it changed — see `savedScene`). */
   readonly project: ProjectStatus
@@ -713,7 +723,7 @@ export const useAppStore = create<AppState>((set) => ({
       set({
         priceDb: null,
         materialsState: 'error',
-        materialsError: error instanceof Error ? error.message : String(error)
+        materialsError: materialsErrorOf(error)
       })
     }
   },

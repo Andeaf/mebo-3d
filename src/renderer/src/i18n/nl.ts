@@ -158,6 +158,10 @@ export const nl = {
   'price.title': 'Prijsopbouw',
   'price.loading': 'Prijzen laden…',
   'price.loadError': 'Prijsdatabase kon niet geladen worden:',
+  'price.loadError.decimalComma':
+    'materials.json, regel {line}: schrijf {suggestion} in plaats van {found}. Prijzen en diktes gebruiken een punt, geen komma.',
+  'price.loadError.invalidJson':
+    'materials.json is geen geldige JSON. Controleer of er een komma, aanhalingsteken of haakje ontbreekt of te veel staat.',
   'price.missing': 'Onbekende materialen (niet in prijsdatabase):',
   'price.category.board': 'Plaatmateriaal',
   'price.category.edgeband': 'Kantenband',

@@ -156,6 +156,10 @@ export const en: Record<TranslationKey, string> = {
   'price.title': 'Price breakdown',
   'price.loading': 'Loading prices…',
   'price.loadError': 'The price database could not be loaded:',
+  'price.loadError.decimalComma':
+    'materials.json, line {line}: write {suggestion} instead of {found}. Prices and thicknesses use a point, not a comma.',
+  'price.loadError.invalidJson':
+    'materials.json is not valid JSON. Check for a missing or extra comma, quotation mark or bracket.',
   'price.missing': 'Unknown materials (not in the price database):',
   'price.category.board': 'Sheet material',
   'price.category.edgeband': 'Edge banding',
