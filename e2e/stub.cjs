@@ -1,0 +1,40 @@
+const { app, dialog } = require('electron')
+const { resolve } = require('node:path')
+
+const expected = process.env.MEBO_E2E_USER_DATA
+if (!expected || resolve(app.getPath('userData')) !== resolve(expected)) {
+  console.error('e2e: refusing to run outside the temporary user-data-dir: ' + app.getPath('userData'))
+  process.exit(99)
+}
+
+const state = {
+  answers: JSON.parse(process.env.MEBO_E2E_ANSWERS || '{}'),
+  calls: []
+}
+globalThis.__mebo = state
+
+function answer(kind, args) {
+  const options = args[args.length - 1]
+  const queue = state.answers[kind] || []
+  const value = queue.length > 0 ? queue.shift() : undefined
+  state.calls.push({ kind, options, value, answered: value !== undefined })
+  return { options, value }
+}
+
+dialog.showMessageBox = async (...args) => {
+  const { options, value } = answer('message', args)
+  if (value === 'hold') {
+    return new Promise((done) => {
+      state.release = (response) => done({ response, checkboxChecked: false })
+    })
+  }
+  return { response: value === undefined ? (options.cancelId ?? 0) : value, checkboxChecked: false }
+}
+dialog.showOpenDialog = async (...args) => {
+  const { value } = answer('open', args)
+  return value === undefined ? { canceled: true, filePaths: [] } : { canceled: false, filePaths: [value] }
+}
+dialog.showSaveDialog = async (...args) => {
+  const { value } = answer('save', args)
+  return value === undefined ? { canceled: true, filePath: '' } : { canceled: false, filePath: value }
+}
