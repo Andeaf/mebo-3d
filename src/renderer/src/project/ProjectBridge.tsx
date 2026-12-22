@@ -4,6 +4,7 @@ import { isProjectDirty, useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { materialRepository } from '../materialRepository'
 import { startUp } from './recovery'
+import { commitPendingField, useFieldPending } from '../panels/pendingField'
 import { useProjectCommands } from './useProjectCommands'
 
 const APP_NAME = 'Mebo 3D'
@@ -20,6 +21,7 @@ export function ProjectBridge(): null {
   // Derived, not stored: the scene is not the saved reference (an undo back
   // to it clears this without any bookkeeping).
   const dirty = useAppStore(isProjectDirty)
+  const fieldPending = useFieldPending()
   const recentProjects = useAppStore((state) => state.recentProjects)
   const language = useAppStore((state) => state.language)
   const canUndoNow = useAppStore((state) => canUndo(state.history))
@@ -33,8 +35,8 @@ export function ProjectBridge(): null {
   }, [project.name, dirty, t])
 
   useEffect(() => {
-    window.api.setProjectDirty(dirty)
-  }, [dirty])
+    window.api.setProjectDirty(dirty || fieldPending)
+  }, [dirty, fieldPending])
 
   // The menu is rebuilt whenever its labels (language), the recent list or
   // the undo/redo enabled states change (those flip rarely: the first edit,
@@ -77,6 +79,7 @@ export function ProjectBridge(): null {
         return
       }
       busyRef.current = true
+      commitPendingField()
       // Mirrored into the store: undo/redo are refused while a flow (and
       // its native dialog) is up, whichever way a key event arrives.
       useAppStore.getState().setFlowBusy(true)
@@ -98,8 +101,10 @@ export function ProjectBridge(): null {
       } else if (action === 'undo') {
         // Straight to the store: no dialog, so not a flow for busyRef; the
         // store itself ignores it during a gesture.
+        commitPendingField()
         useAppStore.getState().undo()
       } else if (action === 'redo') {
+        commitPendingField()
         useAppStore.getState().redo()
       } else if (action === 'reload-prices') {
         // Not a document change and no dialog: the scene re-prices through
