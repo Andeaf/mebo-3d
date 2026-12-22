@@ -16,7 +16,11 @@ export function tempDir() {
 }
 
 export function removeDir(dir) {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  } catch (error) {
+    console.warn(`could not remove ${dir}: ${error.message}`)
+  }
 }
 
 export async function poll(read, accept, what, timeoutMs = 8000) {
