@@ -19,7 +19,7 @@ const PICKED_LINE_COLOR = '#d97a00'
 const OUTLINE_MARGIN_MM = 6
 const OUTLINE_FRONT_MM = 24
 
-const ignorePointer = (): null => null
+export const ignorePointer = (): null => null
 
 function useDisposed(geometry: BufferGeometry): BufferGeometry {
   useEffect(() => () => geometry.dispose(), [geometry])
@@ -34,17 +34,17 @@ export function useLines(parts: readonly Part[], origin: Vec3): BufferGeometry {
   return useDisposed(useMemo(() => lineGeometry(parts, origin), [parts, origin]))
 }
 
-function useGeometry(placed: PlacedCabinet, frontMaterialId: string): GeometryDescription {
+export function useGeometry(placed: PlacedCabinet, frontMaterialId: string): GeometryDescription {
   const build = buildForDesign(placed.design, frontMaterialId)
   return useMemo(() => new GeneratedGeometry(build).describe(), [build])
 }
 
-function useFootprintOrigin(placed: PlacedCabinet): Vec3 {
+export function useFootprintOrigin(placed: PlacedCabinet): Vec3 {
   const { widthMm, depthMm } = designFootprintSize(placed.design)
   return useMemo(() => ({ x: widthMm / 2, y: 0, z: depthMm / 2 }), [widthMm, depthMm])
 }
 
-function groupPose(
+export function groupPose(
   placed: PlacedCabinet,
   plinthMm: number
 ): { readonly position: [number, number, number]; readonly rotation: [number, number, number] } {

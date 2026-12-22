@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import type { PieceStarter } from '@core/compartment/starters'
 import type { DesignKind } from '@core/design'
 
 const DRAWINGS: Readonly<Record<DesignKind, ReactElement>> = {
@@ -41,6 +42,43 @@ export function KindDrawing({ kind }: { readonly kind: DesignKind }): ReactEleme
   return (
     <svg className="kind-drawing" viewBox="0 0 52 52" aria-hidden="true">
       {DRAWINGS[kind]}
+    </svg>
+  )
+}
+
+const STARTERS: Readonly<Record<PieceStarter, ReactElement>> = {
+  wardrobe: (
+    <>
+      <path d="M10 4h60v68H10zM30 4v68M50 4v68M30 14h20M14 72v4M66 72v4" />
+      <path d="M10 18h20M10 32h20M10 46h20M10 60h20M50 40h20M50 51h20M50 62h20M57 45.5h6M57 56.5h6M57 67h6" />
+      <path d="M35 14v4l-3 3v17h7V21l-3-3M44 14v4l-3 3v22h7V21l-3-3" />
+    </>
+  ),
+  'tv-bench': (
+    <>
+      <path d="M4 50h72v16H4zM28 50v16M52 50v16M12 55h8M36 55h8M60 55h8" />
+      <path d="M20 14h40v26H20zM40 40v5M32 45h16" />
+    </>
+  ),
+  bookcase: (
+    <>
+      <path d="M20 4h40v72H20zM20 19h40M20 33h40M20 47h40M20 61h40" />
+      <path d="M25 19V9M29 19V8M33 19V10M48 33V23M52 33V22M56 33V24M25 47V37M29 47V36M45 61V51M49 61V50M53 61V52" />
+    </>
+  ),
+  empty: (
+    <>
+      <path d="M16 4h48v72H16z" />
+      <path strokeDasharray="4 4" d="M22 10h36v60H22z" />
+      <path className="kind-drawing__bold" d="M40 32v16M32 40h16" />
+    </>
+  )
+}
+
+export function StarterDrawing({ starter }: { readonly starter: PieceStarter }): ReactElement {
+  return (
+    <svg className="kind-drawing" viewBox="0 0 80 80" aria-hidden="true">
+      {STARTERS[starter]}
     </svg>
   )
 }

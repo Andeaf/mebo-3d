@@ -2,41 +2,41 @@ import type { PieceProblem } from '@core/compartment/check'
 import type { ConversionProblem } from '@core/compartment/convert'
 import type { Translate } from '../i18n'
 
-function mm(value: number): string {
-  return String(Math.round(value * 10) / 10)
+export function shownMm(t: Translate, mm: number): string {
+  return String(Math.round(mm * 10) / 10).replace('.', t('compartment.decimalMark'))
 }
 
-function filled(text: string, values: Readonly<Record<string, string>>): string {
+export function filled(text: string, values: Readonly<Record<string, string>>): string {
   return Object.entries(values).reduce((result, [key, value]) => result.replaceAll(`{${key}}`, value), text)
 }
 
 export function problemText(t: Translate, problem: PieceProblem | ConversionProblem): string {
   switch (problem.code) {
     case 'limit':
-      return filled(t(`problem.limit.${problem.field}`), { min: mm(problem.minMm), max: mm(problem.maxMm) })
+      return filled(t(`problem.limit.${problem.field}`), { min: shownMm(t, problem.minMm), max: shownMm(t, problem.maxMm) })
     case 'too-small': {
       const content = filled(t(`problem.content.${problem.content}`), { count: String(problem.count ?? 0) })
       const own = filled(t(`problem.${problem.axis}`), {
         content,
-        needed: mm(Math.ceil(problem.neededMm)),
-        has: mm(problem.hasMm)
+        needed: shownMm(t, Math.ceil(problem.neededMm)),
+        has: shownMm(t, problem.hasMm)
       })
       if (problem.pieceMinMm === null) {
         return own
       }
-      const piece = filled(t(`problem.piece.${problem.axis}`), { piece: mm(problem.pieceMinMm) })
+      const piece = filled(t(`problem.piece.${problem.axis}`), { piece: shownMm(t, problem.pieceMinMm) })
       return problem.content === 'empty' ? piece : `${own} ${piece}`
     }
     case 'drawer-depth':
       return filled(t(problem.inner ? 'problem.innerDrawerDepth' : 'problem.drawerDepth'), {
-        min: mm(problem.minMm)
+        min: shownMm(t, problem.minMm)
       })
     case 'drawer-front':
-      return filled(t(`problem.drawerFront.${problem.axis}`), { max: mm(problem.maxMm), has: mm(problem.hasMm) })
+      return filled(t(`problem.drawerFront.${problem.axis}`), { max: shownMm(t, problem.maxMm), has: shownMm(t, problem.hasMm) })
     case 'door-wide':
-      return filled(t('problem.doorWide'), { max: mm(problem.maxMm), has: mm(problem.hasMm) })
+      return filled(t('problem.doorWide'), { max: shownMm(t, problem.maxMm), has: shownMm(t, problem.hasMm) })
     case 'door-narrow':
-      return filled(t('problem.doorNarrow'), { min: mm(problem.minMm), has: mm(problem.hasMm) })
+      return filled(t('problem.doorNarrow'), { min: shownMm(t, problem.minMm), has: shownMm(t, problem.hasMm) })
     case 'panels':
     case 'drawers':
       return filled(t(`problem.${problem.code}`), { max: String(problem.max), has: String(problem.has) })

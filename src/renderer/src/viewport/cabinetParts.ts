@@ -236,6 +236,7 @@ export function cabinetParts(
   return {
     body: [
       ...geometry.boxes.filter((panel) => !motions.has(panel.panelId)).map((panel) => panelPart(panel, priceDb)),
+      ...geometry.rails.map((box): Part => ({ box, finish: STEEL, grain: 'x', outlined: true, motion: null })),
       ...liftedAppliances(geometry.appliances, worktopLiftMm).flatMap(applianceParts)
     ],
     fronts: [

@@ -21,7 +21,7 @@ import {
   sizeChains,
   type DoorChoice,
   type Option
-} from '../choices'
+} from '../offers'
 
 const state = () => useAppStore.getState()
 
