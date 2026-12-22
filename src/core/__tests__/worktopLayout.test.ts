@@ -335,6 +335,104 @@ describe('several runs', () => {
   })
 })
 
+describe('dead corner (610 × 610) of an L-kitchen', () => {
+  const backRow = (from = 1): readonly PlacedCabinet[] => [
+    base(`cab-${from}`, -1435, -1220, 0, { widthMm: 1130 }),
+    base(`cab-${from + 1}`, -305, -1220, 0, { widthMm: 1130 }),
+    base(`cab-${from + 2}`, 825, -1220, 0, { widthMm: 1130 })
+  ]
+  const rightRow = (from = 4): readonly PlacedCabinet[] => [
+    base(`cab-${from}`, 1720, -590, 270),
+    base(`cab-${from + 1}`, 1720, 10, 270)
+  ]
+
+  it('the back slab runs through to the wall, 4000 long; the right slab starts at z = −910', () => {
+    expect(slabsOf([...backRow(), ...rightRow()])).toEqual([
+      { ...backSlab, rect: { minX: -2000, maxX: 2000, minZ: -1500, maxZ: -910 }, lengthMm: 4000 },
+      {
+        ...backSlab,
+        id: 'worktop-2',
+        rect: { minX: 1410, maxX: 2000, minZ: -910, maxZ: 310 },
+        axis: 'z',
+        lengthMm: 1220,
+        memberIds: ['cab-4', 'cab-5']
+      }
+    ])
+  })
+
+  it('the row with the lower cabinet number runs through: here the right one', () => {
+    expect(slabsOf([...backRow(3), ...rightRow(1)])).toEqual([
+      {
+        ...backSlab,
+        rect: { minX: 1410, maxX: 2000, minZ: -1500, maxZ: 310 },
+        axis: 'z',
+        lengthMm: 1810,
+        memberIds: ['cab-1', 'cab-2']
+      },
+      {
+        ...backSlab,
+        id: 'worktop-2',
+        rect: { minX: -2000, maxX: 1410, minZ: -1500, maxZ: -910 },
+        lengthMm: 3410,
+        memberIds: ['cab-3', 'cab-4', 'cab-5']
+      }
+    ])
+  })
+
+  it('works in the left corner and in both corners of a U', () => {
+    const u = [
+      base('cab-1', -790, -1220, 0, { widthMm: 1200 }),
+      base('cab-2', 200, -1220, 0, { widthMm: 780 }),
+      base('cab-3', 990, -1220, 0, { widthMm: 800 }),
+      base('cab-4', -1720, -590, 90),
+      base('cab-5', 1720, -590, 270)
+    ]
+    const slabs = slabsOf(u)
+    expect(slabs.map((slab) => slab.rect)).toEqual([
+      { minX: -2000, maxX: 2000, minZ: -1500, maxZ: -910 },
+      { minX: -2000, maxX: -1410, minZ: -910, maxZ: -290 },
+      { minX: 1410, maxX: 2000, minZ: -910, maxZ: -290 }
+    ])
+  })
+
+  it('stays open when a row stops short of the corner', () => {
+    const short = [base('cab-1', 1000, -1220)]
+    expect(slabsOf([...short, ...rightRow(2)]).map((slab) => slab.rect)).toEqual([
+      { minX: 700, maxX: 1300, minZ: -1500, maxZ: -910 },
+      { minX: 1410, maxX: 2000, minZ: -890, maxZ: 310 }
+    ])
+  })
+
+  it('stays open between rows of different heights', () => {
+    const higher = rightRow().map((cabinet) =>
+      base(cabinet.id, cabinet.positionX, cabinet.positionZ, 270, { heightMm: 900 })
+    )
+    expect(slabsOf([...backRow(), ...higher]).map((slab) => slab.rect)).toEqual([
+      { minX: -2000, maxX: 1390, minZ: -1500, maxZ: -910 },
+      { minX: 1410, maxX: 2000, minZ: -890, maxZ: 310 }
+    ])
+  })
+
+  it('never runs through something standing in the corner, and ignores what hangs above it', () => {
+    const corner = [...backRow(), ...rightRow()]
+    const block: PlacedCabinet = {
+      ...piece('cab-9', 1700, -1220),
+      design: {
+        kind: 'custom-piece',
+        spec: { ...createDefaultCustomPieceSpec('Hoek'), widthMm: 500, heightMm: 2000, depthMm: 500 }
+      }
+    }
+    expect(slabsOf([...corner, block]).map((slab) => slab.lengthMm)).toEqual([3390, 1200])
+    const hanging = ofKind('wall-cabinet', 'cab-9', 1700, -1340)
+    expect(slabsOf([...corner, hanging]).map((slab) => slab.lengthMm)).toEqual([4000, 1220])
+  })
+
+  it('is the same for any array order', () => {
+    const corner = [...backRow(), ...rightRow()]
+    expect(slabsOf([...corner].reverse())).toEqual(slabsOf(corner))
+  })
+})
+
 describe('worktopSlabsIntersect', () => {
   it('is the cabinets’ rule: floor rects AND vertical intervals must overlap', () => {
     const a = backSlab

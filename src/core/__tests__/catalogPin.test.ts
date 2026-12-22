@@ -6,7 +6,18 @@ import {
   generateDrawerCabinet,
   type DrawerCabinetParams
 } from '@core/catalog/drawerCabinet'
+import {
+  createDefaultDishwasherSpaceParams,
+  generateDishwasherSpace
+} from '@core/catalog/dishwasherSpace'
+import { createDefaultFridgeColumnParams, generateFridgeColumn } from '@core/catalog/fridgeColumn'
+import {
+  createDefaultOvenHobCabinetParams,
+  generateOvenHobCabinet
+} from '@core/catalog/ovenHobCabinet'
 import type { CabinetBuild } from '@core/catalog/parts'
+import { createDefaultDesign, generateCabinet, CABINET_KINDS } from '@core/catalog/registry'
+import { createDefaultSinkCabinetParams, generateSinkCabinet } from '@core/catalog/sinkCabinet'
 import {
   createDefaultTallCabinetParams,
   generateTallCabinet,
@@ -106,6 +117,66 @@ describe('catalog builds pinned before Phase 10', () => {
     const pins: Record<string, string[]> = {}
     for (const [name, params] of Object.entries(variants)) {
       pins[name] = render(generateTallCabinet(params))
+    }
+    expect(pins).toMatchSnapshot()
+  })
+})
+
+function renderWithAppliances(build: CabinetBuild): string[] {
+  const appliances = (build.appliances ?? []).map(
+    (appliance) =>
+      `appliance ${appliance.kind} on=${appliance.on} ` +
+      `at=(${vec(appliance.box.center)}) size=(${vec(appliance.box.size)})`
+  )
+  return [...render(build), ...appliances]
+}
+
+describe('kinds added in Phase 13', () => {
+  it('spoelkast: one and two doors, the smallest and the largest', () => {
+    const defaults = createDefaultSinkCabinetParams()
+    expect({
+      default: renderWithAppliances(generateSinkCabinet(defaults)),
+      '500 × 400 × 500, 1 door': renderWithAppliances(
+        generateSinkCabinet({ ...defaults, widthMm: 500, heightMm: 400, depthMm: 500, doorCount: 1 })
+      ),
+      '1200 × 1000 × 700': renderWithAppliances(
+        generateSinkCabinet({ ...defaults, widthMm: 1200, heightMm: 1000, depthMm: 700 })
+      )
+    }).toMatchSnapshot()
+  })
+
+  it('oven- en kookplaatkast: the lowest, the default and the highest', () => {
+    const defaults = createDefaultOvenHobCabinetParams()
+    expect({
+      default: renderWithAppliances(generateOvenHobCabinet(defaults)),
+      '700 high': renderWithAppliances(generateOvenHobCabinet({ ...defaults, heightMm: 700 })),
+      '1000 high, 700 deep': renderWithAppliances(
+        generateOvenHobCabinet({ ...defaults, heightMm: 1000, depthMm: 700 })
+      )
+    }).toMatchSnapshot()
+  })
+
+  it('koelkastkolom: the lowest, the default and the highest', () => {
+    const defaults = createDefaultFridgeColumnParams()
+    expect({
+      default: renderWithAppliances(generateFridgeColumn(defaults)),
+      '1900 high': renderWithAppliances(generateFridgeColumn({ ...defaults, heightMm: 1900 })),
+      '2400 high': renderWithAppliances(generateFridgeColumn({ ...defaults, heightMm: 2400 }))
+    }).toMatchSnapshot()
+  })
+
+  it('vaatwasserruimte: the default and the narrowest', () => {
+    const defaults = createDefaultDishwasherSpaceParams()
+    expect({
+      default: renderWithAppliances(generateDishwasherSpace(defaults)),
+      '450 wide': renderWithAppliances(generateDishwasherSpace({ ...defaults, widthMm: 450 }))
+    }).toMatchSnapshot()
+  })
+
+  it('another front material reaches the fronts of every kind and nothing else', () => {
+    const pins: Record<string, string[]> = {}
+    for (const kind of CABINET_KINDS) {
+      pins[kind] = render(generateCabinet(createDefaultDesign(kind), 'front-sage-18'))
     }
     expect(pins).toMatchSnapshot()
   })
