@@ -10,8 +10,8 @@ import { CompartmentEditor } from './compartment/CompartmentEditor'
 import { FrontPicture } from './compartment/FrontPicture'
 import { PieceToolbar } from './compartment/PieceToolbar'
 import { Starters } from './compartment/Starters'
+import { PriceStage, type PriceTab } from './cutlist/PriceStage'
 import { materialRepository } from './materialRepository'
-import { PricePanel } from './panels/PricePanel'
 import { PieceEditor } from './piece/PieceEditor'
 import { PiecePricePanel } from './piece/PiecePricePanel'
 import { ProjectBridge } from './project/ProjectBridge'
@@ -80,6 +80,7 @@ interface WorkspaceProps {
 
 function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
   const step = useAppStore((state) => state.step)
+  const [priceTab, setPriceTab] = useState<PriceTab>('price')
   const selected = useSelectedCabinet()
   const piece = useOpenPiece()
   const pieceView = useAppStore((state) => state.pieceView)
@@ -125,7 +126,7 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
         </div>
         {piece !== null && divided !== null && drawn && <FrontPicture placed={piece} spec={divided.spec} />}
         <Notices />
-        {onPrice && <PricePanel />}
+        {onPrice && <PriceStage tab={priceTab} setTab={setPriceTab} />}
       </main>
       {piece !== null && divided !== null && (
         <aside className="column column--parts">

@@ -3,6 +3,7 @@ import { hardwareRowKey, CUSTOM_PIECE_LIMITS, type CustomHardwareRow } from '@co
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { NumberInput } from '../panels/NumberInput'
+import { shownMm } from './shownMm'
 
 interface HardwareFieldsProps {
   readonly hardware: readonly CustomHardwareRow[]
@@ -12,7 +13,7 @@ interface HardwareFieldsProps {
 
 /**
  * The piece's hardware list: one row per hardware material with a quantity.
- * Each material appears at most once (the core refuses duplicates), so the
+ * A material appears at most once per length (the core refuses duplicates), so the
  * add button offers the next material not yet listed and disables when there
  * is none.
  */
@@ -56,7 +57,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
               className="field__select"
               aria-label={t('hardware.title')}
               value={item.materialId}
-              onChange={(event) => replace(index, { ...item, materialId: event.target.value })}
+              onChange={(event) => replace(index, { ...item, materialId: event.target.value, lengthMm: null })}
             >
               {!known && <option value={item.materialId}>{item.materialId}</option>}
               {options.map((material) => (
@@ -75,8 +76,13 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
               min={min}
               max={max}
               showUnit={false}
-              onCommit={(quantity) => replace(index, { ...item, quantity }, `hardware:${item.materialId}`)}
+              onCommit={(quantity) => replace(index, { ...item, quantity }, `hardware:${hardwareRowKey(item)}`)}
             />
+            {item.lengthMm !== null && (
+              <span className="field__hint hardware-row__length">
+                {shownMm(item.lengthMm)} {t('unit.mm')}
+              </span>
+            )}
             <button
               type="button"
               className="button button--danger"

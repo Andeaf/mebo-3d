@@ -1,5 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { designFootprintSize } from '@core/design'
+import { DEAD_CORNER_CLEARANCE_MM } from '@core/geometry/cornerJoint'
+import type { LineUp } from '@core/placement'
 import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
 import { problemText } from '../compartment/problemText'
 import { useT, type Translate } from '../i18n'
@@ -7,6 +9,7 @@ import './viewport.css'
 
 const GATE_NOTICE_MS = 3000
 const DETAILED_NOTICE_MS = 7000
+const READING_MS_PER_CHARACTER = 70
 
 function offerText(t: Translate, offer: PendingOffer): string {
   const mm = String(offer.row.widthMm)
@@ -17,9 +20,26 @@ function offerText(t: Translate, offer: PendingOffer): string {
   return text.replaceAll('{mm}', mm).replace('{row}', t(`wall.${offer.row.wallId}`))
 }
 
+function lineUpText(t: Translate, lineUp: LineUp): string {
+  const text = (lineUp.count === 1 ? t('gate.lineUpOne') : t('gate.lineUp')).replace(
+    '{count}',
+    String(lineUp.count)
+  )
+  return lineUp.scene === null ? `${text} ${t('gate.lineUpBlocked')}` : text
+}
+
 function refusalText(t: Translate, notice: GateNoticeData): string {
   if (notice.problem !== null) {
     return problemText(t, notice.problem)
+  }
+  if (notice.reason === 'line-up' && notice.lineUp !== null) {
+    return lineUpText(t, notice.lineUp)
+  }
+  if (notice.reason === 'corner' && notice.missingMm !== null && notice.wallId !== null) {
+    return t('gate.corner')
+      .replace('{mm}', String(notice.missingMm))
+      .replace('{wall}', t(`wall.${notice.wallId}`))
+      .replace('{clear}', String(DEAD_CORNER_CLEARANCE_MM))
   }
   if (notice.missingMm !== null) {
     return t('gate.missing').replace('{mm}', String(notice.missingMm))
@@ -49,27 +69,45 @@ export function GateNotice(): ReactElement | null {
   const notice = useAppStore((state) => state.gateNotice)
   const dismiss = useAppStore((state) => state.dismissGateNotice)
   const acceptRowOffer = useAppStore((state) => state.acceptRowOffer)
+  const acceptLineUp = useAppStore((state) => state.acceptLineUp)
+  const text =
+    notice === null ? '' : notice.offer === null ? refusalText(t, notice) : offerText(t, notice.offer)
 
   useEffect(() => {
-    if (notice === null || notice.offer !== null) {
+    if (notice === null || notice.offer !== null || notice.reason === 'line-up') {
       return undefined
     }
-    const detailed = notice.missingMm !== null || notice.problem !== null || notice.reason === 'front-zone' || notice.reason.startsWith('placed-')
+    const detailed =
+      notice.missingMm !== null ||
+      notice.problem !== null ||
+      notice.reason === 'front-zone' ||
+      notice.reason.startsWith('placed-')
     const timer = window.setTimeout(
       () => dismiss(notice.nonce),
-      detailed ? DETAILED_NOTICE_MS : GATE_NOTICE_MS
+      Math.max(detailed ? DETAILED_NOTICE_MS : GATE_NOTICE_MS, text.length * READING_MS_PER_CHARACTER)
     )
     return () => window.clearTimeout(timer)
-  }, [notice, dismiss])
+  }, [notice, text, dismiss])
 
   if (notice === null) {
     return null
   }
   const { offer, nonce } = notice
+  const canLineUp = notice.reason === 'line-up' && notice.lineUp !== null && notice.lineUp.scene !== null
   return (
     <div className="v-msg" role="status">
       <div>
-        <p>{offer === null ? refusalText(t, notice) : offerText(t, offer)}</p>
+        <p>{text}</p>
+        {canLineUp && (
+          <div className="v-msg__actions">
+            <button type="button" onClick={acceptLineUp}>
+              {t('gate.lineUpAccept')}
+            </button>
+            <button type="button" className="v-msg__quiet" onClick={() => dismiss(nonce)}>
+              {t('gate.dismiss')}
+            </button>
+          </div>
+        )}
         {offer !== null && (
           <div className="v-msg__actions">
             <button type="button" onClick={acceptRowOffer}>
@@ -81,7 +119,7 @@ export function GateNotice(): ReactElement | null {
           </div>
         )}
       </div>
-      {offer === null && (
+      {offer === null && !canLineUp && (
         <button
           type="button"
           className="v-msg__close"

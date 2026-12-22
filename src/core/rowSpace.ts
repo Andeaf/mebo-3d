@@ -20,6 +20,8 @@ export interface Stretch {
 export interface StretchOptions {
   readonly frontZones: boolean
   readonly ownRow: boolean
+  readonly cornerAt?: (end: WallEnd) => number
+  readonly clearanceMm?: number
 }
 
 const EVERYTHING: StretchOptions = { frontZones: true, ownRow: true }
@@ -28,13 +30,13 @@ function overlap(aFrom: number, aTo: number, bFrom: number, bTo: number): boolea
   return Math.min(aTo, bTo) - Math.max(aFrom, bFrom) > OVERLAP_EPSILON_MM
 }
 
-function frontZone(placed: PlacedCabinet): FloorRect {
+function frontZone(placed: PlacedCabinet, clearanceMm = DEAD_CORNER_CLEARANCE_MM): FloorRect {
   const rect = placedCabinetRect(placed)
   const front = frontDirection(placed.rotationDeg)
   if (front.x === 0) {
     return {
-      minX: rect.minX - DEAD_CORNER_CLEARANCE_MM,
-      maxX: rect.maxX + DEAD_CORNER_CLEARANCE_MM,
+      minX: rect.minX - clearanceMm,
+      maxX: rect.maxX + clearanceMm,
       minZ: front.z > 0 ? rect.maxZ : rect.minZ - FRONT_ZONE_MM,
       maxZ: front.z > 0 ? rect.maxZ + FRONT_ZONE_MM : rect.minZ
     }
@@ -42,8 +44,8 @@ function frontZone(placed: PlacedCabinet): FloorRect {
   return {
     minX: front.x > 0 ? rect.maxX : rect.minX - FRONT_ZONE_MM,
     maxX: front.x > 0 ? rect.maxX + FRONT_ZONE_MM : rect.minX,
-    minZ: rect.minZ - DEAD_CORNER_CLEARANCE_MM,
-    maxZ: rect.maxZ + DEAD_CORNER_CLEARANCE_MM
+    minZ: rect.minZ - clearanceMm,
+    maxZ: rect.maxZ + clearanceMm
   }
 }
 
@@ -55,7 +57,7 @@ export function inFrontOfEachOther(a: PlacedCabinet, b: PlacedCabinet): boolean 
 
 const CLOCKWISE: readonly WallId[] = ['back', 'right', 'front', 'left']
 
-function wallBeside(wallId: WallId, end: WallEnd): WallId {
+export function wallBeside(wallId: WallId, end: WallEnd): WallId {
   const step = end === 'end' ? 1 : CLOCKWISE.length - 1
   return CLOCKWISE[(CLOCKWISE.indexOf(wallId) + step) % CLOCKWISE.length]
 }
@@ -67,7 +69,8 @@ export function cornerMm(
   frame: WallFrame,
   end: WallEnd,
   cabinet: PlacedCabinet,
-  rule: CornerRule
+  rule: CornerRule,
+  clearanceMm = DEAD_CORNER_CLEARANCE_MM
 ): number {
   if (rule === 'none') {
     return 0
@@ -85,7 +88,7 @@ export function cornerMm(
     const rect = rectOnWall(otherFrame, placedCabinetRect(other))
     const fromCorner = end === 'end' ? rect.fromMm : otherFrame.lengthMm - rect.toMm
     if (besideKitchen || fromCorner < depthMm + FRONT_ZONE_MM - OVERLAP_EPSILON_MM) {
-      limit = Math.max(limit, rect.farMm + DEAD_CORNER_CLEARANCE_MM)
+      limit = Math.max(limit, rect.farMm + clearanceMm)
     }
     if (rule === 'full' && fromCorner < depthMm + DEAD_CORNER_CLEARANCE_MM - OVERLAP_EPSILON_MM) {
       limit = Math.max(limit, rect.farMm + FRONT_ZONE_MM)
@@ -110,9 +113,12 @@ export function freeStretches(
   options: StretchOptions = EVERYTHING
 ): readonly Stretch[] {
   const { depthMm } = cabinetFootprintSize(cabinet.design)
+  const clearanceMm = options.clearanceMm ?? DEAD_CORNER_CLEARANCE_MM
+  const cornerAt =
+    options.cornerAt ?? ((end: WallEnd) => cornerMm(scene, frame, end, cabinet, 'dead', clearanceMm))
   const blocked: Stretch[] = [
-    { fromMm: -Infinity, toMm: cornerMm(scene, frame, 'start', cabinet, 'dead') },
-    { fromMm: frame.lengthMm - cornerMm(scene, frame, 'end', cabinet, 'dead'), toMm: Infinity }
+    { fromMm: -Infinity, toMm: cornerAt('start') },
+    { fromMm: frame.lengthMm - cornerAt('end'), toMm: Infinity }
   ]
   for (const other of scene.cabinets) {
     if (other.id === cabinet.id) {
@@ -133,9 +139,9 @@ export function freeStretches(
       continue
     }
     if (overlap(rect.nearMm, rect.farMm, depthMm, depthMm + FRONT_ZONE_MM)) {
-      blocked.push({ fromMm: rect.fromMm - DEAD_CORNER_CLEARANCE_MM, toMm: rect.toMm + DEAD_CORNER_CLEARANCE_MM })
+      blocked.push({ fromMm: rect.fromMm - clearanceMm, toMm: rect.toMm + clearanceMm })
     }
-    const zone = rectOnWall(frame, frontZone(other))
+    const zone = rectOnWall(frame, frontZone(other, clearanceMm))
     if (overlap(zone.nearMm, zone.farMm, 0, depthMm)) {
       blocked.push(zone)
     }

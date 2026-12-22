@@ -1115,6 +1115,16 @@ p {
   padding-right: 8px;
 }
 
+.hardware-row:has(.hardware-row__length) {
+  flex-wrap: wrap;
+}
+
+.hardware-row__length {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .piece-price {
   flex-shrink: 0;
   border-top: 1px solid var(--line);

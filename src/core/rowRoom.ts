@@ -1,3 +1,4 @@
+import { designMustHangOnWall } from './design'
 import { placedCabinetRect } from './footprint'
 import type { RoomDesign, WallId } from './room'
 import {
@@ -24,6 +25,7 @@ import {
 import { cornerMm, type CornerRule } from './rowSpace'
 import type { PlacedCabinet, SceneDesign } from './scene'
 import { tryPlaceWithoutOverlap } from './snap'
+import { hangNearest } from './wallHang'
 
 const WALL_ORDER: readonly WallId[] = ['back', 'left', 'right', 'front']
 
@@ -130,7 +132,8 @@ export function fitIntoRoom(scene: SceneDesign, room: RoomDesign): RoomFit {
       continue
     }
     const current = sceneSoFar()
-    const kept = isLegalAt(current, cabinet) ? cabinet : tryPlaceWithoutOverlap(current, cabinet)
+    const place = designMustHangOnWall(cabinet.design) ? hangNearest : tryPlaceWithoutOverlap
+    const kept = isLegalAt(current, cabinet) ? cabinet : place(current, cabinet)
     if (kept === null) {
       return { ok: false, wallId: null, missingMm: 0 }
     }
