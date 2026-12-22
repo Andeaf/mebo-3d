@@ -190,6 +190,7 @@ interface AppState {
   togglePieceDoors: () => void
   selectCompartment: (id: string | null, add?: boolean) => void
   editPiece: (edit: PieceEdit, coalesceKey?: string) => void
+  refusePiece: (problem: PieceProblem) => void
   convertPiece: () => void
   acceptLineUp: () => void
   enterPieceEditor: () => void
@@ -815,6 +816,8 @@ export const useAppStore = create<AppState>((set) => ({
         ? { ...change, editor: selectCompartments(change.editor ?? state.editor, edit.selectedIds) }
         : change
     }),
+
+  refusePiece: (problem) => set((state) => (isEditing(state.editor) ? pieceRefused(state, problem) : {})),
 
   convertPiece: () =>
     set((state) => {

@@ -51,7 +51,7 @@ export const nl = {
   'drawer.box': 'Ladebak (diepte × hoogte)',
   'drawer.moveHint':
     'Verplaats de lade met de pijlen in het 3D-beeld (stappen van 10 mm; hij klikt vast in het midden tussen zijn buren, Alt of Ctrl ingedrukt = vrij) of met ←/→ en PgUp/PgDn: 1 mm, Shift = 10 mm. Een lade blijft altijd aan de voorkant.',
-  'drawer.hardwareHint': 'Elke lade brengt 1 paar ladegeleiders en 1 greep mee.',
+  'drawer.hardwareHint': 'Elke lade brengt 1 paar ladegeleiders en 1 greep mee. Een lade achter een deur heeft geen greep.',
 
   'preset.side': 'Zijkant',
   'preset.top': 'Bovenblad',

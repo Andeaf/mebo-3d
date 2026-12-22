@@ -47,7 +47,7 @@ export const ro: Record<TranslationKey, string> = {
   'drawer.box': 'Cutia sertarului (adâncime × înălțime)',
   'drawer.moveHint':
     'Mută sertarul cu săgețile din vederea 3D (pași de 10 mm; se prinde la mijloc între vecini, cu Alt sau Ctrl apăsat se mută liber) sau cu ←/→ și PgUp/PgDn: 1 mm, Shift = 10 mm. Un sertar rămâne mereu pe față.',
-  'drawer.hardwareHint': 'Fiecare sertar vine cu o pereche de glisiere și un mâner.',
+  'drawer.hardwareHint': 'Fiecare sertar vine cu o pereche de glisiere și un mâner. Un sertar în spatele unei uși nu are mâner.',
 
   'preset.side': 'Laterală',
   'preset.top': 'Placă superioară',
