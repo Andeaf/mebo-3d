@@ -14,7 +14,8 @@ export default defineConfig({
     include: [
       'src/core/__tests__/**/*.test.ts',
       'src/state/__tests__/**/*.test.ts',
-      'src/main/__tests__/**/*.test.ts'
+      'src/main/__tests__/**/*.test.ts',
+      'src/renderer/src/viewport/__tests__/**/*.test.ts'
     ]
   }
 })

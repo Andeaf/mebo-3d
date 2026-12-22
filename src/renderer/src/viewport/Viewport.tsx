@@ -16,7 +16,8 @@ import { roomInteriorRect } from '@core/room'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { useWorktops } from '@state/selectors'
 import { useAppStore } from '@state/store'
-import { isTypingTarget, keyCommand, nudgeDistanceMm } from './keymap'
+import { isFieldPending } from '../panels/pendingField'
+import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
 import { DimensionChains } from './DimensionChain'
 import { MeasureLine } from './MeasureLine'
 import { MountingGizmo } from './MountingGizmo'
@@ -225,11 +226,8 @@ function SceneContents(): ReactElement {
   // a gesture; Escape cancels a running drag before it means "leave the editor".
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (isTypingTarget(event.target)) {
-        return
-      }
       const command = keyCommand(event)
-      if (command === null) {
+      if (command === null || controlOwnsCommand(focusedControl(event.target), command, isFieldPending())) {
         return
       }
       if (typeof command === 'object') {

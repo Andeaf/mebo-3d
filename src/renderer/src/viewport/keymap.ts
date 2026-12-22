@@ -69,9 +69,39 @@ export function nudgeDistanceMm(command: NudgeCommand): number {
   return command.direction * (command.coarse ? NUDGE_COARSE_STEP_MM : NUDGE_STEP_MM)
 }
 
-/** Keys typed into a field belong to the field (including its own text undo). */
-export function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
-  )
+export type FocusedControl = 'text' | 'slider' | 'dropdown' | 'other'
+
+export function focusedControl(target: EventTarget | null): FocusedControl {
+  const { tagName, type } = (target ?? {}) as { readonly tagName?: unknown; readonly type?: unknown }
+  if (tagName === 'SELECT') {
+    return 'dropdown'
+  }
+  if (tagName === 'TEXTAREA') {
+    return 'text'
+  }
+  if (tagName !== 'INPUT') {
+    return 'other'
+  }
+  if (type === 'range') {
+    return 'slider'
+  }
+  return type === 'checkbox' ? 'other' : 'text'
+}
+
+export function controlOwnsCommand(
+  control: FocusedControl,
+  command: KeyCommand,
+  fieldPending: boolean
+): boolean {
+  const isHistory = command === 'undo' || command === 'redo'
+  switch (control) {
+    case 'text':
+      return !isHistory || fieldPending
+    case 'dropdown':
+      return !isHistory
+    case 'slider':
+      return typeof command === 'object'
+    case 'other':
+      return false
+  }
 }
