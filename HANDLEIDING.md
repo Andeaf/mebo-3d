@@ -52,7 +52,11 @@ die er nog geen heeft, en wordt even breed.
   bestaande kast kun je er nog wel zelf naartoe slepen.
 - Past een kast niet meer in de rij, maar is er nog wel een stuk over, dan
   noemt een melding de wand en de maat: "Langs de achterwand is nog 400 mm
-  over: 400 van maken?" Klik op **Maak 400 mm** of op **Sluiten**.
+  over. Zal ik hem 400 mm breed maken?" Klik op **Maak 400 mm** of op **Sluiten**.
+- Maak je later een onderkast breder, dan schuiven de bovenkasten **niet**
+  mee. Klik de bovenkast erboven aan en geef hem dezelfde breedte; de
+  bovenkasten ernaast schuiven dan mee. In het vooraanzicht zie je goed of
+  alles weer recht boven elkaar hangt.
 - Bij een spoelkast, oven en kookplaat, koelkastkolom en vaatwasser wordt
   het apparaat getekend. Het apparaat zelf zit **niet in de prijs**.
 
@@ -86,7 +90,7 @@ open. Bovenkasten schuiven niet mee met de onderkasten.
 - bij een onderkast de bovenkant: **twee latten** of een **dichte plaat**;
 - het materiaal van de kast;
 - een eigen **front** voor alleen deze kast;
-- de afstand tot de wand: **Wand links** en **Wand rechts**. Typ je een afstand, dan schuiven de
+- de **afstand tot de wand**, links en rechts. Typ je een afstand, dan schuiven de
   buurkasten zo nodig mee;
 - **Kwartslag draaien**.
 
@@ -105,7 +109,7 @@ In het vooraanzicht schuift een kast alleen langs de wand.
 **Hoekkeuken.** Een hoekkast is er nog niet. Het programma laat in de hoek
 610 mm vrij, zodat alle deuren open kunnen. Het werkblad loopt over die hoek
 door. Zet je een hoek links, typ dan bij de eerste kast van de
-achterwand 610 bij **Meer → Wand links**.
+achterwand 610 bij **Meer → Afstand tot de wand → Links**.
 
 **Beeld.** Rechtsboven in het beeld kies je **3D**, **Vooraanzicht** of
 **Bovenaanzicht**. In het vooraanzicht zie je één wand; je kiest welke. Klik
@@ -114,7 +118,8 @@ openen** laat de binnenkant zien en **Alles in beeld** zet het beeld goed.
 
 ## Stap 3: Afwerking
 
-- **Fronten**: klik op een kleur en alle kasten krijgen dat front. Hebben
+- **Fronten, hele keuken**: klik op een kleur en alle kasten krijgen dat front.
+  Eén kast een andere kleur geven doe je bij **Meer → Front van deze kast**. Hebben
   sommige kasten een eigen front, dan staat eronder hoeveel het er zijn. Met
   **Overal gelijk** worden ze weer gelijk.
 - **Werkblad**: klik op een materiaal. Het werkblad volgt vanzelf de
@@ -221,7 +226,7 @@ voor die tekst.
 
 Vlak bij een wand of een buurkast, tot 30 mm, klikt een kast bij het
 schuiven met de pijltjes weer vast. Wil je daar een kleine afstand, typ hem
-dan bij **Meer → Wand links** of **Wand rechts**.
+dan bij **Meer → Afstand tot de wand**.
 
 ## Prijzen aanpassen
 

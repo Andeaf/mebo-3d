@@ -524,6 +524,7 @@ export function Viewport(): ReactElement {
   const t = useT()
   const scene = useAppStore((state) => state.scene)
   const view = useAppStore((state) => state.view)
+  const step = useAppStore((state) => state.step)
   const frontWall = useAppStore((state) => state.frontWall)
   const selectedId = useAppStore((state) => state.selectedCabinetId)
   const editing = useAppStore((state) => state.editor.editingPieceId !== null)
@@ -540,7 +541,7 @@ export function Viewport(): ReactElement {
       </Canvas>
       <WidthLabels labels={labels} layerRef={labelLayerRef} />
       {!editing && <ViewBar />}
-      {scene.cabinets.length === 0 && <p className="v-empty">{t('view.empty')}</p>}
+      {step === 'cabinets' && scene.cabinets.length === 0 && <p className="v-empty">{t('view.empty')}</p>}
     </div>
   )
 }

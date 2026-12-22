@@ -67,5 +67,5 @@ export async function priceListComma(world) {
   writeFileSync(file, good)
   await reload()
   await poll(() => error.count(), (count) => count === 0, 'the prices to come back')
-  assert.match(await total(session), /\d/)
+  await poll(() => total(session), (shown) => /\d/.test(shown), 'the total to come back')
 }

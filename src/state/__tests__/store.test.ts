@@ -648,9 +648,9 @@ describe('dirty follows the saved reference', () => {
 })
 
 describe('scene-level movement through the gate', () => {
-  it('placeSelected lands where the gate resolves; a nudge in open floor moves by its delta', () => {
+  it('a drop lands where the gate resolves; a nudge in open floor moves by its delta', () => {
     // cab-1 starts against the back wall; put it in open floor first.
-    state().placeSelected(0, 0)
+    state().dropSelected(0, 0)
     expect(selected().positionX).toBe(0)
     expect(selected().positionZ).toBe(0)
     at(0)
@@ -673,10 +673,11 @@ describe('scene-level movement through the gate', () => {
     expect(pastLength()).toBe(1)
   })
 
-  it('placeSelected outside the room is pulled inside', () => {
-    state().placeSelected(10000, 0)
-    // Room 4000 wide, cabinet 600 wide: the centre stops 300 short of the wall.
-    expect(selected().positionX).toBe(1700)
+  it('a drop outside the room is pulled inside', () => {
+    state().dropSelected(10000, 0)
+    // Room 4000 wide, cabinet 560 deep: it turns its back to the right wall.
+    expect(selected().positionX).toBe(1720)
+    expect(selected().rotationDeg).toBe(270)
   })
 
   it('moveSelectedVertically: ignores a floor kind, applies a free height, skips a colliding one', () => {
@@ -698,7 +699,7 @@ describe('scene-level movement through the gate', () => {
       throw new Error('cab-1 missing')
     }
     // Hang it right above cab-1: disjoint heights, so the same floor spot is legal.
-    state().placeSelected(base.positionX, base.positionZ)
+    state().dropSelected(base.positionX, base.positionZ)
     expect(selected().positionX).toBe(base.positionX)
     const entries = pastLength()
 
@@ -728,6 +729,102 @@ describe('scene-level movement through the gate', () => {
     state().updateSelectedDesign({ kind: CUSTOM_PIECE_KIND, spec: { ...spec, mountingHeightMm: 0 } })
     state().moveSelectedVertically(1300)
     expect(selectedSpec().mountingHeightMm).toBe(0)
+  })
+})
+
+describe('an edit that keeps the footprint keeps the place', () => {
+  const place = (): readonly number[] => [selected().positionX, selected().positionZ]
+  const setDoors = (doorCount: BaseCabinetParams['doorCount']): void =>
+    state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), doorCount } })
+
+  it('keeps a typed wall distance of 20 mm', () => {
+    state().setSelectedDistance('left', 20)
+    const before = place()
+    setDoors(1)
+    expect(baseParams().doorCount).toBe(1)
+    expect(place()).toEqual(before)
+    setHeight(800)
+    expect(place()).toEqual(before)
+  })
+
+  it('keeps a shallower cabinet with its back to the wall beside a deeper one', () => {
+    state().addCabinet('base-cabinet')
+    state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), depthMm: 540 } })
+    const before = place()
+    setDoors(1)
+    expect(place()).toEqual(before)
+  })
+
+  it('refuses a height that would run into the wall cabinet above, instead of moving away', () => {
+    state().addCabinet('wall-cabinet')
+    const wall = selected()
+    if (wall.design.kind !== 'wall-cabinet') {
+      throw new Error('expected a wall cabinet')
+    }
+    state().updateSelectedDesign({
+      kind: 'wall-cabinet',
+      params: { ...wall.design.params, mountingHeightMm: 900 }
+    })
+    state().selectCabinet('cab-1')
+    const before = state().scene
+    setHeight(1000)
+    expect(state().scene).toBe(before)
+    expect(state().gateNotice).toMatchObject({ reason: 'change', missingMm: null, offer: null })
+  })
+
+  it('a drag that ends where it began leaves the project clean', () => {
+    state().setSelectedDistance('left', 0)
+    state().markProjectSaved('D:\\Keuken.mebo', '2026-12-22T00:00:00.000Z')
+    const base = state().scene
+    const [x, z] = place()
+    state().beginGesture()
+    state().moveSelected(x + 900, z)
+    state().dropSelected(x + 8, z)
+    state().endGesture()
+    expect(state().scene).toBe(base)
+    expect(isProjectDirty(state())).toBe(false)
+  })
+})
+
+describe('the wall in the front view', () => {
+  it('takes the new cabinet when another wall is picked than the selected cabinet stands on', () => {
+    state().setView('front')
+    expect(state().frontWall).toBe('back')
+    state().setFrontWall('right')
+    expect(state().selectedCabinetId).toBeNull()
+    state().addCabinet('base-cabinet')
+    expect(selected().rotationDeg).toBe(270)
+    expect(state().frontWall).toBe('right')
+    expect(state().gateNotice).toBeNull()
+  })
+
+  it('follows a cabinet selected on another wall', () => {
+    state().setView('front')
+    state().setFrontWall('right')
+    state().addCabinet('base-cabinet')
+    state().selectCabinet('cab-1')
+    expect(state().frontWall).toBe('back')
+  })
+
+  it('drops a selection that stands free of the walls', () => {
+    state().dropSelected(0, 0)
+    state().setView('front')
+    expect(state().selectedCabinetId).toBeNull()
+  })
+})
+
+describe('a new cabinet that lands on another wall', () => {
+  it('says where it went when there is nothing to offer', () => {
+    state().setSelectedDistance('left', 0)
+    for (let count = 0; count < 5; count += 1) {
+      state().addCabinet('base-cabinet')
+      expect(state().gateNotice).toBeNull()
+    }
+    state().addCabinet('oven-hob-cabinet')
+    expect(selected().rotationDeg).toBe(90)
+    expect(state().gateNotice).toMatchObject({ reason: 'placed-left', missingMm: null, offer: null })
+    state().undo()
+    expect(state().gateNotice).toBeNull()
   })
 })
 

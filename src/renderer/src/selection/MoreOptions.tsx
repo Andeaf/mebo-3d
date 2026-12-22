@@ -351,7 +351,8 @@ function DistanceFields(): ReactElement {
   const fromRight = Math.round(distance.fromRightMm)
   const free = fromLeft + fromRight
   return (
-    <div className="more-options__distances">
+    <div className="more-options__distances" role="group" aria-label={t('selection.distance')}>
+      <p className="more-options__distance-title">{t('selection.distance')}</p>
       <DimensionField
         labelKey="selection.fromLeft"
         slider={false}

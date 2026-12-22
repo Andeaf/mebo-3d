@@ -68,7 +68,7 @@ by unit tests and shipped in the Windows installer. The source is published
 | UI | React 19, TypeScript 7 |
 | 3D | Three.js 0.185 via @react-three/fiber 9 and @react-three/drei 10 |
 | State | zustand 5 |
-| Tests | Vitest 4 — 853 tests in 63 files, all running in plain Node; playwright-core drives the real app end to end |
+| Tests | Vitest 4 — 861 tests in 63 files, all running in plain Node; playwright-core drives the real app end to end |
 | Runtime | Node 24 for development; the installer targets Windows 10/11 x64 |
 
 No backend, no network, no environment variables: the application is fully
@@ -114,10 +114,11 @@ A few rules hold the design together:
 - **One source of truth per cabinet.** `generateCabinet(design)` yields the
   panel list; the 3D geometry *and* the cutting list / price are both
   derived from that single list. There is no second geometry model.
-- **One placement gate.** Every mutation that moves a cabinet (add, drag,
-  rotate, duplicate, parameter change, room resize) resolves through
-  `placeWithoutOverlap`, which snaps to neighbours and walls and refuses a
-  result that would overlap or leave the room. A loaded file is held to the
+- **Placement rules in the core.** Cabinets along a wall are placed by
+  `placement.ts` (add, duplicate, resize, drag, wall distance, room resize),
+  which pushes neighbours along the wall; what stands free goes through one
+  gate in `snap.ts`. Both refuse a result that would overlap or leave the
+  room. A loaded file is held to the
   same invariants instead of being repaired.
 - **Derived, never stored.** Worktop slabs, dimension chains, runs and
   quotes are recomputed from the scene; the file holds settings only.

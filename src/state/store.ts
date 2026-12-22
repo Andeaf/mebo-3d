@@ -32,6 +32,7 @@ import {
   type RowOffer,
   type WallSide
 } from '@core/placement'
+import { isLegalAt } from '@core/rowFrame'
 import { clampPlinthSettings, type PlinthSettings } from '@core/plinth'
 import type { ProjectDocument } from '@core/project'
 import type { MaterialRepository } from '@core/repository/MaterialRepository'
@@ -183,12 +184,7 @@ interface AppState {
   moveSelected: (positionX: number, positionZ: number) => void
   /** Drag end: the attempted position resolves to the nearest free spot. */
   dropSelected: (positionX: number, positionZ: number) => void
-  /**
-   * Puts the selected cabinet at a position through the gate (the X/Z
-   * fields): the resolved pose is what lands, a rejected value snaps back.
-   */
-  placeSelected: (positionX: number, positionZ: number) => void
-  /** Arrow keys in scene mode: `placeSelected` by a delta, one entry per key burst. */
+  /** Arrow keys in scene mode: a move by a delta through the gate, one entry per key burst. */
   nudgeSelected: (deltaX: number, deltaZ: number) => void
   /**
    * Live vertical drag frame (inside a gesture) of a hanging design: the
@@ -241,7 +237,7 @@ export interface PendingOffer {
 }
 
 export interface GateNotice {
-  readonly reason: GateRefusal | 'offer'
+  readonly reason: GateRefusal | 'offer' | `placed-${WallId}`
   readonly missingMm: number | null
   readonly offer: PendingOffer | null
   readonly nonce: number
@@ -297,8 +293,8 @@ function sameScene(a: SceneDesign, b: SceneDesign): boolean {
 
 type SceneState = Pick<AppState, 'scene' | 'history' | 'gestureBase' | 'gateNotice'>
 
-function withoutOffer(state: Pick<AppState, 'gateNotice'>): Partial<AppState> {
-  return state.gateNotice?.offer == null ? {} : { gateNotice: null }
+function withoutNotice(state: Pick<AppState, 'gateNotice'>): Partial<AppState> {
+  return state.gateNotice === null ? {} : { gateNotice: null }
 }
 
 /**
@@ -317,9 +313,9 @@ function sceneChange(state: SceneState, scene: SceneDesign, key: string | null =
     return {}
   }
   if (state.gestureBase !== null) {
-    return { scene, ...withoutOffer(state) }
+    return { scene, ...withoutNotice(state) }
   }
-  return { scene, history: record(state.history, state.scene, key, Date.now()), ...withoutOffer(state) }
+  return { scene, history: record(state.history, state.scene, key, Date.now()), ...withoutNotice(state) }
 }
 
 /** The gate said no: only the notice changes (scene, history and dirty flag stay as they are). */
@@ -383,13 +379,16 @@ function addDesign(
   copy: { readonly frontMaterialId: string | null } | null = null
 ): Partial<AppState> {
   const frontMaterialId = copy?.frontMaterialId ?? null
+  const shown = state.view === 'front' ? state.frontWall : null
+  const beside = selectedOf(state)
+  const meant = (beside === undefined ? null : wallOf(state.scene, beside)) ?? shown ?? 'back'
   const id = `cab-${state.nextCabinetNumber}`
   const result = placeNew(
     state.scene,
     { id, design, frontMaterialId },
     {
       besideId: state.selectedCabinetId,
-      wallId: state.view === 'front' ? state.frontWall : null,
+      wallId: shown,
       matchBelow: copy === null
     }
   )
@@ -408,9 +407,11 @@ function addDesign(
       ? refused(state, result.reason === 'front-zone' ? 'front-zone' : 'add', result.missingMm)
       : refused(state, 'offer', null, offer)
   }
+  const elsewhere =
+    result.wallId === null || result.wallId === meant ? {} : refused(state, `placed-${result.wallId}`)
   return {
     ...sceneChange(state, result.scene),
-    ...(offer === null ? {} : refused(state, 'offer', null, offer)),
+    ...(offer === null ? elsewhere : refused(state, 'offer', null, offer)),
     ...shownWall(state, result.wallId),
     selectedCabinetId: id,
     nextCabinetNumber: state.nextCabinetNumber + 1
@@ -419,6 +420,13 @@ function addDesign(
 
 function openEditor(id: string): Pick<AppState, 'editor' | 'step' | 'view'> {
   return { editor: enterEditor(id), step: 'cabinets', view: '3d' }
+}
+
+function withUpdated(scene: SceneDesign, updated: PlacedCabinet): SceneDesign {
+  return {
+    ...scene,
+    cabinets: scene.cabinets.map((cabinet) => (cabinet.id === updated.id ? updated : cabinet))
+  }
 }
 
 function shownWall(state: Pick<AppState, 'view'>, wallId: WallId | null): Partial<AppState> {
@@ -489,10 +497,19 @@ export const useAppStore = create<AppState>((set) => ({
       }
       const selected = selectedOf(state)
       const wallId = selected === undefined ? null : wallOf(state.scene, selected)
-      return { view, ...(view === 'front' && wallId !== null ? { frontWall: wallId } : {}) }
+      if (view !== 'front' || selected === undefined) {
+        return { view }
+      }
+      return wallId === null ? { view, selectedCabinetId: null } : { view, frontWall: wallId }
     }),
 
-  setFrontWall: (wallId) => set({ frontWall: wallId }),
+  setFrontWall: (wallId) =>
+    set((state) => {
+      const selected = selectedOf(state)
+      const hidden =
+        selected !== undefined && !isEditing(state.editor) && wallOf(state.scene, selected) !== wallId
+      return { frontWall: wallId, ...(hidden ? { selectedCabinetId: null, ...withoutNotice(state) } : {}) }
+    }),
 
   toggleDoors: () => set((state) => ({ doorsOpen: !state.doorsOpen })),
 
@@ -500,7 +517,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) =>
       isEditing(state.editor) || findPlacedCabinet(state.scene, id) === undefined
         ? {}
-        : { ...withoutOffer(state), selectedCabinetId: id, widthEditId: id, step: 'cabinets' }
+        : { ...withoutNotice(state), selectedCabinetId: id, widthEditId: id, step: 'cabinets' }
     ),
 
   clearWidthEdit: () => set({ widthEditId: null }),
@@ -656,11 +673,17 @@ export const useAppStore = create<AppState>((set) => ({
     }),
 
   selectCabinet: (id) =>
-    set((state) =>
-      isEditing(state.editor)
-        ? {}
-        : { selectedCabinetId: id, ...(id === state.selectedCabinetId ? {} : withoutOffer(state)) }
-    ),
+    set((state) => {
+      if (isEditing(state.editor)) {
+        return {}
+      }
+      const picked = id === null ? undefined : findPlacedCabinet(state.scene, id)
+      return {
+        selectedCabinetId: id,
+        ...(id === state.selectedCabinetId ? {} : withoutNotice(state)),
+        ...(picked === undefined ? {} : shownWall(state, wallOf(state.scene, picked)))
+      }
+    }),
 
   updateSelectedDesign: (design, coalesceKey) =>
     set((state) => {
@@ -672,12 +695,17 @@ export const useAppStore = create<AppState>((set) => ({
       const updated: PlacedCabinet = { ...selected, design: clamped }
       const before = designFootprintSize(selected.design)
       const after = designFootprintSize(clamped)
-      const inRow =
-        (after.widthMm !== before.widthMm || after.depthMm !== before.depthMm) &&
-        wallOf(state.scene, selected) !== null
-      const change = inRow
-        ? landed(state, resizeInRow(state.scene, updated), scoped(selected.id, coalesceKey), 'change')
-        : placeThroughGate(state, updated, scoped(selected.id, coalesceKey))
+      const key = scoped(selected.id, coalesceKey)
+      const sameFootprint = after.widthMm === before.widthMm && after.depthMm === before.depthMm
+      const onWall = wallOf(state.scene, selected) !== null
+      const change: Partial<AppState> =
+        sameFootprint && isLegalAt(state.scene, updated)
+          ? sceneChange(state, withUpdated(state.scene, updated), key)
+          : !onWall
+            ? placeThroughGate(state, updated, key)
+            : sameFootprint
+              ? refused(state, 'change')
+              : landed(state, resizeInRow(state.scene, updated), key, 'change')
       if (change.scene === undefined || !isCustomPieceDesign(clamped)) {
         return change
       }
@@ -718,19 +746,6 @@ export const useAppStore = create<AppState>((set) => ({
       const next = dragInRow(state.gestureBase ?? state.scene, selected.id, positionX, positionZ)
       if (next !== null) {
         return sceneChange(state, next)
-      }
-      return placeThroughGate(state, {
-        ...selected,
-        positionX: Math.round(positionX),
-        positionZ: Math.round(positionZ)
-      })
-    }),
-
-  placeSelected: (positionX, positionZ) =>
-    set((state) => {
-      const selected = selectedOf(state)
-      if (selected === undefined || isEditing(state.editor)) {
-        return {}
       }
       return placeThroughGate(state, {
         ...selected,
@@ -807,7 +822,7 @@ export const useAppStore = create<AppState>((set) => ({
         return {}
       }
       if (base === state.scene || sameScene(base, state.scene)) {
-        return { gestureBase: null, snapHint: null }
+        return { gestureBase: null, snapHint: null, scene: base }
       }
       return { gestureBase: null, snapHint: null, history: record(state.history, base, null, Date.now()) }
     }),
@@ -818,7 +833,7 @@ export const useAppStore = create<AppState>((set) => ({
       if (base === null) {
         return {}
       }
-      return { gestureBase: null, snapHint: null, scene: base, ...withoutOffer(state), ...reconcileWith(state, base) }
+      return { gestureBase: null, snapHint: null, scene: base, ...withoutNotice(state), ...reconcileWith(state, base) }
     }),
 
   undo: () =>
@@ -833,7 +848,7 @@ export const useAppStore = create<AppState>((set) => ({
       return {
         scene: step.present,
         history: step.history,
-        ...withoutOffer(state),
+        ...withoutNotice(state),
         ...reconcileWith(state, step.present)
       }
     }),
@@ -850,7 +865,7 @@ export const useAppStore = create<AppState>((set) => ({
       return {
         scene: step.present,
         history: step.history,
-        ...withoutOffer(state),
+        ...withoutNotice(state),
         ...reconcileWith(state, step.present)
       }
     }),

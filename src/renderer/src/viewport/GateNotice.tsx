@@ -20,7 +20,20 @@ function refusalText(t: Translate, notice: GateNoticeData): string {
   if (notice.missingMm !== null) {
     return t('gate.missing').replace('{mm}', String(notice.missingMm))
   }
-  return t(notice.reason === 'offer' ? 'gate.add' : `gate.${notice.reason}`)
+  switch (notice.reason) {
+    case 'offer':
+      return t('gate.add')
+    case 'placed-back':
+      return t('gate.placed').replace('{wall}', t('wall.back'))
+    case 'placed-left':
+      return t('gate.placed').replace('{wall}', t('wall.left'))
+    case 'placed-right':
+      return t('gate.placed').replace('{wall}', t('wall.right'))
+    case 'placed-front':
+      return t('gate.placed').replace('{wall}', t('wall.front'))
+    default:
+      return t(`gate.${notice.reason}`)
+  }
 }
 
 export function GateNotice(): ReactElement | null {
@@ -33,7 +46,7 @@ export function GateNotice(): ReactElement | null {
     if (notice === null || notice.offer !== null) {
       return undefined
     }
-    const detailed = notice.missingMm !== null || notice.reason === 'front-zone'
+    const detailed = notice.missingMm !== null || notice.reason === 'front-zone' || notice.reason.startsWith('placed-')
     const timer = window.setTimeout(
       () => dismiss(notice.nonce),
       detailed ? DETAILED_NOTICE_MS : GATE_NOTICE_MS

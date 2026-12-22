@@ -322,7 +322,7 @@ function Bar({ placed, more, setMore }: SelectionBarProps & { readonly placed: P
           <ChevronIcon to={more ? 'right' : 'left'} />
         </button>
       </div>
-      {hasAppliance && <p className="bar__note">{t('selection.applianceNotIncluded')}</p>}
+      {hasAppliance && <p className="bar__note">{t(design.kind === 'sink-cabinet' ? 'selection.sinkNotIncluded' : 'selection.applianceNotIncluded')}</p>}
     </section>
   )
 }
