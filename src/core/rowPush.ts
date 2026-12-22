@@ -7,6 +7,7 @@ import {
   type VerticalExtentMm
 } from './footprint'
 import { frameOfCabinet, isHanging, rectOnWall, shareHeight, type WallEnd, type WallFrame } from './rowFrame'
+import { DEAD_CORNER_CLEARANCE_MM } from './geometry/cornerJoint'
 import { cornerMm, type CornerRule, type Stretch } from './rowSpace'
 import type { PlacedCabinet, SceneDesign } from './scene'
 import { FLUSH_TOLERANCE_MM } from './snap'
@@ -87,7 +88,8 @@ export function ruleAt(
 export function rowItems(
   scene: SceneDesign,
   frame: WallFrame,
-  members: readonly PlacedCabinet[]
+  members: readonly PlacedCabinet[],
+  clearanceMm = DEAD_CORNER_CLEARANCE_MM
 ): readonly RowItem[] {
   const movable = new Set(members.map((member) => member.id))
   const rules = [true, false].map((hanging) => {
@@ -98,8 +100,8 @@ export function rowItems(
     .map((cabinet) => {
       const rect = rectOnWall(frame, placedCabinetRect(cabinet))
       const rule = rules[isHanging(cabinet) ? 0 : 1]
-      let minMm = cornerMm(scene, frame, 'start', cabinet, rule.start)
-      let maxMm = frame.lengthMm - cornerMm(scene, frame, 'end', cabinet, rule.end)
+      let minMm = cornerMm(scene, frame, 'start', cabinet, rule.start, clearanceMm)
+      let maxMm = frame.lengthMm - cornerMm(scene, frame, 'end', cabinet, rule.end, clearanceMm)
       for (const barrier of barriersFor(scene, frame, cabinet, movable)) {
         if (centreOf(barrier) < centreOf(rect)) {
           minMm = Math.max(minMm, barrier.toMm)

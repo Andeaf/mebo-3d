@@ -10,7 +10,9 @@ import {
   clampDesign,
   compartmentPieceOf,
   designFootprintSize,
+  designMountingHeightMm,
   designMustHangOnWall,
+  designVerticalExtent,
   designWithMountingHeightMm,
   designWithWidthMm,
   isCompartmentPieceDesign,
@@ -31,6 +33,7 @@ import {
   acceptOffer,
   dragInRow,
   lineUpAfter,
+  nudgeCabinet,
   placeFree,
   placeNew,
   resizeInRow,
@@ -325,6 +328,14 @@ function withoutNotice(state: Pick<AppState, 'gateNotice'>): Partial<AppState> {
   return state.gateNotice === null ? {} : { gateNotice: null }
 }
 
+function withLineUpOnly(state: Pick<AppState, 'gateNotice'>): Partial<AppState> {
+  const lineUp = state.gateNotice?.lineUp ?? null
+  if (lineUp === null) {
+    return withoutNotice(state)
+  }
+  return state.gateNotice?.reason === 'line-up' ? {} : refused(state, 'line-up')
+}
+
 /**
  * The one way a mutation lands, and the one place history is written. A
  * rejected placement (the gate handed the scene back unchanged), a
@@ -355,8 +366,9 @@ function refused(
   detail: Partial<Pick<GateNotice, 'wallId' | 'problem' | 'lineUp'>> = {}
 ): Pick<AppState, 'gateNotice'> {
   const nonce = (state.gateNotice?.nonce ?? 0) + 1
+  const lineUp = state.gateNotice?.lineUp ?? null
   return {
-    gateNotice: { reason, missingMm, offer, wallId: null, problem: null, lineUp: null, ...detail, nonce }
+    gateNotice: { reason, missingMm, offer, wallId: null, problem: null, lineUp, ...detail, nonce }
   }
 }
 
@@ -382,6 +394,18 @@ function landed(
     : refused(state, result.reason === 'space' ? reason : result.reason, result.missingMm, null, {
         wallId: result.wallId
       })
+}
+
+function withLineUp(state: SceneState, change: Partial<AppState>): Partial<AppState> {
+  if (change.scene === undefined) {
+    return change
+  }
+  const lineUp = lineUpAfter(state.gateNotice?.lineUp?.base ?? state.scene, change.scene)
+  return lineUp === null ? change : { ...change, ...refused(state, 'line-up', null, null, { lineUp }) }
+}
+
+function hangs(cabinet: PlacedCabinet): boolean {
+  return designMountingHeightMm(cabinet.design) !== null
 }
 
 /** A scoped coalescing key, or null (never coalesce) when the caller gave none. */
@@ -468,10 +492,10 @@ function addDesign(
       : refused(state, 'offer', null, offer)
   }
   const elsewhere =
-    result.wallId === null || result.wallId === meant ? {} : refused(state, `placed-${result.wallId}`)
+    result.wallId === null || result.wallId === meant ? {} : refused(state, `placed-${result.wallId}`, null, null, { lineUp: null })
   return {
     ...sceneChange(state, result.scene),
-    ...(offer === null ? elsewhere : refused(state, 'offer', null, offer)),
+    ...(offer === null ? elsewhere : refused(state, 'offer', null, offer, { lineUp: null })),
     ...shownWall(state, result.wallId),
     selectedCabinetId: id,
     nextCabinetNumber: state.nextCabinetNumber + 1
@@ -517,7 +541,7 @@ function placeThroughGate(
 ): Partial<AppState> {
   const placed = placeFree(state.scene, updated)
   return placed === null
-    ? refused(state, designMustHangOnWall(updated.design) ? 'no-wall' : reason)
+    ? refused(state, reason !== 'rotate' && designMustHangOnWall(updated.design) ? 'no-wall' : reason)
     : sceneChange(state, placed, key)
 }
 
@@ -551,11 +575,16 @@ function designChange(
   const key = scoped(selected.id, coalesceKey)
   const sameFootprint = after.widthMm === before.widthMm && after.depthMm === before.depthMm
   const onWall = wallOf(state.scene, selected) !== null
-  const mayStay = onWall || !designMustHangOnWall(clamped)
+  const oldHeight = designVerticalExtent(selected.design)
+  const newHeight = designVerticalExtent(clamped)
+  const sameHeight = newHeight.bottomMm === oldHeight.bottomMm && newHeight.topMm === oldHeight.topMm
+  const mustHang = designMustHangOnWall(clamped)
+  const mayStay = onWall || !mustHang || sameHeight
+  const hungNow = mustHang && !designMustHangOnWall(selected.design)
   const change: Partial<AppState> =
     sameFootprint && mayStay && isLegalAt(state.scene, updated)
       ? sceneChange(state, withUpdated(state.scene, updated), key)
-      : !onWall
+      : !onWall || hungNow
         ? placeThroughGate(state, updated, key)
         : sameFootprint
           ? refused(state, 'change')
@@ -563,10 +592,8 @@ function designChange(
   if (change.scene === undefined) {
     return change
   }
-  const lineUp = lineUpAfter(state.gateNotice?.lineUp?.base ?? state.scene, change.scene)
   return {
-    ...change,
-    ...(lineUp === null ? {} : refused(state, 'line-up', null, null, { lineUp })),
+    ...(after.widthMm === before.widthMm || hangs(updated) ? change : withLineUp(state, change)),
     editor: reconcileEditor(state.editor, clamped)
   }
 }
@@ -621,7 +648,7 @@ export const useAppStore = create<AppState>((set) => ({
       const selected = selectedOf(state)
       const hidden =
         selected !== undefined && !isEditing(state.editor) && wallOf(state.scene, selected) !== wallId
-      return { frontWall: wallId, ...(hidden ? { selectedCabinetId: null, ...withoutNotice(state) } : {}) }
+      return { frontWall: wallId, ...(hidden ? { selectedCabinetId: null, ...withLineUpOnly(state) } : {}) }
     }),
 
   toggleDoors: () => set((state) => ({ doorsOpen: !state.doorsOpen })),
@@ -631,7 +658,7 @@ export const useAppStore = create<AppState>((set) => ({
       isEditing(state.editor) || findPlacedCabinet(state.scene, id) === undefined
         ? {}
         : {
-            ...withoutNotice(state),
+            ...withLineUpOnly(state),
             selectedCabinetId: id,
             widthEditId: id,
             step: 'cabinets',
@@ -661,10 +688,10 @@ export const useAppStore = create<AppState>((set) => ({
       if (!result.ok) {
         return landed(state, result, null, 'add')
       }
+      const change = { ...sceneChange(state, result.scene), gateNotice: null }
       return {
-        ...sceneChange(state, result.scene),
+        ...(designMountingHeightMm(design) === null ? withLineUp(state, change) : change),
         ...shownWall(state, result.wallId),
-        gateNotice: null,
         selectedCabinetId: id,
         nextCabinetNumber: offer.cabinetId === null ? state.nextCabinetNumber + 1 : state.nextCabinetNumber
       }
@@ -676,12 +703,13 @@ export const useAppStore = create<AppState>((set) => ({
       if (selected === undefined || isEditing(state.editor)) {
         return {}
       }
-      return landed(
+      const change = landed(
         state,
         setDistanceFromWall(state.scene, selected.id, side, Math.round(mm)),
         scoped(selected.id, coalesceKey),
         'change'
       )
+      return hangs(selected) ? change : withLineUp(state, change)
     }),
 
   setProjectFront: (materialId) =>
@@ -864,7 +892,7 @@ export const useAppStore = create<AppState>((set) => ({
       const picked = id === null ? undefined : findPlacedCabinet(state.scene, id)
       return {
         selectedCabinetId: id,
-        ...(id === state.selectedCabinetId ? {} : withoutNotice(state)),
+        ...(id === state.selectedCabinetId ? {} : withLineUpOnly(state)),
         ...(picked === undefined ? {} : shownWall(state, wallOf(state.scene, picked)))
       }
     }),
@@ -877,7 +905,10 @@ export const useAppStore = create<AppState>((set) => ({
 
   updateRoom: (room, coalesceKey) =>
     set((state) => {
-      return landed(state, resizeRoom(state.scene, room), scoped('room', coalesceKey), 'room')
+      return withLineUp(
+        state,
+        landed(state, resizeRoom(state.scene, room), scoped('room', coalesceKey), 'room')
+      )
     }),
 
   updateWorktop: (settings, coalesceKey) =>
@@ -922,15 +953,10 @@ export const useAppStore = create<AppState>((set) => ({
       if (selected === undefined || isEditing(state.editor)) {
         return {}
       }
-      return placeThroughGate(
-        state,
-        {
-          ...selected,
-          positionX: selected.positionX + deltaX,
-          positionZ: selected.positionZ + deltaZ
-        },
-        scoped(selected.id, 'nudge')
-      )
+      const nudged = nudgeCabinet(state.scene, selected, deltaX, deltaZ)
+      return nudged === null
+        ? refused(state, designMustHangOnWall(selected.design) ? 'no-wall' : 'change')
+        : sceneChange(state, nudged, scoped(selected.id, 'nudge'))
     }),
 
   moveSelectedVertically: (mountingHeightMm) =>
@@ -944,6 +970,10 @@ export const useAppStore = create<AppState>((set) => ({
         return {}
       }
       const next: PlacedCabinet = { ...selected, design: clampDesign(hung) }
+      if (designMustHangOnWall(next.design) && wallOf(state.scene, selected) === null) {
+        const placed = placeFree(state.scene, next)
+        return placed === null ? {} : sceneChange(state, placed)
+      }
       const others = state.scene.cabinets.filter((cabinet) => cabinet.id !== selected.id)
       if (cabinetOverlapsOthers(next, others, state.scene.plinth.heightMm)) {
         return {} // blocked at the last legal height; the drop resolves
@@ -1106,5 +1136,10 @@ export const useAppStore = create<AppState>((set) => ({
   },
 
   dismissGateNotice: (nonce) =>
-    set((state) => (state.gateNotice !== null && state.gateNotice.nonce === nonce ? { gateNotice: null } : {}))
+    set((state) => {
+      if (state.gateNotice === null || state.gateNotice.nonce !== nonce) {
+        return {}
+      }
+      return state.gateNotice.reason === 'line-up' ? { gateNotice: null } : withLineUpOnly(state)
+    })
 }))
