@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react'
 import { drawerBoxSideHeightMm, drawerSlideLengthMm } from '@core/catalog/drawer'
 import {
+  drawerCarcassDepthMm,
   drawerNumberOf,
   drawerRanges,
   duplicateDrawer,
+  editDrawer,
   removeDrawer,
   CUSTOM_DRAWER_LIMITS,
   type CustomDrawerSpec,
@@ -14,6 +16,7 @@ import { useT } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
 import { isCarcassBoard, isFrontBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
+import { shownMm } from './shownMm'
 
 interface DrawerFieldsProps {
   readonly spec: CustomPieceSpec
@@ -36,10 +39,8 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
   const ranges = drawerRanges(spec, drawer)
   const limits = CUSTOM_DRAWER_LIMITS
 
-  const withDrawer = (next: Partial<Omit<CustomDrawerSpec, 'id'>>): CustomPieceSpec => ({
-    ...spec,
-    drawers: spec.drawers.map((entry) => (entry.id === drawer.id ? { ...entry, ...next } : entry))
-  })
+  const withDrawer = (next: Partial<Omit<CustomDrawerSpec, 'id'>>): CustomPieceSpec =>
+    editDrawer(spec, drawer.id, next)
   /** A discrete pick (a material): one undo entry each. */
   const patch = (next: Partial<Omit<CustomDrawerSpec, 'id'>>): void => onSpec(withDrawer(next))
   /** A slider or spinner: a burst on the same field is one undo entry. */
@@ -73,14 +74,14 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
       <h3 className="piece__subtitle">{t('panel.position')}</h3>
       <DimensionField
         labelKey="panel.originX"
-        value={drawer.originMm.x}
+        value={shownMm(drawer.originMm.x)}
         min={0}
         max={ranges.originMaxMm.x}
         onChange={(x) => burst({ originMm: { ...drawer.originMm, x } }, 'originMm.x')}
       />
       <DimensionField
         labelKey="panel.originY"
-        value={drawer.originMm.y}
+        value={shownMm(drawer.originMm.y)}
         min={0}
         max={ranges.originMaxMm.y}
         onChange={(y) => burst({ originMm: { ...drawer.originMm, y } }, 'originMm.y')}
@@ -105,7 +106,7 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
         <div className="field__head">
           <span className="field__label">{t('drawer.box')}</span>
           <span className="field__value">
-            {drawerSlideLengthMm(spec.depthMm)} × {drawerBoxSideHeightMm(drawer.heightMm)} {t('unit.mm')}
+            {drawerSlideLengthMm(drawerCarcassDepthMm(spec, drawer))} × {drawerBoxSideHeightMm(drawer.heightMm)} {t('unit.mm')}
           </span>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   removeDrawer,
   removePanel,
   resizeEnvelope,
+  withMountingHeight,
   CUSTOM_DRAWER_LIMITS,
   CUSTOM_PIECE_KIND,
   CUSTOM_PIECE_LIMITS,
@@ -187,7 +188,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
               value={spec.mountingHeightMm}
               min={1}
               max={limits.mountingHeightMm.max}
-              onChange={(mountingHeightMm) => onSpec({ ...spec, mountingHeightMm }, 'mountingHeightMm')}
+              onChange={(mountingHeightMm) => onSpec(withMountingHeight(spec, mountingHeightMm), 'mountingHeightMm')}
             />
           )}
         </div>

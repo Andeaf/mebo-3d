@@ -191,12 +191,12 @@ describe('drawer validation', () => {
 })
 
 describe('drawer clamping', () => {
-  it('forces a drawer onto the face: its size by the face, then its origin, in whole millimetres', () => {
+  it('forces a drawer onto the face: its size by the face, then its origin, and nothing else', () => {
     const clamped = clampCustomPieceSpec(
       block(drawer({ widthMm: 2000, heightMm: 20, originMm: { x: 500.4, y: -30 } }), drawer({ id: 'drawer-2', originMm: { x: 10.4, y: 20.6 } }))
     )
     expect(clamped.drawers[0]).toMatchObject({ widthMm: 600, heightMm: 96, originMm: { x: 0, y: 0 } })
-    expect(clamped.drawers[1].originMm).toEqual({ x: 4, y: 21 })
+    expect(clamped.drawers[1].originMm).toEqual({ x: 4, y: 20.6 })
     expect(validateCustomPieceSpec(clamped)).toEqual([])
     expect(clampCustomPieceSpec(clamped)).toEqual(clamped)
   })

@@ -12,6 +12,7 @@ import {
   customPieceVerticalExtent,
   generateCustomPiece,
   validateCustomPieceSpec,
+  withMountingHeight,
   CUSTOM_PIECE_KIND,
   type CustomPieceDesign
 } from './customPiece'
@@ -193,7 +194,7 @@ export function designWithMountingHeightMm(
 ): CabinetDesign | null {
   if (isCustomPieceDesign(design)) {
     return design.spec.mountingHeightMm > 0
-      ? { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, mountingHeightMm } }
+      ? { kind: CUSTOM_PIECE_KIND, spec: withMountingHeight(design.spec, mountingHeightMm) }
       : null
   }
   if (isCompartmentPieceDesign(design)) {

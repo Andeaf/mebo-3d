@@ -1,4 +1,5 @@
 import { CARCASS_THICKNESS_MM } from '../catalog/parts'
+import { INNER_DRAWER_CLEARANCE_MM } from '../catalog/drawer'
 import type { NumericLimit } from '../cabinet'
 import { MAX_PIECE_NAME_LENGTH } from '../customPiece'
 import type { FrontGrain } from '../panel'
@@ -91,7 +92,7 @@ export const MIN_RAIL_COMPARTMENT_HEIGHT_MM = 300
 export const MAX_DOOR_LEAF_MM = 600
 export const MIN_DOOR_LEAF_MM = 100
 export const INNER_DRAWER_FRONT_HEIGHT_MM = 180
-export const INNER_DRAWER_CLEARANCE_MM = 3
+export { INNER_DRAWER_CLEARANCE_MM }
 export const INNER_DRAWER_SETBACK_MM = 20
 export const RAIL_CLEARANCE_MM = 4
 export const RAIL_BELOW_TOP_MM = 60

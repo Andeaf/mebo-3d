@@ -66,6 +66,9 @@ export const DRAWER_MIN_CARCASS_DEPTH_MM =
  */
 export const DRAWER_FRONT_OVERLAY_MM = CARCASS_THICKNESS_MM - FRONT_REVEAL_MM
 
+// Provisional until the company's real list arrives.
+export const INNER_DRAWER_CLEARANCE_MM = 3
+
 /** The overlay front of one drawer on the carcass face (mm). */
 export interface DrawerFront {
   readonly centerXMm: number
