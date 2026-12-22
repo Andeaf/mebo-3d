@@ -800,7 +800,35 @@ p {
   color: #ffffff;
   text-align: left;
   transform: none;
+}
+
+button.gate-notice {
   cursor: pointer;
+}
+
+.gate-notice__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gate-notice__actions button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  border: 1px solid #8f8f88;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gate-notice__actions button:hover {
+  border-color: #ffffff;
+}
+
+.gate-notice__actions button:first-child {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #161615;
 }
 
 /* ---- price breakdown ---- */
