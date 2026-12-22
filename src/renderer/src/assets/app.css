@@ -1115,6 +1115,12 @@ p {
   padding-right: 8px;
 }
 
+.hardware-row__length {
+  align-self: center;
+  margin: 0;
+  white-space: nowrap;
+}
+
 .piece-price {
   flex-shrink: 0;
   border-top: 1px solid var(--line);
