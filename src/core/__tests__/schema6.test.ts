@@ -118,6 +118,20 @@ describe('a compartment piece in the file', () => {
     expect(() => parseProject(edited(edit))).toThrow(message)
   })
 
+  it('names the place and stays short for a value of any size or depth', () => {
+    const document = documentOf(scene)
+    specOf(document).name = '#'
+    const text = JSON.stringify(document).replace('"#"', '['.repeat(200_000) + ']'.repeat(200_000))
+    expect(() => parseProject(text)).toThrow(/^cabinet cab-1: .*spec\.name must be a string \(got a list\)$/)
+    expect(() => parseProject(edited((spec) => (spec.frontGrain = 'x'.repeat(100_000))))).toThrow(/^.{1,400}$/)
+  })
+
+  it('refuses a compartment number too large to count on from', () => {
+    expect(() => parseProject(edited((spec) => ((spec.root as Json).id = 'c-99999999999999999999')))).toThrow(
+      /cabinet cab-1/
+    )
+  })
+
   it('stops at a tree that is nested too deep instead of walking it', () => {
     const nested = (depth: number): Json =>
       depth === 0

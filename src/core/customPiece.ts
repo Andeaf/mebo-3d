@@ -1403,10 +1403,7 @@ function appendPanel(spec: CustomPieceSpec, panel: CustomPanelSpec): PanelChange
   return { spec: { ...spec, panels: [...spec.panels, fitted] }, panelId: fitted.id }
 }
 
-/**
- * Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE.
- * A shelf goes into the compartment of the element `besideId`, else into the widest.
- */
+/** Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE. */
 export function addPresetPanel(
   spec: CustomPieceSpec,
   preset: PanelPreset,

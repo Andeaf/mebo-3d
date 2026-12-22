@@ -109,7 +109,7 @@ export function contentCount(content: LeafContent): number | null {
   return 'count' in content ? content.count : null
 }
 
-const ID_PATTERN = /^c-([1-9][0-9]*)$/
+const ID_PATTERN = /^c-([1-9][0-9]{0,11})$/
 
 export function compartmentNumberOf(id: string): number | null {
   const match = ID_PATTERN.exec(id)

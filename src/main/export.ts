@@ -1,4 +1,13 @@
-import { app, dialog, ipcMain, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { existsSync } from 'node:fs'
+import {
+  app,
+  dialog,
+  ipcMain,
+  shell,
+  BrowserWindow,
+  type IpcMainInvokeEvent,
+  type SaveDialogReturnValue
+} from 'electron'
 import { basename, dirname, join } from 'node:path'
 import type { ExportRequest, ExportResult } from '../preload/api'
 import {
@@ -30,13 +39,20 @@ async function askPath(
     filters: [{ name: filterName, extensions: [extension] }]
   }
   const window = BrowserWindow.fromWebContents(event.sender)
-  const { canceled, filePath } =
-    window === null ? await dialog.showSaveDialog(options) : await dialog.showSaveDialog(window, options)
-  if (canceled || filePath === '') {
-    return null
+  const ask = (defaultPath: string): Promise<SaveDialogReturnValue> =>
+    window === null
+      ? dialog.showSaveDialog({ ...options, defaultPath })
+      : dialog.showSaveDialog(window, { ...options, defaultPath })
+  let answer = await ask(options.defaultPath)
+  while (!answer.canceled && answer.filePath !== '') {
+    const path = withExtension(answer.filePath, extension)
+    if (path === answer.filePath || !existsSync(path)) {
+      lastFolder = dirname(path)
+      return path
+    }
+    answer = await ask(path)
   }
-  lastFolder = dirname(filePath)
-  return withExtension(filePath, extension)
+  return null
 }
 
 async function save(

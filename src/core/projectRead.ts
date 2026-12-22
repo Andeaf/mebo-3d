@@ -5,12 +5,22 @@ export class ProjectParseError extends Error {
   }
 }
 
+const SHOWN_LENGTH = 120
+const MESSAGE_LENGTH = 2000
+
+function shortened(text: string, length: number): string {
+  return text.length <= length ? text : `${text.slice(0, length)}…`
+}
+
 export function fail(message: string): never {
-  throw new ProjectParseError(message)
+  throw new ProjectParseError(shortened(message, MESSAGE_LENGTH))
 }
 
 export function show(value: unknown): string {
-  return value === undefined ? 'nothing' : JSON.stringify(value)
+  if (typeof value === 'object' && value !== null) {
+    return Array.isArray(value) ? 'a list' : 'an object'
+  }
+  return value === undefined ? 'nothing' : shortened(JSON.stringify(value), SHOWN_LENGTH)
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

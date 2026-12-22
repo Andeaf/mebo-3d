@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkCompartmentPiece, smallestPieceMm } from '@core/compartment/check'
-import { divide, resizePiece, setContent, setDoors, setPartSize } from '@core/compartment/edit'
+import { defaultContent, divide, resizePiece, setContent, setDoors, setPartSize } from '@core/compartment/edit'
 import { generateCompartmentPiece } from '@core/compartment/generate'
 import { leavesOf, type CompartmentPieceSpec, type DoorGroup, type LeafContent } from '@core/compartment/spec'
 import { createStarterSpec } from '@core/compartment/starters'
@@ -51,6 +51,20 @@ describe('leaves by width, table 2.3', () => {
       maxMm: 600,
       hasMm: 896.5
     })
+  })
+})
+
+describe('dividing and filling', () => {
+  it('starts with enough drawers to keep every front low enough', () => {
+    const spec = sized(600, 626, 600)
+    expect(defaultContent(spec, 'c-1', 'drawers')).toEqual({ type: 'drawers', count: 2 })
+  })
+
+  it('keeps a door across all compartments when their number changes', () => {
+    const three = columns(sized(1100, 2400, 600), 2)
+    const across = setDoors(three, ['c-2', 'c-3'], 2, true)
+    const { spec } = divide(across, ['c-2', 'c-3'], 3, 'columns')
+    expect(spec.root.doors).toMatchObject([{ from: 0, to: 2, leaves: 2 }])
   })
 })
 

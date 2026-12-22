@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { copyFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { poll, screenshotDir } from '../harness.mjs'
@@ -169,6 +169,17 @@ export async function cutListFailures(world) {
   await button(session, 'Afdrukken').click()
   await poll(() => notice(session).allTextContents(), ([text]) => text?.endsWith('Geen programma gevonden'), 'the notice')
   await session.shot('cutlist-print-failed')
+
+  writeFileSync(world.file('oud.txt.csv'), 'bewaren')
+  await session.answer('save', world.file('oud.txt'))
+  const asked = (await session.calls()).filter(({ kind }) => kind === 'save').length
+  await button(session, 'CSV opslaan').click()
+  await poll(
+    async () => (await session.calls()).filter(({ kind }) => kind === 'save').length,
+    (count) => count === asked + 2,
+    'the save dialog to ask again before replacing a file'
+  )
+  assert.equal(readFileSync(world.file('oud.txt.csv'), 'utf8'), 'bewaren')
 
   if (process.platform === 'win32') {
     const path = world.file('lijst.csv')
