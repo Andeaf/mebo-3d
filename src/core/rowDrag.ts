@@ -10,6 +10,7 @@ import {
   standOnWall,
   wallFrame,
   withCabinets,
+  type WallEnd,
   type WallFrame
 } from './rowFrame'
 import {
@@ -27,9 +28,10 @@ import {
   touchingAfter,
   withinBounds,
   FIT_EPSILON_MM,
+  type Meets,
   type RowItem
 } from './rowPush'
-import { cornerMm, type CornerRule } from './rowSpace'
+import { cornerMm, type Stretch } from './rowSpace'
 import { findPlacedCabinet, type PlacedCabinet, type SceneDesign } from './scene'
 import { resolveDragPose, SNAP_DISTANCE_MM } from './snap'
 
@@ -90,29 +92,58 @@ function snapped(
   return best
 }
 
-function insertAt(
+interface Row {
+  readonly base: SceneDesign
+  readonly frame: WallFrame
+  readonly dragged: PlacedCabinet
+  readonly fromCentre: number | null
+  readonly others: readonly RowItem[]
+  readonly barriers: readonly Stretch[]
+  readonly minMm: number
+  readonly maxMm: number
+  readonly edges: readonly number[]
+  readonly meets: Meets
+}
+
+function rowWithout(
   base: SceneDesign,
-  rest: SceneDesign,
   frame: WallFrame,
   dragged: PlacedCabinet,
-  fromCentre: number | null,
-  passedTo: number,
-  desiredMm: number
-): SceneDesign | null {
-  const { widthMm } = cabinetFootprintSize(dragged.design)
-  const id = dragged.id
-  const meets = meetsAt(base.plinth.heightMm)
+  fromCentre: number | null
+): Row {
+  const rest: SceneDesign = {
+    ...base,
+    cabinets: base.cabinets.filter((cabinet) => cabinet.id !== dragged.id)
+  }
   const members = rowMembers(rest, frame, isHanging(dragged))
   const level = members.filter((member) => isHanging(member) === isHanging(dragged))
+  const cornerAt = (end: WallEnd): number => {
+    const rule = ruleAt(rest, frame, end, fromCentre === null ? level : [...level, dragged])
+    return cornerMm(rest, frame, end, dragged, rule === 'none' ? 'none' : 'dead')
+  }
+  return {
+    base,
+    frame,
+    dragged,
+    fromCentre,
+    others: rowItems(rest, frame, members),
+    barriers: barriersFor(rest, frame, dragged, new Set(members.map((member) => member.id))),
+    minMm: cornerAt('start'),
+    maxMm: frame.lengthMm - cornerAt('end'),
+    edges: isHanging(dragged) ? unitEdges(rest, frame.wall.id) : [],
+    meets: meetsAt(base.plinth.heightMm)
+  }
+}
+
+function insertAt(row: Row, passedTo: number, desiredMm: number): SceneDesign | null {
+  const { base, frame, dragged, fromCentre, others, meets } = row
+  const { widthMm } = cabinetFootprintSize(dragged.design)
+  const id = dragged.id
   const isBefore = (centre: number): boolean =>
     centre < passedTo || (centre === passedTo && fromCentre !== null && fromCentre > centre)
 
-  const movable = new Set(members.map((member) => member.id))
-  const cornerRule = (end: 'start' | 'end'): CornerRule =>
-    ruleAt(rest, frame, end, fromCentre === null ? level : [...level, dragged]) === 'none' ? 'none' : 'dead'
-  let minMm = cornerMm(rest, frame, 'start', dragged, cornerRule('start'))
-  let maxMm = frame.lengthMm - cornerMm(rest, frame, 'end', dragged, cornerRule('end'))
-  for (const barrier of barriersFor(rest, frame, dragged, movable)) {
+  let { minMm, maxMm } = row
+  for (const barrier of row.barriers) {
     if (isBefore(centreOf(barrier))) {
       minMm = Math.max(minMm, barrier.toMm)
     } else {
@@ -120,7 +151,6 @@ function insertAt(
     }
   }
 
-  const others = rowItems(rest, frame, members)
   const itemAt = (fromMm: number): RowItem => ({
     cabinet: dragged,
     fromMm,
@@ -166,8 +196,7 @@ function insertAt(
 
   let fromMm: number
   if (slotTo - slotFrom >= widthMm - FIT_EPSILON_MM) {
-    const edges = isHanging(dragged) ? unitEdges(rest, frame.wall.id) : []
-    fromMm = snapped(desiredMm, widthMm, { fromMm: slotFrom, toMm: slotTo }, edges)
+    fromMm = snapped(desiredMm, widthMm, { fromMm: slotFrom, toMm: slotTo }, row.edges)
   } else {
     const placed = withDragged(slotFrom)
     const lastMm = latestEnd(placed, id, meets) - widthMm
@@ -200,24 +229,24 @@ function dragAlong(
   pointer: Pointer,
   sameWall: boolean
 ): SceneDesign | null {
-  const rest: SceneDesign = {
-    ...base,
-    cabinets: base.cabinets.filter((cabinet) => cabinet.id !== dragged.id)
-  }
   const { widthMm } = cabinetFootprintSize(dragged.design)
   const centre = alongWall(frame, pointer)
   const desiredMm = Math.round(centre - widthMm / 2)
   if (!sameWall) {
-    return insertAt(base, rest, frame, dragged, null, centre, desiredMm)
+    return insertAt(rowWithout(base, frame, dragged, null), centre, desiredMm)
   }
   const rect = rectOnWall(frame, placedCabinetRect(dragged))
   const start = centreOf(rect)
-  const between = rest.cabinets
-    .map((cabinet) => centreOf(rectOnWall(frame, placedCabinetRect(cabinet))))
+  const row = rowWithout(base, frame, dragged, start)
+  const centres = [
+    ...row.others.map((item) => item.fromMm + item.widthMm / 2),
+    ...row.barriers.map((barrier) => centreOf(barrier))
+  ]
+  const between = [...new Set(centres)]
     .filter((other) => (centre > start ? other > start && other < centre : other < start && other > centre))
     .sort((a, b) => (centre > start ? b - a : a - b))
   for (const passedTo of [centre, ...between, start]) {
-    const next = insertAt(base, rest, frame, dragged, start, passedTo, desiredMm)
+    const next = insertAt(row, passedTo, desiredMm)
     if (next !== null) {
       return next
     }

@@ -45,7 +45,19 @@ export function wallFrame(room: RoomDesign, wallId: WallId): WallFrame {
   return frameOfWall(wall)
 }
 
+const knownFrames = new WeakMap<PlacedCabinet, { readonly room: RoomDesign; readonly frame: WallFrame | null }>()
+
 export function frameOfCabinet(room: RoomDesign, placed: PlacedCabinet): WallFrame | null {
+  const known = knownFrames.get(placed)
+  if (known !== undefined && known.room === room) {
+    return known.frame
+  }
+  const frame = findFrame(room, placed)
+  knownFrames.set(placed, { room, frame })
+  return frame
+}
+
+function findFrame(room: RoomDesign, placed: PlacedCabinet): WallFrame | null {
   const rect = placedCabinetRect(placed)
   const wall = roomWallSegments(room).find(
     (segment) =>

@@ -1,4 +1,11 @@
-import { cabinetFootprintSize, placedCabinetRect, OVERLAP_EPSILON_MM } from './footprint'
+import {
+  cabinetFootprintSize,
+  intervalsOverlapMm,
+  placedCabinetRect,
+  placedVerticalInterval,
+  OVERLAP_EPSILON_MM,
+  type VerticalExtentMm
+} from './footprint'
 import { frameOfCabinet, isHanging, rectOnWall, shareHeight, type WallEnd, type WallFrame } from './rowFrame'
 import { cornerMm, type CornerRule, type Stretch } from './rowSpace'
 import type { PlacedCabinet, SceneDesign } from './scene'
@@ -26,7 +33,13 @@ export function centreOf(span: { readonly fromMm: number; readonly toMm: number 
 }
 
 export function meetsAt(plinthMm: number): Meets {
-  return (a, b) => shareHeight(a.cabinet, b.cabinet, plinthMm)
+  const heights = new Map<PlacedCabinet, VerticalExtentMm>()
+  const heightOf = (cabinet: PlacedCabinet): VerticalExtentMm => {
+    const height = heights.get(cabinet) ?? placedVerticalInterval(cabinet, plinthMm)
+    heights.set(cabinet, height)
+    return height
+  }
+  return (a, b) => intervalsOverlapMm(heightOf(a.cabinet), heightOf(b.cabinet))
 }
 
 export function rowMembers(scene: SceneDesign, frame: WallFrame, hanging: boolean): readonly PlacedCabinet[] {
