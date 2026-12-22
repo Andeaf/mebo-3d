@@ -1,0 +1,122 @@
+export const AUTOSAVE_DELAY_MS = 1000
+export const AUTOSAVE_MAX_DELAY_MS = 10_000
+
+export interface AutosaveView {
+  readonly scene: object
+  readonly dirty: boolean
+  readonly inGesture: boolean
+}
+
+export interface AutosaveIo {
+  readonly look: () => AutosaveView
+  readonly write: () => Promise<boolean>
+  readonly remove: () => Promise<boolean>
+}
+
+export interface RecoveryAutosave {
+  readonly start: () => void
+  readonly changed: () => void
+  readonly stopAndRemove: () => Promise<void>
+}
+
+export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
+  let phase: 'waiting' | 'active' | 'stopped' = 'waiting'
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let unwrittenSince: number | null = null
+  let scheduled: object | null = null
+  let written: object | null = null
+  let fileMayExist = true
+
+  const cancelTimer = (): void => {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  const schedule = (delayMs: number): void => {
+    cancelTimer()
+    timer = setTimeout(fire, delayMs)
+  }
+
+  const removeFile = (): void => {
+    fileMayExist = false
+    void io.remove().then((ok) => {
+      if (!ok) {
+        fileMayExist = true
+      }
+    })
+  }
+
+  const fire = (): void => {
+    timer = null
+    const { scene, dirty, inGesture } = io.look()
+    if (phase !== 'active' || !dirty || inGesture) {
+      return
+    }
+    scheduled = scene
+    written = scene
+    unwrittenSince = null
+    fileMayExist = true
+    void io.write().then((ok) => {
+      if (!ok && written === scene) {
+        written = null
+        if (phase === 'active' && timer === null) {
+          schedule(AUTOSAVE_MAX_DELAY_MS)
+        }
+      }
+    })
+  }
+
+  const changed = (): void => {
+    if (phase !== 'active') {
+      return
+    }
+    const { scene, dirty, inGesture } = io.look()
+    if (!dirty) {
+      cancelTimer()
+      unwrittenSince = null
+      scheduled = null
+      written = null
+      if (fileMayExist) {
+        removeFile()
+      }
+      return
+    }
+    if (inGesture) {
+      cancelTimer()
+      scheduled = null
+      return
+    }
+    if (scene === scheduled) {
+      return
+    }
+    scheduled = scene
+    if (scene === written) {
+      cancelTimer()
+      unwrittenSince = null
+      return
+    }
+    const now = Date.now()
+    unwrittenSince ??= now
+    schedule(Math.max(0, Math.min(AUTOSAVE_DELAY_MS, unwrittenSince + AUTOSAVE_MAX_DELAY_MS - now)))
+  }
+
+  return {
+    changed,
+    start: () => {
+      if (phase === 'waiting') {
+        phase = 'active'
+        changed()
+      }
+    },
+    stopAndRemove: async () => {
+      if (phase !== 'active') {
+        return
+      }
+      phase = 'stopped'
+      cancelTimer()
+      await io.remove()
+    }
+  }
+}

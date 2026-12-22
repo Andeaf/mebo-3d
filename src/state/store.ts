@@ -205,6 +205,7 @@ interface AppState {
   resetProject: () => void
   /** File › Open (after parsing): the file's scene, its creation stamp, clean, no history, room framed. */
   loadProject: (document: ProjectDocument, path: string) => void
+  restoreProject: (document: ProjectDocument, path: string | null) => void
   markProjectSaved: (path: string, savedAt: string) => void
   setProjectError: (message: string | null) => void
   setRecentProjects: (list: readonly RecentProject[]) => void
@@ -746,6 +747,18 @@ export const useAppStore = create<AppState>((set) => ({
       // One above the highest loaded id, so an added cabinet can never collide.
       nextCabinetNumber: nextCabinetNumberFor(document.scene),
       project: markOpened(path, document.metadata.createdAt),
+      projectError: null,
+      editor: NO_EDITOR,
+      fitViewNonce: state.fitViewNonce + 1
+    })),
+
+  restoreProject: (document, path) =>
+    set((state) => ({
+      ...freshDocument(document.scene),
+      savedScene: { ...document.scene },
+      selectedCabinetId: null,
+      nextCabinetNumber: nextCabinetNumberFor(document.scene),
+      project: path === null ? NEW_PROJECT : markOpened(path, document.metadata.createdAt),
       projectError: null,
       editor: NO_EDITOR,
       fitViewNonce: state.fitViewNonce + 1

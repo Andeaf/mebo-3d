@@ -4,6 +4,7 @@ import { projectNameFromPath } from '@state/projectStatus'
 import { pushRecent, removeRecent } from '@state/recentProjects'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { useT, type Translate } from '../i18n'
+import { stopRecovery } from './recovery'
 
 /**
  * The project lifecycle flows — New, Open, Save, Save As, close — composed
@@ -163,6 +164,7 @@ function buildCommands(t: Translate): ProjectCommands {
 
   const requestClose = async (): Promise<void> => {
     if (await guardUnsaved()) {
+      await stopRecovery()
       api.confirmClose()
     }
   }

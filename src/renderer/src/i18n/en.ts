@@ -199,5 +199,13 @@ export const en: Record<TranslationKey, string> = {
   'project.openError': 'The project could not be opened:',
   'project.saveError': 'The project could not be saved:',
   'project.fileMissing': 'File not found; removed from the recent projects:',
+  'project.recoveryTitle': 'Unsaved work found',
+  'project.recoveryMessage': 'Mebo 3D was not closed normally last time, and work was found that had not been saved. Do you want to continue with it? If you discard it, it cannot be brought back.',
+  'project.recoveryProject': 'Project:',
+  'project.recoveryTime': 'Last kept automatically:',
+  'project.recoveryRestore': 'Continue',
+  'project.recoveryDiscard': 'Discard',
+  'project.recoveryDamaged': 'The work that was kept automatically last time could not be read. The file has not been deleted and is here:',
+  'project.recoveryWriteError': 'Your changes could not be kept automatically. Save the project yourself so that nothing is lost.',
   'project.dismiss': 'Dismiss'
 }

@@ -201,6 +201,14 @@ export const nl = {
   'project.openError': 'Project kon niet geopend worden:',
   'project.saveError': 'Project kon niet opgeslagen worden:',
   'project.fileMissing': 'Bestand niet gevonden; verwijderd uit de lijst met recente projecten:',
+  'project.recoveryTitle': 'Niet-opgeslagen werk gevonden',
+  'project.recoveryMessage': 'Mebo 3D is de vorige keer niet normaal afgesloten en er is werk gevonden dat nog niet was opgeslagen. Wil je hiermee verdergaan? Als je het weggooit, kun je het niet meer terughalen.',
+  'project.recoveryProject': 'Project:',
+  'project.recoveryTime': 'Laatst automatisch bewaard:',
+  'project.recoveryRestore': 'Verdergaan',
+  'project.recoveryDiscard': 'Weggooien',
+  'project.recoveryDamaged': 'Het automatisch bewaarde werk van de vorige keer kon niet worden gelezen. Het bestand is niet verwijderd en staat hier:',
+  'project.recoveryWriteError': 'Je wijzigingen konden niet automatisch worden bewaard. Sla het project zelf op om niets te verliezen.',
   'project.dismiss': 'Sluiten'
 } as const
 

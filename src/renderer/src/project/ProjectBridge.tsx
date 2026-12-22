@@ -3,6 +3,7 @@ import { canRedo, canUndo } from '@state/history'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { materialRepository } from '../materialRepository'
+import { startUp } from './recovery'
 import { useProjectCommands } from './useProjectCommands'
 
 const APP_NAME = 'Mebo 3D'
@@ -117,12 +118,7 @@ export function ProjectBridge(): null {
     const offOpenFile = window.api.onOpenFileRequested((path) => {
       run(() => commandsRef.current.openExternal(path))
     })
-    // The file this launch was started with, pulled now that the listeners exist.
-    void window.api.getLaunchProjectPath().then((path) => {
-      if (path !== null) {
-        run(() => commandsRef.current.openExternal(path))
-      }
-    })
+    run(() => startUp((path) => commandsRef.current.openExternal(path)))
     return () => {
       offMenu()
       offClose()

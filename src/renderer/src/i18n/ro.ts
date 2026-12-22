@@ -199,5 +199,13 @@ export const ro: Record<TranslationKey, string> = {
   'project.openError': 'Proiectul nu a putut fi deschis:',
   'project.saveError': 'Proiectul nu a putut fi salvat:',
   'project.fileMissing': 'Fișierul nu a fost găsit; a fost scos din lista de proiecte recente:',
+  'project.recoveryTitle': 'S-au găsit modificări nesalvate',
+  'project.recoveryMessage': 'Data trecută, Mebo 3D nu a fost închis normal și s-a găsit un proiect cu modificări nesalvate. Vrei să continui cu el? Dacă renunți la el, nu mai poate fi recuperat.',
+  'project.recoveryProject': 'Proiect:',
+  'project.recoveryTime': 'Ultima păstrare automată:',
+  'project.recoveryRestore': 'Continuă',
+  'project.recoveryDiscard': 'Renunță',
+  'project.recoveryDamaged': 'Modificările păstrate automat data trecută nu au putut fi citite. Fișierul nu a fost șters și se află aici:',
+  'project.recoveryWriteError': 'Modificările nu au putut fi păstrate automat. Salvează proiectul ca să nu pierzi nimic.',
   'project.dismiss': 'Închide'
 }
