@@ -16,6 +16,22 @@ export type ProjectWriteResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly message: string }
 
+export type RecoveryReadResult =
+  | { readonly status: 'none' }
+  | { readonly status: 'found'; readonly text: string }
+  | { readonly status: 'unreadable'; readonly message: string }
+
+export type RecoverySetAsideResult =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: false; readonly path: string; readonly message: string }
+
+export interface RecoveryDialogLabels {
+  readonly title: string
+  readonly message: string
+  readonly restore: string
+  readonly discard: string
+}
+
 export interface SaveDialogOptions {
   /** File name without extension to propose. */
   readonly suggestedName: string
@@ -96,6 +112,12 @@ export interface MeboApi {
   readonly writeProjectFile: (path: string, text: string) => Promise<ProjectWriteResult>
   /** Native save / discard / cancel question; Cancel is the default and Escape. */
   readonly confirmUnsaved: (labels: UnsavedDialogLabels) => Promise<UnsavedChoice>
+
+  readonly readRecovery: () => Promise<RecoveryReadResult>
+  readonly writeRecovery: (text: string) => Promise<ProjectWriteResult>
+  readonly removeRecovery: () => Promise<ProjectWriteResult>
+  readonly setAsideRecovery: () => Promise<RecoverySetAsideResult>
+  readonly confirmRecovery: (labels: RecoveryDialogLabels) => Promise<'restore' | 'discard'>
 
   /** Mirrors the dirty flag into main so the window's close event can ask first. */
   readonly setProjectDirty: (dirty: boolean) => void

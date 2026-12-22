@@ -5,6 +5,9 @@ import type {
   MenuModel,
   ProjectReadResult,
   ProjectWriteResult,
+  RecoveryDialogLabels,
+  RecoveryReadResult,
+  RecoverySetAsideResult,
   SaveDialogOptions,
   UnsavedChoice,
   UnsavedDialogLabels
@@ -23,6 +26,13 @@ const api: MeboApi = {
     ipcRenderer.invoke('project:write', path, text),
   confirmUnsaved: (labels: UnsavedDialogLabels): Promise<UnsavedChoice> =>
     ipcRenderer.invoke('project:confirm-unsaved', labels),
+
+  readRecovery: (): Promise<RecoveryReadResult> => ipcRenderer.invoke('recovery:read'),
+  writeRecovery: (text: string): Promise<ProjectWriteResult> => ipcRenderer.invoke('recovery:write', text),
+  removeRecovery: (): Promise<ProjectWriteResult> => ipcRenderer.invoke('recovery:remove'),
+  setAsideRecovery: (): Promise<RecoverySetAsideResult> => ipcRenderer.invoke('recovery:set-aside'),
+  confirmRecovery: (labels: RecoveryDialogLabels): Promise<'restore' | 'discard'> =>
+    ipcRenderer.invoke('recovery:confirm', labels),
 
   setProjectDirty: (dirty: boolean): void => {
     ipcRenderer.send('project:set-dirty', dirty)

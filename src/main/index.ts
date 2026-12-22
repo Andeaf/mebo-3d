@@ -18,11 +18,13 @@ import type {
   MenuModel,
   ProjectReadResult,
   ProjectWriteResult,
+  RecoveryDialogLabels,
   SaveDialogOptions,
   UnsavedChoice,
   UnsavedDialogLabels
 } from '../preload/api'
 import { PROJECT_EXTENSION, projectPathFromArgv } from './launchArgs'
+import { createRecoveryStore, type RecoveryStore } from './recovery'
 
 // ---------------------------------------------------------------------------
 // The price list.
@@ -330,6 +332,44 @@ async function writeProject(path: string, text: string): Promise<ProjectWriteRes
   }
 }
 
+async function confirmRecovery(
+  window: BrowserWindow | null,
+  labels: RecoveryDialogLabels
+): Promise<'restore' | 'discard'> {
+  if (window !== null && !window.isVisible()) {
+    await new Promise<void>((done) => window.once('show', () => done()))
+  }
+  const options = {
+    type: 'question' as const,
+    title: labels.title,
+    message: labels.message,
+    buttons: [labels.restore, labels.discard],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  }
+  const result =
+    window === null ? await dialog.showMessageBox(options) : await dialog.showMessageBox(window, options)
+  return result.response === 1 ? 'discard' : 'restore'
+}
+
+function registerRecoveryIpc(recovery: RecoveryStore): void {
+  ipcMain.handle('recovery:read', () => recovery.read())
+  ipcMain.handle('recovery:write', (_event, text: string) => recovery.write(text))
+  ipcMain.handle('recovery:remove', () => recovery.remove())
+  ipcMain.handle('recovery:set-aside', () => recovery.setAside())
+  ipcMain.handle('recovery:confirm', (event, labels: RecoveryDialogLabels) =>
+    confirmRecovery(windowOf(event), labels)
+  )
+
+  app.on('will-quit', (event) => {
+    if (!recovery.isIdle()) {
+      event.preventDefault()
+      void recovery.whenIdle().then(() => app.quit())
+    }
+  })
+}
+
 function registerIpc(): void {
   ipcMain.handle('materials:load', () => readPriceList())
 
@@ -428,6 +468,7 @@ if (!app.requestSingleInstanceLock()) {
     // No default menu flash: File appears once the renderer sends its labels.
     applyMenu(null)
     registerIpc()
+    registerRecoveryIpc(createRecoveryStore(app.getPath('userData'), app.isPackaged))
     createWindow()
 
     app.on('activate', () => {
