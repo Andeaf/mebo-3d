@@ -1,0 +1,151 @@
+.price-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.price-stage__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px 0;
+}
+
+.price-stage .segmented__option {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.price-stage__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.price-stage__status {
+  flex-shrink: 0;
+  padding: 8px 24px 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price-stage__status:empty {
+  display: none;
+}
+
+.cutlist {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+}
+
+.cutlist__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.cutlist__head .segmented {
+  flex-shrink: 0;
+}
+
+.cutlist > .note {
+  padding-top: 16px;
+}
+
+.cutlist__notices {
+  color: var(--muted);
+}
+
+.cutlist__title {
+  margin: 20px 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cutlist__table {
+  width: 100%;
+  background: var(--bg);
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  user-select: text;
+}
+
+.cutlist__table--worktops,
+.cutlist__table--hardware {
+  width: auto;
+  min-width: 600px;
+}
+
+.cutlist__table th,
+.cutlist__table td {
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cutlist__table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  border-bottom: 1px solid var(--control-line);
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+
+.cutlist__table th:first-child {
+  border-top-left-radius: 8px;
+}
+
+.cutlist__table th:last-child {
+  border-top-right-radius: 8px;
+}
+
+.cutlist__table td {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.cutlist__table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.cutlist__table .cutlist__next td {
+  border-top: 1px solid var(--ink);
+}
+
+.cutlist__table .cutlist__number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cutlist__table th.cutlist__number {
+  white-space: normal;
+}
+
+.cutlist__table--parts th.cutlist__number {
+  width: 1%;
+}
+
+.cutlist__table--parts th:nth-child(7) {
+  min-width: 172px;
+}
+
+.cutlist__table--parts th:last-child {
+  min-width: 96px;
+}

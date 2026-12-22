@@ -12,6 +12,7 @@ import {
 import { existsSync, promises as fs } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { atomicWrite } from './atomicWrite'
+import { registerExportIpc } from './export'
 import { loadPriceList, priceListPaths } from './priceList'
 import type {
   MenuAction,
@@ -121,25 +122,24 @@ function launchProjectPath(argv: readonly string[], workingDirectory: string): s
 
 let pendingProjectPath: string | null = launchProjectPath(process.argv, process.cwd())
 let rendererPulled = false
+let mainWindow: BrowserWindow | null = null
 
 function deliverProjectPath(path: string): void {
-  const window = BrowserWindow.getAllWindows()[0]
-  if (!rendererPulled || window === undefined) {
+  if (!rendererPulled || mainWindow === null) {
     pendingProjectPath = path
     return
   }
-  window.webContents.send('project:open-request', path)
+  mainWindow.webContents.send('project:open-request', path)
 }
 
 function focusMainWindow(): void {
-  const window = BrowserWindow.getAllWindows()[0]
-  if (window === undefined) {
+  if (mainWindow === null) {
     return
   }
-  if (window.isMinimized()) {
-    window.restore()
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore()
   }
-  window.focus()
+  mainWindow.focus()
 }
 
 /** Dev only: the window icon from the repo. A packaged exe carries it embedded (electron-builder). */
@@ -161,6 +161,11 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
     }
+  })
+
+  mainWindow = window
+  window.on('closed', () => {
+    mainWindow = null
   })
 
   window.on('ready-to-show', () => {
@@ -192,8 +197,7 @@ function menuLabel(text: string): string {
 }
 
 function sendMenuAction(action: MenuAction): void {
-  const target = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-  target?.webContents.send('menu:action', action)
+  mainWindow?.webContents.send('menu:action', action)
 }
 
 function fileMenu(model: MenuModel): MenuItemConstructorOptions {
@@ -468,11 +472,12 @@ if (!app.requestSingleInstanceLock()) {
     // No default menu flash: File appears once the renderer sends its labels.
     applyMenu(null)
     registerIpc()
+    registerExportIpc(documentsDir)
     registerRecoveryIpc(createRecoveryStore(app.getPath('userData'), app.isPackaged))
     createWindow()
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
+      if (mainWindow === null) {
         createWindow()
       }
     })

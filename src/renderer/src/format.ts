@@ -15,6 +15,10 @@ export function formatDateTime(iso: string, language: Language): string {
   )
 }
 
+export function formatDate(date: Date, language: Language): string {
+  return new Intl.DateTimeFormat(DATE_LOCALES[language], { dateStyle: 'long' }).format(date)
+}
+
 export function formatQuantity(value: number): string {
   return quantityFormatter.format(value)
 }

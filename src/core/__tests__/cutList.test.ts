@@ -1,23 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultDrawerCabinetParams } from '@core/catalog/drawerCabinet'
 import { CABINET_KINDS, createDefaultDesign } from '@core/catalog/registry'
+import { convertToLoosePanels } from '@core/compartment/convert'
+import type { CompartmentPieceSpec } from '@core/compartment/spec'
 import { buildCutList, type CutList, type CutRow } from '@core/cutList/cutList'
 import { cellText, cutListTables, type CutListView } from '@core/cutList/tables'
 import { CUSTOM_PIECE_KIND } from '@core/customPiece'
-import { generateCabinet, type CabinetDesign } from '@core/design'
+import { compartmentPieceOf, generateCabinet, type CabinetDesign } from '@core/design'
 import type { PriceDatabase } from '@core/materials'
 import type { SceneDesign } from '@core/scene'
 import { quoteForScene } from '@core/scenePricing'
+import { tvBench, wardrobe } from './compartmentFixtures'
 import { LABELS, sceneInARow, SHIPPED } from './cutListFixtures'
 import { floatingTvUnit } from './drawerFixtures'
 
 const catalogue: CabinetDesign[] = CABINET_KINDS.map((kind) => createDefaultDesign(kind))
 const loosePiece: CabinetDesign = { kind: CUSTOM_PIECE_KIND, spec: floatingTvUnit() }
 
+function converted(spec: CompartmentPieceSpec): CabinetDesign {
+  const result = convertToLoosePanels(spec, 'front-oak-18')
+  if (!result.ok) {
+    throw new Error(`not converted: ${result.problem.code}`)
+  }
+  return { kind: CUSTOM_PIECE_KIND, spec: result.spec }
+}
+
+const pieces: CabinetDesign[] = [
+  compartmentPieceOf(tvBench()),
+  compartmentPieceOf(wardrobe()),
+  compartmentPieceOf({ ...wardrobe(2000), onPlinth: true }),
+  converted(wardrobe(2000)),
+  converted(tvBench())
+]
+
 function everything(): SceneDesign {
   const scene = sceneInARow([
     ...catalogue,
     loosePiece,
+    ...pieces,
     createDefaultDesign('drawer-cabinet'),
     createDefaultDesign('base-cabinet')
   ])
@@ -98,7 +118,7 @@ function expectSameAsPrice(scene: SceneDesign, db: PriceDatabase = SHIPPED): Cut
 }
 
 describe('the cutting list and the price', () => {
-  it('have the same areas, metres and numbers for every kind, a loose piece and plinths', () => {
+  it('have the same areas, metres and numbers for every kind, every sort of piece and plinths', () => {
     const list = expectSameAsPrice(everything())
     expect(new Set(list.perCabinet.map((row) => row.materialId))).toEqual(
       new Set(['melamine-white-18', 'hdf-back-3', 'front-oak-18', 'front-blue-18', 'plinth-dark-18'])
@@ -248,5 +268,86 @@ describe('the rows', () => {
   it('are empty for an empty room', () => {
     const list = buildCutList(sceneInARow([]), SHIPPED)
     expect(cutListTables(list, 'combined', LABELS)).toEqual([])
+  })
+})
+
+describe('the two example pieces', () => {
+  const rowsOf = (spec: CompartmentPieceSpec, table = 0): string[] => {
+    const scene = sceneInARow([compartmentPieceOf(spec)], { frontMaterialId: 'melamine-white-18' })
+    return cutListTables(buildCutList(scene, SHIPPED), 'per-cabinet', LABELS)[table].rows.map((row) =>
+      row.slice(table === 0 ? 1 : 0).map(cellText).join(' | ')
+    )
+  }
+  const white = (part: string, sizes: string, band = '1×L'): string => `${part} | ${sizes} | 18 | Melamine wit 18 mm | ${band}`
+  const hdf = (part: string, sizes: string): string => `${part} | ${sizes} | 3 | HDF achterwand 3 mm | `
+  const all = '2×L + 2×B'
+
+  it('list the TV bench as in table 3.1', () => {
+    expect(rowsOf(tvBench())).toEqual([
+      white('side', '2 | 400 | 400'),
+      white('bottom', '1 | 2364 | 400'),
+      white('top', '1 | 2364 | 400'),
+      hdf('back', '1 | 380 | 2380'),
+      white('divider', '2 | 364 | 396'),
+      white('drawer-front', '2 | 799,5 | 396', all),
+      white('drawer-front', '1 | 791 | 396', all),
+      white('drawer-box-side', '6 | 350 | 180'),
+      white('drawer-box-front', '3 | 714 | 180'),
+      white('drawer-box-back', '3 | 714 | 180'),
+      hdf('drawer-box-bottom', '3 | 726 | 326')
+    ])
+    expect(rowsOf(tvBench(), 1)).toEqual([
+      'Greep RVS 128 mm | 3 | st | ',
+      'Ophangbeugel | 4 | st | ',
+      'Ladegeleiders (paar) | 3 | st | ',
+      'ABS kantenband | 19,8 | m | '
+    ])
+  })
+
+  it('turn the fronts of the TV bench with the grain', () => {
+    expect(rowsOf(tvBench('vertical')).filter((row) => row.startsWith('drawer-front'))).toEqual([
+      white('drawer-front', '2 | 396 | 799,5', all),
+      white('drawer-front', '1 | 396 | 791', all)
+    ])
+  })
+
+  it('list the wardrobe as in table 3.2', () => {
+    expect(rowsOf(wardrobe())).toEqual([
+      white('side', '2 | 2400 | 600'),
+      white('bottom', '1 | 1764 | 600'),
+      white('top', '1 | 1764 | 600'),
+      hdf('back', '1 | 2380 | 1780'),
+      white('divider', '2 | 2364 | 596'),
+      white('shelf', '4 | 574 | 574'),
+      white('door', '2 | 2396 | 599,5', all),
+      white('door', '1 | 2396 | 591', all),
+      white('drawer-front', '4 | 180 | 570', all),
+      white('drawer-box-side', '8 | 500 | 130'),
+      white('drawer-box-front', '4 | 514 | 130'),
+      white('drawer-box-back', '4 | 514 | 130'),
+      hdf('drawer-box-bottom', '4 | 526 | 476')
+    ])
+    expect(rowsOf(wardrobe(), 1)).toEqual([
+      'Scharnier 110° | 15 | st | ',
+      'Greep RVS 128 mm | 3 | st | ',
+      'Ladegeleiders (paar) | 4 | st | ',
+      'Kledingroede | 1 | st | 572',
+      'Roededragers, paar | 1 | st | ',
+      'ABS kantenband | 47,42 | m | '
+    ])
+  })
+
+  it.each([
+    ['TV bench', tvBench()],
+    ['wardrobe', wardrobe()],
+    ['wardrobe of 2000', wardrobe(2000)]
+  ])('list the %s the same after turning it into loose panels', (_name, spec) => {
+    const listOf = (design: CabinetDesign): CutList => buildCutList(sceneInARow([design]), SHIPPED)
+    const plain = (rows: readonly CutRow[]) => rows.map(({ cabinets: _cabinets, ...row }) => row)
+    const before = listOf(compartmentPieceOf(spec))
+    const after = listOf(converted(spec))
+    expect(plain(after.perCabinet)).toEqual(plain(before.perCabinet))
+    const hardwareOf = (list: CutList) => cutListTables(list, 'combined', LABELS).at(-1)?.rows
+    expect(hardwareOf(after)).toEqual(hardwareOf(before))
   })
 })

@@ -53,13 +53,14 @@ function styles(page: CutListPage): string {
   return `
 @page {
   size: A4 portrait;
-  margin: 20mm 12mm 16mm;
+  margin: 18mm 12mm 16mm;
   @top-left { width: 70%; content: ${cssString(runningName(page.projectName))}; font: 600 9pt ${font}; }
   @top-right { content: ${cssString(page.date)}; font: 9pt ${font}; }
   @bottom-left { content: ${cssString(page.title)}; font: 9pt ${font}; }
   @bottom-right { content: ${pageCounter(page.pageOf)}; font: 9pt ${font}; }
 }
 @page :first {
+  margin-top: 12mm;
   @top-left { content: ''; }
   @top-right { content: ''; }
 }
@@ -71,11 +72,16 @@ p { margin: 0 0 1mm; }
 .notices { margin-top: 3mm; padding: 2mm 3mm; border: 0.5pt solid #000; break-inside: avoid; }
 .notices p:last-child { margin: 0; }
 table { width: 100%; border-collapse: collapse; }
+.worktops, .hardware { width: auto; min-width: 65%; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th, td { padding: 1.1mm 2mm 1.1mm 0; border-bottom: 0.4pt solid #000; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-th { border-bottom-width: 1pt; font-weight: 600; vertical-align: bottom; overflow-wrap: normal; }
+th, td { padding: 1.1mm 2mm 1.1mm 0; border-bottom: 0.4pt solid #888; text-align: left; vertical-align: top; overflow-wrap: anywhere; text-wrap: balance; }
+th { border-bottom: 1pt solid #000; font-weight: 600; vertical-align: bottom; overflow-wrap: normal; }
 .number { padding-right: 4mm; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th.number { white-space: normal; }
+.parts th.number { width: 1%; }
+.parts th:nth-child(7) { min-width: 36mm; }
+.parts th:last-child { min-width: 21mm; }
 .next { border-top: 1pt solid #000; }
 `
 }
