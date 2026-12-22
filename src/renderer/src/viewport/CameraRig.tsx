@@ -4,6 +4,7 @@ import { useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { MOUSE, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
 import { placedCabinetRect, placedVerticalInterval } from '@core/footprint'
+import type { RoomDesign } from '@core/room'
 import { findPlacedCabinet } from '@core/scene'
 import { useAppStore, type ViewMode } from '@state/store'
 import {
@@ -13,6 +14,7 @@ import {
   sceneBounds,
   wallNormal,
   wallSegment,
+  type BoundsMm,
   type Insets,
   type ViewSize
 } from './framing'
@@ -88,11 +90,22 @@ function fitShape(camera: PerspectiveCamera | OrthographicCamera, size: ViewSize
   camera.updateProjectionMatrix()
 }
 
-function frameView(view: ViewMode, rig: Rig, size: ViewSize): void {
+interface Shown {
+  readonly room: RoomDesign
+  readonly bounds: BoundsMm
+  readonly direction: Vector3
+}
+
+function shownNow(): Shown {
+  const { scene } = useAppStore.getState()
+  return { room: scene.room, bounds: sceneBounds(scene), direction: lookDirection(scene) }
+}
+
+function frameView(view: ViewMode, rig: Rig, size: ViewSize, shown: Shown): void {
   const { scene, frontWall } = useAppStore.getState()
   const { camera, target } = rig
   if (view === '3d') {
-    const frame = perspectiveFrame(sceneBounds(scene), lookDirection(scene), FOV_DEG, size, INSETS[view])
+    const frame = perspectiveFrame(shown.bounds, shown.direction, FOV_DEG, size, INSETS[view])
     camera.position.copy(frame.position)
     target.copy(frame.target)
     return
@@ -172,6 +185,7 @@ export function CameraRig({
   const rig = rigs[view]
   const seen = useRef<Seen | null>(null)
   const framed = useRef<Pose | null>(null)
+  const shown = useRef<Shown | null>(null)
   const beforeEdit = useRef<{ readonly pose: Pose; readonly untouched: boolean } | null>(null)
 
   useLayoutEffect(() => {
@@ -190,8 +204,9 @@ export function CameraRig({
     controls.target = rig.target
     fitShape(rig.camera, size)
 
-    const frame = (): void => {
-      frameView(view, rig, size)
+    const frame = (content = shownNow()): void => {
+      shown.current = content
+      frameView(view, rig, size, content)
       framed.current = poseOf(rig)
     }
     const fresh = before === null || before.nonce !== nonce
@@ -216,7 +231,7 @@ export function CameraRig({
       beforeEdit.current = null
       frame()
     } else if (before.view === view && atPose(rig, framed.current)) {
-      frame()
+      frame(shown.current?.room === useAppStore.getState().scene.room ? shown.current : undefined)
     } else if (before.view !== view) {
       framed.current = null
     }

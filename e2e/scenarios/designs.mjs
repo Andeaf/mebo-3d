@@ -85,6 +85,26 @@ export async function customPiece(world) {
   assert.equal(spec.drawers.length, 1)
 }
 
+export async function viewAfterPiece(world) {
+  const session = await world.open()
+  const { page } = session
+  const placeOfNewCabinet = async () => {
+    await addItem(session, 'Onderkast')
+    await page.waitForTimeout(400)
+    const { x, y } = await page.getByRole('button', { name: 'Breedte 600 mm aanpassen' }).boundingBox()
+    await undoButton(session).click()
+    return [x, y]
+  }
+  const before = await placeOfNewCabinet()
+  await addItem(session, 'Maatwerkstuk')
+  await page.waitForTimeout(400)
+  await page.getByRole('button', { name: /^Klaar/ }).click()
+  await page.waitForTimeout(400)
+  await undoButton(session).click()
+  const after = await placeOfNewCabinet()
+  assert.ok(after.every((value, axis) => Math.abs(value - before[axis]) <= 2), `${before} became ${after}`)
+}
+
 export async function saveAndReopen(world) {
   let session = await world.open()
   await setRoom(session, 6000, 5000)
