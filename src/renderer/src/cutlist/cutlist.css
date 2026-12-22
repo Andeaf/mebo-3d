@@ -38,6 +38,10 @@
   display: none;
 }
 
+.price-stage .breakdown__title {
+  display: none;
+}
+
 .cutlist {
   flex: 1;
   min-height: 0;

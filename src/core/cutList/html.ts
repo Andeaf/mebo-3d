@@ -76,13 +76,13 @@ table { width: 100%; border-collapse: collapse; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 th, td { padding: 1.1mm 2mm 1.1mm 0; border-bottom: 0.4pt solid #888; text-align: left; vertical-align: top; overflow-wrap: anywhere; text-wrap: balance; }
-th { border-bottom: 1pt solid #000; font-weight: 600; vertical-align: bottom; overflow-wrap: normal; }
+th { border-bottom: 1.5pt solid #000; font-weight: 600; vertical-align: bottom; overflow-wrap: normal; }
 .number { padding-right: 4mm; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 th.number { white-space: normal; }
 .parts th.number { width: 1%; }
 .parts th:nth-child(7) { min-width: 36mm; }
 .parts th:last-child { min-width: 21mm; }
-.next { border-top: 1pt solid #000; }
+.next td { border-top: 1.5pt solid #000; }
 `
 }
 
