@@ -96,7 +96,10 @@ export async function viewAfterPiece(world) {
     return [x, y]
   }
   const before = await placeOfNewCabinet()
+  const width = async () => (await page.locator('canvas').boundingBox()).width
+  const wide = await width()
   await addItem(session, 'Maatwerkstuk')
+  await poll(width, (now) => now < wide, 'the editor to take its room')
   await page.waitForTimeout(400)
   await page.getByRole('button', { name: /^Klaar/ }).click()
   await page.waitForTimeout(400)

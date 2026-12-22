@@ -117,10 +117,11 @@ async function setContentSize(session, [width, height]) {
   const asked = [width, height]
   await poll(
     async () => {
-      await session.app.evaluate(
-        ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size),
-        asked
-      )
+      await session.app.evaluate(({ BrowserWindow }, size) => {
+        const [window] = BrowserWindow.getAllWindows()
+        window.setMinimumSize(400, 400)
+        window.setContentSize(...size)
+      }, asked)
       await sleep(300)
       const shown = await session.page.evaluate(() => [window.innerWidth, window.innerHeight])
       asked[0] += width - shown[0]

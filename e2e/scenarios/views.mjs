@@ -21,11 +21,15 @@ async function labelX(session, id) {
   return box.x + box.width / 2
 }
 
+async function redrawn(session) {
+  await sleep(300)
+  await session.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
 async function pressPoint(session, id) {
   const { page } = session
   const canvas = await page.locator('canvas').boundingBox()
-  await sleep(300)
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await redrawn(session)
   const x = await labelX(session, id)
   for (let part = 0.86; part > 0.1; part -= 0.02) {
     const y = canvas.y + canvas.height * part
@@ -68,7 +72,7 @@ export async function reorderByDragging(world) {
   assert.deepEqual(placesOf(await save('Begin')), [-1700, -1000, -300])
   for (const view of ['Vooraanzicht', 'Bovenaanzicht']) {
     await showView(session, view)
-    await sleep(200)
+    await redrawn(session)
     const scale = ((await labelX(session, 'cab-3')) - (await labelX(session, 'cab-1'))) / 1400
     await dragBy(session, 'cab-1', 750, scale, drop)
     assert.deepEqual(placesOf(await save(`${view}-heen`)), [-900, -1600, -300], view)
