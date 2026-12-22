@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { checkCompartmentPiece } from '@core/compartment/check'
+import { checkCompartmentPiece, smallestPieceMm } from '@core/compartment/check'
 import { convertToLoosePanels } from '@core/compartment/convert'
 import { divide, resizePiece, setContent, setDoors, setHinge, setPartSize, type PieceEdit } from '@core/compartment/edit'
 import { generateCompartmentPiece } from '@core/compartment/generate'
 import { areaHeight, areaWidth, compartmentAt, layoutPiece } from '@core/compartment/layout'
-import { compartmentsOf, isSplit, leavesOf, type CompartmentPieceSpec } from '@core/compartment/spec'
+import { COMPARTMENT_PIECE_LIMITS, compartmentsOf, isSplit, leavesOf, type CompartmentPieceSpec } from '@core/compartment/spec'
 import { generateCustomPiece, validateCustomPieceSpec } from '@core/customPiece'
 import type { Panel } from '@core/panel'
 import type { Box3 } from '@core/units'
@@ -133,6 +133,43 @@ describe('refusals', () => {
     }
     expect(seen).toBeGreaterThan(300)
     expect(solved).toBeGreaterThan(100)
+  })
+
+  it('agree with the smallest size of the piece after a real resize', () => {
+    let tested = 0
+    for (const spec of legal.slice(0, 700)) {
+      for (const field of ['widthMm', 'heightMm'] as const) {
+        const minMm = smallestPieceMm(spec, field)
+        const isTooSmall = (sizeMm: number): boolean => {
+          const found = checkCompartmentPiece(resizePiece(spec, { [field]: sizeMm }))
+          return (
+            found !== null &&
+            ((found.code === 'too-small' && found.axis === (field === 'widthMm' ? 'width' : 'height')) ||
+              (field === 'widthMm' && found.code === 'door-narrow'))
+          )
+        }
+        expect(isTooSmall(minMm)).toBe(false)
+        if (minMm > COMPARTMENT_PIECE_LIMITS[field].min) {
+          tested += 1
+          expect(isTooSmall(minMm - 1)).toBe(true)
+        }
+      }
+    }
+    expect(tested).toBeGreaterThan(400)
+  })
+
+  it('answer any typed number, and a raised limit is then accepted', () => {
+    for (const spec of legal.slice(0, 500)) {
+      for (const field of ['widthMm', 'heightMm', 'depthMm'] as const) {
+        for (const typed of [-500, 0, 20, 99]) {
+          const found = checkCompartmentPiece(resizePiece(spec, { [field]: typed }))
+          expect(found).not.toBeNull()
+          if (found?.code === 'limit' && found.minMm > COMPARTMENT_PIECE_LIMITS[field].min) {
+            expect(checkCompartmentPiece(resizePiece(spec, { [field]: found.minMm }))?.code).not.toBe('door-narrow')
+          }
+        }
+      }
+    }
   })
 
   it('name a smallest depth that then works', () => {
