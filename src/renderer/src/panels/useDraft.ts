@@ -17,6 +17,7 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
   const [draft, setDraft] = useState<string | null>(null)
   const textRef = useRef<string | null>(null)
   const replacedRef = useRef(false)
+  const typedRef = useRef(false)
   const fieldRef = useRef<PendingField | null>(null)
   const commitRef = useRef(onCommit)
   commitRef.current = onCommit
@@ -30,6 +31,7 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
   }
 
   const commit = (): void => {
+    typedRef.current = false
     const text = textRef.current
     if (text !== null) {
       drop()
@@ -65,7 +67,10 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
   return {
     inputProps: {
       value: draft ?? shown,
-      onChange: (event) => setText(event.currentTarget, event.currentTarget.value),
+      onChange: (event) => {
+        typedRef.current = true
+        setText(event.currentTarget, event.currentTarget.value)
+      },
       onBlur: commit,
       onKeyDown: (event) => {
         if (event.key === 'Enter') {
@@ -80,6 +85,8 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
           if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
             drop()
           }
+        } else if (typedRef.current && (event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) {
+          event.stopPropagation()
         }
       }
     },

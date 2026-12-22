@@ -218,3 +218,32 @@ export async function undoAfterSliderAndDropdown(world) {
   await page.keyboard.press('ArrowDown')
   await expectValue(z, '1')
 }
+
+export async function typedTextKeepsItsOwnUndo(world) {
+  const session = await world.open()
+  const { page } = session
+  const width = widthField(session)
+  for (const value of ['900', '1000']) {
+    await width.fill(value)
+    await width.press('Enter')
+    await sleep(1100)
+  }
+  await page.keyboard.press('Control+z')
+  await expectValue(width, '900')
+  await width.click()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('70')
+  await page.keyboard.press('Control+z')
+  await expectValue(width, '900')
+  await page.keyboard.press('Control+y')
+  await expectValue(width, '70')
+  await page.keyboard.press('Control+z')
+  await expectValue(width, '900')
+  await page.keyboard.press('Control+z')
+  await sleep(200)
+  await expectValue(width, '900')
+  await page.keyboard.press('Escape')
+  await expectValue(width, '900')
+  await page.keyboard.press('Control+y')
+  await expectValue(width, '1000')
+}
