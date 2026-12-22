@@ -54,9 +54,9 @@ die er nog geen heeft, en wordt even breed.
   noemt een melding de wand en de maat: "Langs de achterwand is nog 400 mm
   over. Zal ik hem 400 mm breed maken?" Klik op **Maak 400 mm** of op **Sluiten**.
 - Maak je later een onderkast breder, dan schuiven de bovenkasten **niet**
-  mee. Klik de bovenkast erboven aan en geef hem dezelfde breedte; de
-  bovenkasten ernaast schuiven dan mee. In het vooraanzicht zie je goed of
-  alles weer recht boven elkaar hangt.
+  mee. Een melding zegt hoeveel bovenkasten niet meer gelijk lopen. Klik op
+  **Gelijk zetten** om ze weer recht boven de onderkasten te hangen. Kan dat
+  niet, dan staat erbij waarom; pas de bovenkast dan zelf aan.
 - Bij een spoelkast, oven en kookplaat, koelkastkolom en vaatwasser wordt
   het apparaat getekend. Het apparaat zelf zit **niet in de prijs**.
 
@@ -78,7 +78,7 @@ niet, dan schuift de rij naar links. Past het helemaal niet, dan verandert
 er niets en komt er een melding. Helpt het om ruimte te maken in de rij, dan
 staat erbij hoeveel millimeter je tekortkomt. Maak je een
 kast smaller, dan sluit de rij weer aan. Na verwijderen blijft het gat
-open. Bovenkasten schuiven niet mee met de onderkasten.
+open.
 
 **Onder Meer** staan, afhankelijk van de kast:
 
@@ -143,11 +143,48 @@ Zitten er voorbeeldprijzen in het totaal, dan staat dat links. Maak met zo'n
 totaal **geen offerte**. Ook staat er of er apparaten in de keuken zitten
 die niet zijn meegeteld.
 
+Met **Zaaglijst** bovenaan zie je alle onderdelen die gezaagd moeten worden,
+zie "Zaaglijst".
+
 ## Maatwerkstukken
 
-Klik bij **Kasten** op **Maatwerkstuk**. Je krijgt een leeg stuk en links
-opent de editor. Later open je hem weer met **Panelen bewerken** in de balk,
-of met een dubbelklik op het stuk.
+Klik bij **Kasten** op **Maatwerkstuk** en kies een begin: **Kledingkast**,
+**Tv-meubel**, **Boekenkast** of **Leeg**. Alles is daarna aan te passen.
+Het meubel staat meteen in de ruimte en de editor opent. Later open je hem
+weer met **Vakken bewerken** in de balk, of met een dubbelklik op het stuk.
+
+**Verdelen en vullen.** Links zie je de voorkant, rechts de keuzes.
+
+1. Vul bij **Het meubel** de breedte, hoogte en diepte in. Kies **Op de
+   vloer** of **Aan de wand**.
+2. Klik op een vak. Bij **Verdelen in** kies je het aantal vakken, **naast
+   elkaar** of **boven elkaar**. Een vak kun je daarna opnieuw verdelen.
+3. Kies wat erin komt: **Planken**, **Lades**, **Roede** of **Leeg**, en
+   hoeveel.
+4. Kies **Deuren**: geen, 1 of 2.
+
+- Met **Shift** en een klik, of met **Kies alle**, pas je meer vakken
+  tegelijk aan. Liggen ze naast elkaar, dan loopt een deur er met **Deuren
+  over 2** (of meer) overheen.
+- Vakken zijn eerst even groot. Klik op een maat in de tekening en typ een
+  andere: dat vak houdt die maat, de rest wordt opnieuw verdeeld. Met het
+  slotje wordt het vak weer gelijk aan de andere.
+- **Deuren verbergen** laat zien wat erachter zit. **3D** toont het meubel
+  in de ruimte; ook daar klik je een vak aan.
+- Kan iets niet, dan verandert er niets en zegt een melding welke maat wel
+  kan.
+- Onder **Meer** staan de kant van de scharnieren, de **houtnerf van de
+  fronten** (staand of liggend), de plint, de materialen en de naam.
+- **Klaar** of **Esc** sluit de editor.
+
+**Omzetten in losse panelen** (onder **Meer**) maakt van het meubel losse
+panelen die je apart kunt verschuiven. De prijs blijft gelijk, maar in vakken
+verdelen kan daarna niet meer. Met **Ctrl+Z** draai je het terug.
+
+### Paneel voor paneel
+
+Wil je zelf elk paneel plaatsen, kies dan **Maatwerkstuk → Meer → Paneel voor
+paneel bouwen**. Zo'n stuk open je later met **Panelen bewerken**.
 
 - **Buitenmaten**: de maten van het hele stuk, en of het op de vloer staat
   of aan de wand hangt.
@@ -159,7 +196,8 @@ of met een dubbelklik op het stuk.
 - Klik je een paneel of lade aan, dan staan **zijn eigen maten** bovenaan
   links. Buitenmaten klapt dan dicht. Zo verander je niet per ongeluk het
   hele stuk.
-- De rode **✕** achter een paneel of lade verwijdert het meteen.
+- De rode **✕** achter een paneel of lade verwijdert het meteen. De toets
+  **Delete** verwijdert het gekozen paneel of de gekozen lade.
 - In de balk onder het beeld staan de maat van het gekozen paneel,
   **Maatlijnen** en **Klaar**. Onder in de linkerkolom staat de prijs van
   het stuk; klik erop voor de opbouw.
@@ -178,6 +216,25 @@ binnen de zijkanten, bodem, bovenblad en achterwand. Verplaats je een
 buitenpaneel, dan gaan de binnenpanelen mee die ertegenaan stonden. Steekt er toch
 een paneel door de kast heen, klik dan op **Pas binnenpanelen aan**. Die
 knop maakt panelen alleen korter, nooit langer.
+
+## Zaaglijst
+
+Ga naar **4. Prijs** en klik op **Zaaglijst**. Per onderdeel staan er het
+aantal, de lengte, breedte en dikte, het materiaal en de kantenband.
+
+- **Laat de werkplaats de lijst eerst bevestigen.** De maten zijn afgewerkte
+  maten, dus met kantenband. Trek zelf de banddikte eraf als jullie zo zagen.
+- **Lengte is altijd de nerfrichting.** Bij een liggend front kan de lengte
+  dus de breedte van het front zijn.
+- Kantenband: **L** is een kant langs de lengte, **B** een kant langs de
+  breedte. `2×L + 2×B` is rondom.
+- **Per kast** houdt de kasten uit elkaar. **Samengevoegd** telt gelijke
+  onderdelen van alle kasten op.
+- Daaronder staan de werkbladen, het beslag en de meters kantenband.
+- **PDF opslaan** en **Afdrukken** nemen de gekozen weergave over. Afdrukken
+  opent de lijst in je PDF-programma; druk hem daar af.
+- **CSV opslaan** maakt een bestand voor Excel, altijd per kast. Is het
+  bestand nog open in Excel, sluit het dan eerst.
 
 ## Opslaan en openen
 
@@ -212,12 +269,12 @@ daarmee wilt **Verdergaan** of het wilt **Weggooien**.
 | --- | --- |
 | **Ctrl+Z** | Laatste wijziging ongedaan maken (ook met de pijl bovenin) |
 | **Ctrl+Y** of **Ctrl+Shift+Z** | Opnieuw doen |
-| **Delete** | Gekozen kast verwijderen |
+| **Delete** | Gekozen kast verwijderen; bij paneel voor paneel het gekozen paneel |
 | **Ctrl+D** | Gekozen kast dupliceren |
 | **R** | Gekozen kast een kwartslag draaien |
 | **Pijltjes** | Gekozen kast of paneel 1 mm schuiven, met **Shift** 10 mm |
 | **PgUp / PgDn** | Hangende kast, paneel of lade hoger of lager |
-| **M** | Maatlijnen aan of uit (bij een maatwerkstuk) |
+| **M** | Maatlijnen aan of uit (bij paneel voor paneel) |
 | **Esc** | Slepen afbreken, of het maatwerkstuk sluiten |
 
 Alles wat de tekening verandert kun je ongedaan maken. Een hele sleep telt
