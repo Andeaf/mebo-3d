@@ -153,3 +153,20 @@ export function layoutPiece(spec: CompartmentPieceSpec): PieceLayout {
   visit(spec.root, innerArea(spec), null, 0, false)
   return { compartments, dividers, doors }
 }
+
+function distanceTo(area: Area, point: { readonly x: number; readonly y: number }): number {
+  return Math.hypot(
+    Math.max(area.left - point.x, 0, point.x - area.right),
+    Math.max(area.bottom - point.y, 0, point.y - area.top)
+  )
+}
+
+export function compartmentAt(
+  spec: CompartmentPieceSpec,
+  point: { readonly x: number; readonly y: number }
+): string {
+  const leaves = layoutPiece(spec).compartments.filter((box) => !isSplit(box.node))
+  return leaves.reduce((nearest, box) =>
+    distanceTo(box.area, point) < distanceTo(nearest.area, point) ? box : nearest
+  ).node.id
+}

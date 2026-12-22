@@ -2,7 +2,7 @@ import { DRAWER_FRONT_MIN_HEIGHT_MM, DRAWER_MIN_CARCASS_DEPTH_MM } from '../cata
 import { DOOR_THICKNESS_MM, FRONT_GAP_MM } from '../catalog/parts'
 import { CUSTOM_DRAWER_LIMITS } from '../customPiece'
 import { FRONT_GRAINS } from '../panel'
-import { areaHeight, areaWidth, frontAreaOf, layoutPiece, type CompartmentBox } from './layout'
+import { areaHeight, areaWidth, frontAreaOf, layoutPiece, type Area, type CompartmentBox } from './layout'
 import {
   compartmentNumberOf,
   compartmentsOf,
@@ -15,6 +15,7 @@ import {
   INNER_DRAWER_CLEARANCE_MM,
   INNER_DRAWER_FRONT_HEIGHT_MM,
   INNER_DRAWER_SETBACK_MM,
+  LEAF_COUNTS,
   MAX_COMPARTMENTS,
   MAX_DEPTH,
   MAX_DOOR_LEAF_MM,
@@ -103,34 +104,57 @@ function needsOf(node: Compartment, behindDoor: boolean): Needs {
   }
 }
 
-function smallest(node: Compartment, axis: 'widthMm' | 'heightMm', behindDoor: boolean): number {
-  if (!isSplit(node)) {
-    return needsOf(node, behindDoor)[axis]
-  }
-  const along = (node.direction === 'columns') === (axis === 'widthMm')
-  const parts = node.parts.map((part, index) => ({
-    size: part.size,
-    minMm: smallest(
-      part.content,
-      axis,
-      behindDoor || node.doors.some((group) => group.from <= index && index <= group.to)
-    )
-  }))
-  if (!along) {
-    return Math.max(...parts.map((part) => part.minMm))
-  }
-  const equalMm = Math.max(0, ...parts.filter((part) => part.size === 'equal').map((part) => part.minMm))
-  return parts.reduce(
-    (sum, part) => sum + (part.size === 'equal' ? equalMm : part.size),
-    (parts.length - 1) * DIVIDER_MM
+function has(area: Area, axis: 'width' | 'height'): number {
+  return axis === 'width' ? areaWidth(area) : areaHeight(area)
+}
+
+function isBigEnough(spec: CompartmentPieceSpec, axis: 'width' | 'height'): boolean {
+  const { compartments, doors } = layoutPiece(spec)
+  return (
+    compartments.every((box) => {
+      const needs = needsOf(box.node, box.behindDoor)
+      return has(box.area, axis) >= (axis === 'width' ? needs.widthMm : needs.heightMm) - FITS_MM
+    }) &&
+    (axis === 'height' ||
+      doors.every(
+        (door) => doorLeafMm(areaWidth(door.front), door.group.leaves) >= MIN_DOOR_LEAF_MM - FITS_MM
+      ))
   )
 }
 
-export function smallestPieceMm(spec: CompartmentPieceSpec, axis: 'widthMm' | 'heightMm'): number {
-  return Math.max(
-    COMPARTMENT_PIECE_LIMITS[axis].min,
-    Math.ceil(smallest(spec.root, axis, false) + 2 * DIVIDER_MM - FITS_MM)
+function isSmallEnough(spec: CompartmentPieceSpec, axis: 'width' | 'height'): boolean {
+  const { compartments, doors } = layoutPiece(spec)
+  return (
+    compartments.every((box) => {
+      const problem = drawerFrontProblem(spec, box)
+      return problem === null || problem.code !== 'drawer-front' || problem.axis !== axis
+    }) &&
+    (axis === 'height' ||
+      doors.every((door) => doorLeafMm(areaWidth(door.front), MOST_LEAVES) <= MAX_DOOR_LEAF_MM + FITS_MM))
   )
+}
+
+const MOST_LEAVES = Math.max(...LEAF_COUNTS)
+const AXIS_OF = { widthMm: 'width', heightMm: 'height' } as const
+
+export function smallestPieceMm(spec: CompartmentPieceSpec, field: 'widthMm' | 'heightMm'): number {
+  let { min, max } = COMPARTMENT_PIECE_LIMITS[field]
+  while (min < max) {
+    const middle = Math.floor((min + max) / 2)
+    if (isBigEnough({ ...spec, [field]: middle }, AXIS_OF[field])) {
+      max = middle
+    } else {
+      min = middle + 1
+    }
+  }
+  return min
+}
+
+function smallestThatWorks(spec: CompartmentPieceSpec, field: 'widthMm' | 'heightMm'): number | null {
+  const minMm = smallestPieceMm(spec, field)
+  const resized = { ...spec, [field]: minMm }
+  const axis = AXIS_OF[field]
+  return minMm > spec[field] && isBigEnough(resized, axis) && isSmallEnough(resized, axis) ? minMm : null
 }
 
 function structureErrors(spec: CompartmentPieceSpec): readonly string[] {
@@ -222,12 +246,10 @@ function sizeProblem(
 ): PieceProblem | null {
   const needs = needsOf(box.node, box.behindDoor)
   const neededMm = axis === 'width' ? needs.widthMm : needs.heightMm
-  const hasMm = axis === 'width' ? areaWidth(box.area) : areaHeight(box.area)
+  const hasMm = has(box.area, axis)
   if (hasMm >= neededMm - FITS_MM) {
     return null
   }
-  const field = axis === 'width' ? 'widthMm' : 'heightMm'
-  const minMm = smallestPieceMm(spec, field)
   return {
     code: 'too-small',
     axis,
@@ -236,7 +258,7 @@ function sizeProblem(
     count: isSplit(box.node) ? null : contentCount(box.node.content),
     neededMm,
     hasMm: Math.max(0, hasMm),
-    pieceMinMm: minMm > spec[field] && minMm <= COMPARTMENT_PIECE_LIMITS[field].max ? minMm : null
+    pieceMinMm: smallestThatWorks(spec, axis === 'width' ? 'widthMm' : 'heightMm')
   }
 }
 
@@ -261,6 +283,36 @@ export function doorLeafMm(frontWidthMm: number, leaves: number): number {
   return (frontWidthMm - (leaves - 1) * FRONT_GAP_MM) / leaves
 }
 
+function drawerDepthProblem(
+  spec: CompartmentPieceSpec,
+  compartments: readonly CompartmentBox[]
+): PieceProblem | null {
+  const drawers = compartments.filter((box) => !isSplit(box.node) && box.node.content.type === 'drawers')
+  const inner = drawers.some((box) => box.behindDoor)
+  const minMm = DRAWER_MIN_CARCASS_DEPTH_MM + (inner ? INNER_DRAWER_SETBACK_MM + DOOR_THICKNESS_MM : 0)
+  return drawers.length > 0 && spec.depthMm < minMm ? { code: 'drawer-depth', inner, minMm } : null
+}
+
+function belowLimit(spec: CompartmentPieceSpec, field: PieceField): PieceProblem {
+  const { min, max } = COMPARTMENT_PIECE_LIMITS[field]
+  const limit: PieceProblem = { code: 'limit', field, minMm: min, maxMm: max }
+  if (field === 'mountingHeightMm') {
+    return limit
+  }
+  const { compartments } = layoutPiece(spec)
+  if (field === 'depthMm') {
+    return drawerDepthProblem(spec, compartments) ?? limit
+  }
+  const pieceMinMm = smallestThatWorks(spec, field)
+  if (pieceMinMm === null || pieceMinMm <= min) {
+    return limit
+  }
+  const atLimit = layoutPiece({ ...spec, [field]: min }).compartments.filter(({ node }) => !isSplit(node))
+  const tight = atLimit.find((box) => sizeProblem(spec, box, AXIS_OF[field]) !== null)
+  const typed = compartments.find((box) => box.node.id === tight?.node.id)
+  return (typed === undefined ? null : sizeProblem(spec, typed, AXIS_OF[field])) ?? { ...limit, minMm: pieceMinMm }
+}
+
 export function checkCompartmentPiece(spec: CompartmentPieceSpec): PieceProblem | null {
   const structure = structureErrors(spec)
   if (structure.length > 0) {
@@ -269,12 +321,15 @@ export function checkCompartmentPiece(spec: CompartmentPieceSpec): PieceProblem 
   for (const field of ['widthMm', 'heightMm', 'depthMm', 'mountingHeightMm'] as const) {
     const { min, max } = COMPARTMENT_PIECE_LIMITS[field]
     const value = spec[field]
-    if (!Number.isFinite(value) || value < min || value > max) {
+    if (!Number.isFinite(value) || value > max) {
       return { code: 'limit', field, minMm: min, maxMm: max }
+    }
+    if (value < min) {
+      return belowLimit(spec, field)
     }
   }
   const { compartments, doors } = layoutPiece(spec)
-  for (const box of compartments) {
+  for (const box of compartments.filter(({ node }) => !isSplit(node))) {
     const problem = sizeProblem(spec, box, 'width') ?? sizeProblem(spec, box, 'height')
     if (problem !== null) {
       return problem
@@ -286,11 +341,9 @@ export function checkCompartmentPiece(spec: CompartmentPieceSpec): PieceProblem 
       return problem
     }
   }
-  const drawers = compartments.filter((box) => !isSplit(box.node) && box.node.content.type === 'drawers')
-  const inner = drawers.some((box) => box.behindDoor)
-  const minMm = DRAWER_MIN_CARCASS_DEPTH_MM + (inner ? INNER_DRAWER_SETBACK_MM + DOOR_THICKNESS_MM : 0)
-  if (drawers.length > 0 && spec.depthMm < minMm) {
-    return { code: 'drawer-depth', inner, minMm }
+  const depthProblem = drawerDepthProblem(spec, compartments)
+  if (depthProblem !== null) {
+    return depthProblem
   }
   for (const door of doors) {
     const leafMm = doorLeafMm(areaWidth(door.front), door.group.leaves)

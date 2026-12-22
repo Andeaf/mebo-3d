@@ -16,6 +16,7 @@ export interface BoxGeometryDescription {
   readonly boxes: readonly PanelBoxInstance[]
   readonly fronts: readonly FrontVisual[]
   readonly appliances: readonly ApplianceVisual[]
+  readonly rails: readonly Box3[]
   readonly boundingSizeMm: Size3
 }
 
@@ -50,6 +51,7 @@ export class GeneratedGeometry implements GeometrySource {
       })),
       fronts: describeFronts(this.build),
       appliances: this.build.appliances ?? [],
+      rails: this.build.rails ?? [],
       boundingSizeMm: this.build.boundingSizeMm
     }
   }

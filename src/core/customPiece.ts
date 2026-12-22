@@ -1,13 +1,17 @@
 import { clampToLimit, limitViolations, type NumericLimit } from './cabinet'
 import {
   buildDrawer,
+  drawerBoxHeightSpan,
   drawerNumberOfPart,
+  drawerSlideLengthMm,
   DRAWER_FRONT_MIN_HEIGHT_MM,
   DRAWER_FRONT_OVERLAY_MM,
   DRAWER_MIN_CARCASS_DEPTH_MM,
+  INNER_DRAWER_CLEARANCE_MM,
   type DrawerOpening
 } from './catalog/drawer'
 import {
+  cutToTenth,
   mergeHardware,
   BACK_REBATE_OVERLAP_MM,
   BACK_RECESS_MM,
@@ -131,7 +135,7 @@ export interface CustomPanelSpec {
 /**
  * A drawer of a custom piece: its overlay front on the carcass face. Where
  * the front stands and how big it is are all the spec says; the box behind
- * it (full-overlay relation: the bay is the front less 16 mm per side), its
+ * it (as wide as the real space between the uprights beside it), its
  * depth (the slide that fits the envelope), one pair of slides and one
  * handle are derived — so a drawer moves, resizes and disappears as a whole.
  */
@@ -189,6 +193,7 @@ export const CUSTOM_DRAWER_LIMITS = {
   heightMm: { min: DRAWER_FRONT_MIN_HEIGHT_MM, max: 600 }
 } as const
 export const MAX_DRAWERS_PER_PIECE = 12
+export const DRAWER_INSET_LIMIT: NumericLimit = { min: 0, max: 200 }
 /** How far a front may stand in front of the envelope: one overlay front. */
 export const FRONT_OVERLAY_ZONE_MM = DOOR_THICKNESS_MM
 
@@ -211,6 +216,40 @@ export function createDefaultCustomPieceSpec(name = ''): CustomPieceSpec {
     drawers: [],
     hardware: []
   }
+}
+
+const SAME_MM = 1e-6
+
+function within(value: number, { min, max }: NumericLimit): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function movedMm(currentMm: number, nextMm: number): number {
+  return Math.abs(nextMm - currentMm) < SAME_MM ? currentMm : Math.round(nextMm)
+}
+
+function movedOrigin(current: Vec3, next: Vec3): Vec3 {
+  return {
+    x: movedMm(current.x, next.x),
+    y: movedMm(current.y, next.y),
+    z: movedMm(current.z, next.z)
+  }
+}
+
+export function drawerCarcassDepthMm(
+  spec: Pick<CustomPieceSpec, 'depthMm'>,
+  drawer: Pick<CustomDrawerSpec, 'insetMm'>
+): number {
+  return drawer.insetMm > 0 ? spec.depthMm - drawer.insetMm - DOOR_THICKNESS_MM : spec.depthMm
+}
+
+function drawersNeedDepthMm(drawers: readonly CustomDrawerSpec[]): number {
+  return Math.max(
+    DRAWER_MIN_CARCASS_DEPTH_MM,
+    ...drawers.map(({ insetMm }) =>
+      insetMm > 0 ? DRAWER_MIN_CARCASS_DEPTH_MM + insetMm + DOOR_THICKNESS_MM : 0
+    )
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -386,7 +425,7 @@ export function customPieceEnvelopeLimits(spec: Pick<CustomPieceSpec, 'drawers'>
       max: limits.heightMm.max
     },
     depthMm: {
-      min: Math.max(limits.depthMm.min, DRAWER_MIN_CARCASS_DEPTH_MM),
+      min: Math.max(limits.depthMm.min, drawersNeedDepthMm(spec.drawers)),
       max: limits.depthMm.max
     }
   }
@@ -432,7 +471,8 @@ function validateDrawer(
   }
   const sizeErrors = limitViolations([
     [`${path}.widthMm`, drawer.widthMm, limits.widthMm],
-    [`${path}.heightMm`, drawer.heightMm, limits.heightMm]
+    [`${path}.heightMm`, drawer.heightMm, limits.heightMm],
+    [`${path}.insetMm`, drawer.insetMm, DRAWER_INSET_LIMIT]
   ])
   errors.push(...sizeErrors)
   const originFinite = Number.isFinite(drawer.originMm.x) && Number.isFinite(drawer.originMm.y)
@@ -450,7 +490,7 @@ function validateDrawer(
     ] as const) {
       const from = drawer.originMm[axis]
       const to = from + size
-      if (from < 0 || to > extent) {
+      if (from < -SAME_MM || to > extent + SAME_MM) {
         errors.push(`${path} lies outside the front face on ${axis} (${from}–${to} vs 0–${extent})`)
       }
     }
@@ -502,7 +542,7 @@ function validatePanel(
   if (orientationKnown && sizeErrors.length === 0 && originFinite) {
     const { min, max } = panelExtent(panel)
     for (const axis of AXES) {
-      if (min[axis] < 0 || max[axis] > space[axis]) {
+      if (min[axis] < -SAME_MM || max[axis] > space[axis] + SAME_MM) {
         errors.push(
           `${path} lies outside the envelope on ${axis} (${min[axis]}–${max[axis]} vs 0–${space[axis]})`
         )
@@ -563,9 +603,10 @@ export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
       `drawers must hold at most ${MAX_DRAWERS_PER_PIECE} drawers (got ${spec.drawers.length})`
     )
   }
-  if (spec.drawers.length > 0 && spec.depthMm < DRAWER_MIN_CARCASS_DEPTH_MM) {
+  const drawerDepthMm = drawersNeedDepthMm(spec.drawers)
+  if (spec.drawers.length > 0 && spec.depthMm < drawerDepthMm) {
     errors.push(
-      `depthMm must be at least ${DRAWER_MIN_CARCASS_DEPTH_MM} while the piece has drawers (got ${spec.depthMm})`
+      `depthMm must be at least ${drawerDepthMm} while the piece has drawers (got ${spec.depthMm})`
     )
   }
   const seenDrawerIds = new Map<string, number>()
@@ -607,12 +648,12 @@ export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
 function clampPanelInto(space: Size3, panel: CustomPanelSpec): CustomPanelSpec {
   const limits = CUSTOM_PIECE_LIMITS
   const axes = axesOf(panel.orientation)
-  const thicknessMm = clampToLimit(panel.thicknessMm, limits.panelThicknessMm)
-  const lengthMm = clampToLimit(panel.lengthMm, {
+  const thicknessMm = within(panel.thicknessMm, limits.panelThicknessMm)
+  const lengthMm = within(panel.lengthMm, {
     min: limits.panelSizeMm.min,
     max: Math.min(limits.panelSizeMm.max, space[axes.length])
   })
-  const widthMm = clampToLimit(panel.widthMm, {
+  const widthMm = within(panel.widthMm, {
     min: limits.panelSizeMm.min,
     max: Math.min(limits.panelSizeMm.max, space[axes.width])
   })
@@ -622,7 +663,7 @@ function clampPanelInto(space: Size3, panel: CustomPanelSpec): CustomPanelSpec {
     originMm = withAxis(
       originMm,
       axis,
-      clampToLimit(originMm[axis], { min: 0, max: space[axis] - size[axis] })
+      within(originMm[axis], { min: 0, max: space[axis] - size[axis] })
     )
   }
   return { ...panel, lengthMm, widthMm, thicknessMm, originMm }
@@ -630,18 +671,18 @@ function clampPanelInto(space: Size3, panel: CustomPanelSpec): CustomPanelSpec {
 
 /**
  * Forces a drawer's front onto the face: its size by the face (and the drawer
- * limits), then its origin by what is left. Whole millimetres.
+ * limits), then its origin by what is left.
  */
 function clampDrawerInto(
   face: Pick<CustomPieceSpec, 'widthMm' | 'heightMm'>,
   drawer: CustomDrawerSpec
 ): CustomDrawerSpec {
   const limits = CUSTOM_DRAWER_LIMITS
-  const widthMm = clampToLimit(drawer.widthMm, {
+  const widthMm = within(drawer.widthMm, {
     min: limits.widthMm.min,
     max: Math.min(limits.widthMm.max, face.widthMm)
   })
-  const heightMm = clampToLimit(drawer.heightMm, {
+  const heightMm = within(drawer.heightMm, {
     min: limits.heightMm.min,
     max: Math.min(limits.heightMm.max, face.heightMm)
   })
@@ -649,28 +690,33 @@ function clampDrawerInto(
     ...drawer,
     widthMm,
     heightMm,
+    insetMm: within(drawer.insetMm, DRAWER_INSET_LIMIT),
     originMm: {
-      x: clampToLimit(drawer.originMm.x, { min: 0, max: face.widthMm - widthMm }),
-      y: clampToLimit(drawer.originMm.y, { min: 0, max: face.heightMm - heightMm })
+      x: within(drawer.originMm.x, { min: 0, max: face.widthMm - widthMm }),
+      y: within(drawer.originMm.y, { min: 0, max: face.heightMm - heightMm })
     }
   }
 }
 
-/** Forces every numeric field into range, every panel into the envelope and every drawer onto its face. */
+/**
+ * Forces every numeric field into range, every panel into the envelope and
+ * every drawer onto its face. A value within its limits stays as it is: the
+ * field, drag or nudge that sets a value rounds it to whole millimetres.
+ */
 export function clampCustomPieceSpec(spec: CustomPieceSpec): CustomPieceSpec {
   const limits = CUSTOM_PIECE_LIMITS
   const envelopeLimits = customPieceEnvelopeLimits(spec)
   const envelope = {
-    widthMm: clampToLimit(spec.widthMm, envelopeLimits.widthMm),
-    heightMm: clampToLimit(spec.heightMm, envelopeLimits.heightMm),
-    depthMm: clampToLimit(spec.depthMm, envelopeLimits.depthMm)
+    widthMm: within(spec.widthMm, envelopeLimits.widthMm),
+    heightMm: within(spec.heightMm, envelopeLimits.heightMm),
+    depthMm: within(spec.depthMm, envelopeLimits.depthMm)
   }
   const space = panelSpace(envelope)
   return {
     ...spec,
     name: spec.name.slice(0, MAX_PIECE_NAME_LENGTH),
     ...envelope,
-    mountingHeightMm: clampToLimit(spec.mountingHeightMm, limits.mountingHeightMm),
+    mountingHeightMm: within(spec.mountingHeightMm, limits.mountingHeightMm),
     panels: spec.panels.map((panel) => clampPanelInto(space, panel)),
     drawers: spec.drawers.map((drawer) => clampDrawerInto(envelope, drawer)),
     hardware: spec.hardware.map((item) => ({
@@ -699,7 +745,7 @@ export const ATTACHED_MARGIN_MM = 20
  * like a drawer, is never fitted and never a bound.
  */
 export const SHELL_ROLES: readonly CustomPanelRole[] = ['side-left', 'side-right', 'top', 'bottom', 'back']
-export const INTERIOR_ROLES: readonly CustomPanelRole[] = ['shelf', 'divider']
+export const INTERIOR_ROLES: readonly CustomPanelRole[] = ['shelf', 'fixed-shelf', 'divider']
 
 export function isShellPanel(panel: Pick<CustomPanelSpec, 'role'>): boolean {
   return SHELL_ROLES.includes(panel.role)
@@ -783,7 +829,7 @@ export function clampIntoInterior(spec: CustomPieceSpec, panel: CustomPanelSpec)
     const low = bounds.min[axis]
     const high = bounds.max[axis] - size[axis]
     if (high >= low) {
-      const clamped = clampToLimit(originMm[axis], { min: low, max: high })
+      const clamped = within(originMm[axis], { min: low, max: high })
       if (clamped !== originMm[axis]) {
         originMm = withAxis(originMm, axis, clamped)
       }
@@ -843,9 +889,9 @@ function followFace(panel: CustomPanelSpec, axis: Axis, faceBefore: number, delt
 export function resizeEnvelope(spec: CustomPieceSpec, patch: EnvelopePatch): CustomPieceSpec {
   const limits = customPieceEnvelopeLimits(spec)
   const envelope = {
-    widthMm: clampToLimit(patch.widthMm ?? spec.widthMm, limits.widthMm),
-    heightMm: clampToLimit(patch.heightMm ?? spec.heightMm, limits.heightMm),
-    depthMm: clampToLimit(patch.depthMm ?? spec.depthMm, limits.depthMm)
+    widthMm: within(movedMm(spec.widthMm, patch.widthMm ?? spec.widthMm), limits.widthMm),
+    heightMm: within(movedMm(spec.heightMm, patch.heightMm ?? spec.heightMm), limits.heightMm),
+    depthMm: within(movedMm(spec.depthMm, patch.depthMm ?? spec.depthMm), limits.depthMm)
   }
   const before: Size3 = { x: spec.widthMm, y: spec.heightMm, z: spec.depthMm }
   const after: Size3 = { x: envelope.widthMm, y: envelope.heightMm, z: envelope.depthMm }
@@ -876,7 +922,8 @@ function followFaceWithDrawer(
   delta: number
 ): CustomDrawerSpec {
   const size = axis === 'x' ? drawer.widthMm : drawer.heightMm
-  if (faceBefore - (drawer.originMm[axis] + size) > ATTACHED_MARGIN_MM) {
+  const marginMm = drawer.insetMm > 0 ? ATTACHED_MARGIN_MM + CARCASS_THICKNESS_MM : ATTACHED_MARGIN_MM
+  if (faceBefore - (drawer.originMm[axis] + size) > marginMm) {
     return drawer
   }
   const limit = axis === 'x' ? CUSTOM_DRAWER_LIMITS.widthMm : CUSTOM_DRAWER_LIMITS.heightMm
@@ -896,20 +943,65 @@ function followFaceWithDrawer(
 // ---------------------------------------------------------------------------
 // The design contract (dispatched by the registry)
 
+const UPRIGHT_REACH_MM = 25
+const BESIDE_BOX_MM = 0.5
+
+interface BesideBox {
+  readonly y: Span
+  readonly z: Span
+}
+
+function uprightFace(
+  spec: CustomPieceSpec,
+  side: 'left' | 'right',
+  frontEdgeMm: number,
+  box: BesideBox
+): number | null {
+  const beside = (from: number, to: number, span: Span): boolean =>
+    Math.min(to, span.to) - Math.max(from, span.from) > BESIDE_BOX_MM
+  const faces = spec.panels.flatMap((panel) => {
+    if (panel.orientation !== 'yz') {
+      return []
+    }
+    const { min, max } = panelExtent(panel)
+    const face = side === 'left' ? max.x : min.x
+    return Math.abs(face - frontEdgeMm) <= UPRIGHT_REACH_MM &&
+      beside(min.y, max.y, box.y) &&
+      beside(min.z, max.z, box.z)
+      ? [face]
+      : []
+  })
+  if (faces.length === 0) {
+    return null
+  }
+  return side === 'left' ? Math.max(...faces) : Math.min(...faces)
+}
+
 /**
- * A custom drawer as the shared construction sees it: a full-overlay front on
- * the face, its box centred in the bay behind it (the front less the overlay
- * on each side — the relation every catalog front has with its carcass), as
- * deep as the slide that fits the envelope.
+ * A custom drawer as the shared construction sees it: its front, and the bay
+ * its box runs in. The bay is the real space between the uprights beside the
+ * box; on a side without one it is the front less the full overlay, the
+ * relation every catalog front has with its carcass, or for an inner drawer
+ * the front plus its clearance.
  */
 function drawerOpening(spec: CustomPieceSpec, drawer: CustomDrawerSpec, number: number): DrawerOpening {
   const centerXMm = drawer.originMm.x + drawer.widthMm / 2
+  const carcassDepthMm = drawerCarcassDepthMm(spec, drawer)
+  const overlayMm = drawer.insetMm > 0 ? -INNER_DRAWER_CLEARANCE_MM : DRAWER_FRONT_OVERLAY_MM
+  const left = drawer.originMm.x
+  const right = left + drawer.widthMm
+  const box: BesideBox = {
+    y: drawerBoxHeightSpan(drawer.originMm.y, drawer.heightMm),
+    z: { from: carcassDepthMm - drawerSlideLengthMm(carcassDepthMm), to: carcassDepthMm }
+  }
+  const from = uprightFace(spec, 'left', left, box) ?? left + overlayMm
+  const to = uprightFace(spec, 'right', right, box) ?? right - overlayMm
   return {
     number,
     front: { centerXMm, bottomMm: drawer.originMm.y, widthMm: drawer.widthMm, heightMm: drawer.heightMm },
-    bayWidthMm: drawer.widthMm - 2 * DRAWER_FRONT_OVERLAY_MM,
-    bayCenterXMm: centerXMm,
-    carcassDepthMm: spec.depthMm
+    bayWidthMm: to - from,
+    bayCenterXMm: (from + to) / 2,
+    carcassDepthMm
   }
 }
 
@@ -943,13 +1035,17 @@ export function generateCustomPiece(spec: CustomPieceSpec): CabinetBuild {
   for (const drawer of spec.drawers) {
     // Validated above, so the id always carries its number.
     const number = drawerNumberOf(drawer.id) ?? 0
-    const built = buildDrawer(drawerOpening(spec, drawer, number), drawer)
+    const built = buildDrawer(drawerOpening(spec, drawer, number), drawer, {
+      cut: drawer.roundSizes ? cutToTenth : undefined,
+      frontGrain: drawer.frontGrain,
+      handle: drawer.insetMm === 0
+    })
     panels.push(...built.panels)
     drawerHardware.push(...built.hardware)
   }
   const frontMostZ = spec.panels.reduce(
     (deepest, panel) => Math.max(deepest, panelExtent(panel).max.z),
-    spec.drawers.length > 0 ? spec.depthMm + DOOR_THICKNESS_MM : spec.depthMm
+    spec.drawers.some((drawer) => drawer.insetMm === 0) ? spec.depthMm + DOOR_THICKNESS_MM : spec.depthMm
   )
   return {
     panels,
@@ -1064,7 +1160,140 @@ function isFront(panel: CustomPanelSpec, spec: CustomPieceSpec): boolean {
   return panel.orientation === 'xy' && panel.originMm.z >= spec.depthMm
 }
 
-function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): CustomPanelSpec {
+interface Bay {
+  readonly x: Span
+  readonly y: Span
+}
+
+const USEFUL_GAP_MM = 100
+const NARROWEST_BAY_MM = CUSTOM_PIECE_LIMITS.panelSizeMm.min + 2 * SHELF_SIDE_CLEARANCE_MM
+
+function spansMeet(a: Span, b: Span): boolean {
+  return Math.min(a.to, b.to) - Math.max(a.from, b.from) > BESIDE_BOX_MM
+}
+
+function spanOfPanel(panel: CustomPanelSpec, axis: Axis): Span {
+  const { min, max } = panelExtent(panel)
+  return { from: min[axis], to: max[axis] }
+}
+
+function bayAt(
+  spec: CustomPieceSpec,
+  uprights: readonly CustomPanelSpec[],
+  at: { readonly x: number; readonly y: number }
+): Bay | null {
+  let x: Span = { from: 0, to: spec.widthMm }
+  let y: Span = { from: 0, to: spec.heightMm }
+  for (const upright of uprights) {
+    const across = spanOfPanel(upright, 'x')
+    const along = spanOfPanel(upright, 'y')
+    if (at.y <= along.from || at.y >= along.to) {
+      continue
+    }
+    if (at.x > across.from && at.x < across.to) {
+      return null
+    }
+    const isLeft = across.to <= at.x
+    if (isLeft ? across.to >= x.from : across.from <= x.to) {
+      x = isLeft ? { ...x, from: across.to } : { ...x, to: across.from }
+    }
+  }
+  for (const upright of uprights) {
+    const across = spanOfPanel(upright, 'x')
+    const along = spanOfPanel(upright, 'y')
+    const bounds = across.to === x.from || across.from === x.to
+    if (bounds && at.y > along.from && at.y < along.to) {
+      y = { from: Math.max(y.from, along.from), to: Math.min(y.to, along.to) }
+    }
+  }
+  return spanLength(x) < NARROWEST_BAY_MM ? null : { x, y }
+}
+
+function tallestGap(spec: CustomPieceSpec, bay: Bay): Span {
+  const taken = [
+    ...spec.panels
+      .filter((panel) => panel.orientation !== 'xy' && spansMeet(spanOfPanel(panel, 'x'), bay.x))
+      .map((panel) => spanOfPanel(panel, 'y')),
+    ...spec.drawers
+      .filter(({ originMm, widthMm }) => {
+        const centre = originMm.x + widthMm / 2
+        return centre > bay.x.from && centre < bay.x.to
+      })
+      .map(({ originMm, heightMm }) => ({ from: originMm.y, to: originMm.y + heightMm }))
+  ]
+  return widestFreeSpan(taken, bay.y.from, bay.y.to)
+}
+
+function bayOfElement(
+  spec: CustomPieceSpec,
+  uprights: readonly CustomPanelSpec[],
+  elementId: string
+): Bay | null {
+  if (uprights.some((upright) => upright.id === elementId)) {
+    return null
+  }
+  const box = elementAnchor(spec, elementId)?.box
+  const bay = box === undefined ? null : bayAt(spec, uprights, box.center)
+  return bay === null || box === undefined || box.size.x > spanLength(bay.x) + 2 * CARCASS_THICKNESS_MM
+    ? null
+    : bay
+}
+
+function roomFor(gapMm: number): number {
+  return gapMm >= CARCASS_THICKNESS_MM + USEFUL_GAP_MM ? 2 : gapMm >= CARCASS_THICKNESS_MM ? 1 : 0
+}
+
+function widestBay(spec: CustomPieceSpec, uprights: readonly CustomPanelSpec[]): Bay | null {
+  const middles = (edges: readonly number[], end: number): readonly number[] => {
+    const sorted = [...new Set([0, ...edges, end])].sort((a, b) => a - b)
+    return sorted.slice(1).map((edge, index) => (sorted[index] + edge) / 2)
+  }
+  const edgesOf = (axis: Axis): readonly number[] =>
+    uprights.flatMap((upright) => {
+      const { from, to } = spanOfPanel(upright, axis)
+      return [from, to]
+    })
+  const bays = middles(edgesOf('y'), spec.heightMm).flatMap((y) =>
+    middles(edgesOf('x'), spec.widthMm).flatMap((x) => {
+      const bay = bayAt(spec, uprights, { x, y })
+      return bay === null ? [] : [{ bay, gapMm: spanLength(tallestGap(spec, bay)) }]
+    })
+  )
+  const best = bays.reduce<(typeof bays)[number] | null>((found, candidate) => {
+    if (found === null) {
+      return candidate
+    }
+    const roomier = roomFor(candidate.gapMm) - roomFor(found.gapMm)
+    if (roomier !== 0) {
+      return roomier > 0 ? candidate : found
+    }
+    const wider = spanLength(candidate.bay.x) - spanLength(found.bay.x)
+    return wider > SAME_MM || (wider > -SAME_MM && candidate.gapMm > found.gapMm + SAME_MM)
+      ? candidate
+      : found
+  }, null)
+  return best?.bay ?? null
+}
+
+function shelfPlace(spec: CustomPieceSpec, besideId: string | null, depth: Span): Bay {
+  const uprights = spec.panels.filter(
+    (panel) => panel.orientation === 'yz' && spansMeet(spanOfPanel(panel, 'z'), depth)
+  )
+  const bay = (besideId === null ? null : bayOfElement(spec, uprights, besideId)) ??
+    widestBay(spec, uprights) ?? {
+      x: { from: 0, to: spec.widthMm },
+      y: { from: 0, to: spec.heightMm }
+    }
+  const gap = tallestGap(spec, bay)
+  return { x: bay.x, y: spanLength(gap) >= CARCASS_THICKNESS_MM ? gap : bay.y }
+}
+
+function presetPanel(
+  spec: CustomPieceSpec,
+  preset: PanelPreset,
+  id: string,
+  besideId: string | null
+): CustomPanelSpec {
   const t = CARCASS_THICKNESS_MM
   const { widthMm: w, heightMm: h, depthMm: d } = spec
   switch (preset) {
@@ -1094,26 +1323,19 @@ function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): Cu
       }
     }
     case 'shelf': {
-      // Centre it in the tallest free gap between the horizontal panels, so
-      // repeated clicks fan out instead of piling up; sized to the interior
-      // (Phase 12): between the sides' inner faces with the side clearance,
-      // from the back's front face plus the rear clearance to the front
-      // setback. Without a side or a back the envelope face is the bound.
-      const bounds = interiorBounds(spec)
-      const gap = widestFreeSpan(
-        occupiedAlong(spec.panels, 'y', (panel) => panel.orientation === 'xz'),
-        0,
-        h
-      )
-      const range = spanLength(gap) >= t ? gap : { from: 0, to: h }
-      const rearZ = bounds.min.z + SHELF_REAR_CLEARANCE_MM
+      const rearZ = interiorBounds(spec).min.z + SHELF_REAR_CLEARANCE_MM
+      const place = shelfPlace(spec, besideId, { from: rearZ, to: d - SHELF_FRONT_SETBACK_MM })
       return carcassPanel(
         id,
         'shelf',
         'xz',
-        bounds.max.x - bounds.min.x - 2 * SHELF_SIDE_CLEARANCE_MM,
+        cutToTenth(spanLength(place.x) - 2 * SHELF_SIDE_CLEARANCE_MM),
         d - rearZ - SHELF_FRONT_SETBACK_MM,
-        { x: bounds.min.x + SHELF_SIDE_CLEARANCE_MM, y: (range.from + range.to) / 2 - t / 2, z: rearZ }
+        {
+          x: place.x.from + SHELF_SIDE_CLEARANCE_MM,
+          y: Math.round((place.y.from + place.y.to) / 2 - t / 2),
+          z: rearZ
+        }
       )
     }
     case 'divider': {
@@ -1128,7 +1350,7 @@ function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): Cu
       )
       const range = spanLength(gap) >= t ? gap : { from: 0, to: w }
       return carcassPanel(id, 'divider', 'yz', bounds.max.y - bounds.min.y, d - bounds.min.z, {
-        x: (range.from + range.to) / 2 - t / 2,
+        x: Math.round((range.from + range.to) / 2 - t / 2),
         y: bounds.min.y,
         z: bounds.min.z
       })
@@ -1169,13 +1391,20 @@ function appendPanel(spec: CustomPieceSpec, panel: CustomPanelSpec): PanelChange
   return { spec: { ...spec, panels: [...spec.panels, fitted] }, panelId: fitted.id }
 }
 
-/** Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE. */
-export function addPresetPanel(spec: CustomPieceSpec, preset: PanelPreset): PanelChange | null {
+/**
+ * Adds a preset panel; null when the piece already holds MAX_PANELS_PER_PIECE.
+ * A shelf goes into the compartment of the element `besideId`, else into the widest.
+ */
+export function addPresetPanel(
+  spec: CustomPieceSpec,
+  preset: PanelPreset,
+  besideId: string | null = null
+): PanelChange | null {
   if (spec.panels.length >= MAX_PANELS_PER_PIECE) {
     return null
   }
   const id = `panel-${nextPanelNumberFor(spec)}`
-  return appendPanel(spec, presetPanel(spec, preset, id))
+  return appendPanel(spec, presetPanel(spec, preset, id, besideId))
 }
 
 /**
@@ -1201,6 +1430,58 @@ export function duplicatePanel(spec: CustomPieceSpec, panelId: string): PanelCha
   }
   const copy: CustomPanelSpec = { ...source, id: `panel-${nextPanelNumberFor(spec)}`, originMm }
   return appendPanel(spec, copy)
+}
+
+export function editPanel(
+  spec: CustomPieceSpec,
+  panelId: string,
+  patch: Partial<Omit<CustomPanelSpec, 'id'>>
+): CustomPieceSpec {
+  return {
+    ...spec,
+    panels: spec.panels.map((panel) => {
+      if (panel.id !== panelId) {
+        return panel
+      }
+      const next = { ...panel, ...patch }
+      return {
+        ...next,
+        lengthMm: movedMm(panel.lengthMm, next.lengthMm),
+        widthMm: movedMm(panel.widthMm, next.widthMm),
+        thicknessMm: movedMm(panel.thicknessMm, next.thicknessMm),
+        originMm: movedOrigin(panel.originMm, next.originMm)
+      }
+    })
+  }
+}
+
+export function editDrawer(
+  spec: CustomPieceSpec,
+  drawerId: string,
+  patch: Partial<Omit<CustomDrawerSpec, 'id'>>
+): CustomPieceSpec {
+  return {
+    ...spec,
+    drawers: spec.drawers.map((drawer) => {
+      if (drawer.id !== drawerId) {
+        return drawer
+      }
+      const next = { ...drawer, ...patch }
+      return {
+        ...next,
+        widthMm: movedMm(drawer.widthMm, next.widthMm),
+        heightMm: movedMm(drawer.heightMm, next.heightMm),
+        originMm: {
+          x: movedMm(drawer.originMm.x, next.originMm.x),
+          y: movedMm(drawer.originMm.y, next.originMm.y)
+        }
+      }
+    })
+  }
+}
+
+export function withMountingHeight(spec: CustomPieceSpec, mountingHeightMm: number): CustomPieceSpec {
+  return { ...spec, mountingHeightMm: movedMm(spec.mountingHeightMm, mountingHeightMm) }
 }
 
 export function removePanel(spec: CustomPieceSpec, panelId: string): CustomPieceSpec {
@@ -1237,7 +1518,8 @@ export function movePanel(spec: CustomPieceSpec, panelId: string, originMm: Vec3
       return panel
     }
     found = true
-    return clampIntoInterior(spec, clampPanelInto(space, { ...panel, originMm }))
+    const landed = movedOrigin(panel.originMm, originMm)
+    return clampIntoInterior(spec, clampPanelInto(space, { ...panel, originMm: landed }))
   })
   return found ? { ...spec, panels } : spec
 }
@@ -1376,7 +1658,11 @@ export function moveDrawer(spec: CustomPieceSpec, drawerId: string, originMm: Ve
       return drawer
     }
     found = true
-    return clampDrawerInto(spec, { ...drawer, originMm: { x: originMm.x, y: originMm.y } })
+    const at = drawer.originMm
+    return clampDrawerInto(spec, {
+      ...drawer,
+      originMm: { x: movedMm(at.x, originMm.x), y: movedMm(at.y, originMm.y) }
+    })
   })
   return found ? { ...spec, drawers } : spec
 }
@@ -1459,16 +1745,17 @@ export function elementAnchor(spec: CustomPieceSpec, id: string): ElementAnchor 
     return null
   }
   // The same box the build gives the drawer's front.
+  const faceMm = drawerCarcassDepthMm(spec, drawer)
   return {
     box: {
       center: {
         x: drawer.originMm.x + drawer.widthMm / 2,
         y: drawer.originMm.y + drawer.heightMm / 2,
-        z: spec.depthMm + DOOR_THICKNESS_MM / 2
+        z: faceMm + DOOR_THICKNESS_MM / 2
       },
       size: { x: drawer.widthMm, y: drawer.heightMm, z: DOOR_THICKNESS_MM }
     },
-    originMm: { x: drawer.originMm.x, y: drawer.originMm.y, z: spec.depthMm },
+    originMm: { x: drawer.originMm.x, y: drawer.originMm.y, z: faceMm },
     axes: ['x', 'y']
   }
 }

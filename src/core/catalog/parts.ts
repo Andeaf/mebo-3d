@@ -52,6 +52,24 @@ export interface CabinetBuild {
   /** Overall bounding size including overlay fronts (mm). */
   readonly boundingSizeMm: Size3
   readonly appliances?: readonly ApplianceVisual[]
+  readonly rails?: readonly Box3[]
+}
+
+export function cutToTenth(mm: number): number {
+  return Math.floor(mm * 10 + 1e-6) / 10
+}
+
+export function cutPanelToTenth(panel: Panel): Panel {
+  const { size } = panel.box
+  return {
+    ...panel,
+    lengthMm: cutToTenth(panel.lengthMm),
+    widthMm: cutToTenth(panel.widthMm),
+    box: {
+      center: panel.box.center,
+      size: { x: cutToTenth(size.x), y: cutToTenth(size.y), z: cutToTenth(size.z) }
+    }
+  }
 }
 
 /**
@@ -371,13 +389,15 @@ export function doorHardware(doorCount: number, hingesPerDoor: number): Hardware
   ]
 }
 
-/** One line per hardware material, quantities summed, in the order the materials first appear. */
+/** One line per hardware material and cut length, quantities summed, in the order they first appear. */
 export function mergeHardware(items: readonly HardwareItem[]): HardwareItem[] {
-  const totals = new Map<string, number>()
+  const totals = new Map<string, HardwareItem>()
   for (const item of items) {
-    totals.set(item.materialId, (totals.get(item.materialId) ?? 0) + item.quantity)
+    const key = item.lengthMm === undefined ? item.materialId : `${item.materialId}:${item.lengthMm}`
+    const known = totals.get(key)
+    totals.set(key, known === undefined ? { ...item } : { ...known, quantity: known.quantity + item.quantity })
   }
-  return [...totals].map(([materialId, quantity]) => ({ materialId, quantity }))
+  return [...totals.values()]
 }
 
 /** Carcass envelope, grown by the overlay front thickness when fronts are present. */
