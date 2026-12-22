@@ -129,6 +129,14 @@ export function drawerBoxSideHeightMm(frontHeightMm: number): number {
   )
 }
 
+export function drawerBoxHeightSpan(
+  frontBottomMm: number,
+  frontHeightMm: number
+): { readonly from: number; readonly to: number } {
+  const from = frontBottomMm + DRAWER_BOX_LIFT_MM
+  return { from, to: from + drawerBoxSideHeightMm(frontHeightMm) }
+}
+
 const BOX_PARTS = ['left', 'right', 'front', 'back', 'bottom'] as const
 const PART_ID_PATTERN = new RegExp(
   `^drawer-(?:front-([1-9][0-9]*)|([1-9][0-9]*)-box-(?:${BOX_PARTS.join('|')}))$`

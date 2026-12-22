@@ -1,7 +1,9 @@
 import { clampToLimit, limitViolations, type NumericLimit } from './cabinet'
 import {
   buildDrawer,
+  drawerBoxHeightSpan,
   drawerNumberOfPart,
+  drawerSlideLengthMm,
   DRAWER_FRONT_MIN_HEIGHT_MM,
   DRAWER_FRONT_OVERLAY_MM,
   DRAWER_MIN_CARCASS_DEPTH_MM,
@@ -131,7 +133,7 @@ export interface CustomPanelSpec {
 /**
  * A drawer of a custom piece: its overlay front on the carcass face. Where
  * the front stands and how big it is are all the spec says; the box behind
- * it (full-overlay relation: the bay is the front less 16 mm per side), its
+ * it (as wide as the real space between the uprights beside it), its
  * depth (the slide that fits the envelope), one pair of slides and one
  * handle are derived — so a drawer moves, resizes and disappears as a whole.
  */
@@ -896,20 +898,63 @@ function followFaceWithDrawer(
 // ---------------------------------------------------------------------------
 // The design contract (dispatched by the registry)
 
+const UPRIGHT_REACH_MM = 25
+const BESIDE_BOX_MM = 0.5
+
+interface BesideBox {
+  readonly y: Span
+  readonly z: Span
+}
+
+function uprightFace(
+  spec: CustomPieceSpec,
+  side: 'left' | 'right',
+  frontEdgeMm: number,
+  box: BesideBox
+): number | null {
+  const beside = (from: number, to: number, span: Span): boolean =>
+    Math.min(to, span.to) - Math.max(from, span.from) > BESIDE_BOX_MM
+  const faces = spec.panels.flatMap((panel) => {
+    if (panel.orientation !== 'yz') {
+      return []
+    }
+    const { min, max } = panelExtent(panel)
+    const face = side === 'left' ? max.x : min.x
+    return Math.abs(face - frontEdgeMm) <= UPRIGHT_REACH_MM &&
+      beside(min.y, max.y, box.y) &&
+      beside(min.z, max.z, box.z)
+      ? [face]
+      : []
+  })
+  if (faces.length === 0) {
+    return null
+  }
+  return side === 'left' ? Math.max(...faces) : Math.min(...faces)
+}
+
 /**
- * A custom drawer as the shared construction sees it: a full-overlay front on
- * the face, its box centred in the bay behind it (the front less the overlay
- * on each side — the relation every catalog front has with its carcass), as
- * deep as the slide that fits the envelope.
+ * A custom drawer as the shared construction sees it: its front, and the bay
+ * its box runs in. The bay is the real space between the uprights beside the
+ * box; on a side without one it is the front less the full overlay, the
+ * relation every catalog front has with its carcass.
  */
 function drawerOpening(spec: CustomPieceSpec, drawer: CustomDrawerSpec, number: number): DrawerOpening {
   const centerXMm = drawer.originMm.x + drawer.widthMm / 2
+  const carcassDepthMm = spec.depthMm
+  const left = drawer.originMm.x
+  const right = left + drawer.widthMm
+  const box: BesideBox = {
+    y: drawerBoxHeightSpan(drawer.originMm.y, drawer.heightMm),
+    z: { from: carcassDepthMm - drawerSlideLengthMm(carcassDepthMm), to: carcassDepthMm }
+  }
+  const from = uprightFace(spec, 'left', left, box) ?? left + DRAWER_FRONT_OVERLAY_MM
+  const to = uprightFace(spec, 'right', right, box) ?? right - DRAWER_FRONT_OVERLAY_MM
   return {
     number,
     front: { centerXMm, bottomMm: drawer.originMm.y, widthMm: drawer.widthMm, heightMm: drawer.heightMm },
-    bayWidthMm: drawer.widthMm - 2 * DRAWER_FRONT_OVERLAY_MM,
-    bayCenterXMm: centerXMm,
-    carcassDepthMm: spec.depthMm
+    bayWidthMm: to - from,
+    bayCenterXMm: (from + to) / 2,
+    carcassDepthMm
   }
 }
 
