@@ -1,9 +1,9 @@
-import type { ApplianceVisual, CabinetBuild } from '@core/catalog/parts'
+import type { ApplianceVisual } from '@core/catalog/parts'
 import { drawerNumberOfPart } from '@core/catalog/drawer'
 import { liftedAppliances } from '@core/geometry/appliances'
-import { describeFronts, type FrontMotion } from '@core/geometry/fronts'
+import type { FrontMotion } from '@core/geometry/fronts'
+import type { GeometryDescription, PanelBoxInstance } from '@core/geometry/GeometrySource'
 import { findMaterial, type PriceDatabase } from '@core/materials'
-import type { Panel } from '@core/panel'
 import type { Box3, Size3, Vec3 } from '@core/units'
 import { FALLBACK_PANEL_COLOR } from './materialColor'
 
@@ -80,41 +80,40 @@ function doorMotion(motion: FrontMotion, box: Box3): PartMotion | null {
   }
 }
 
-function drawerDepthMm(build: CabinetBuild, drawer: number | null): number {
-  const parts = build.panels.filter(
-    (panel) => panel.role === 'drawer-box-side' && drawerNumberOfPart(panel.id) === drawer
+function drawerDepthMm(geometry: GeometryDescription, drawer: number | null): number {
+  const parts = geometry.boxes.filter(
+    (panel) => panel.role === 'drawer-box-side' && drawerNumberOfPart(panel.panelId) === drawer
   )
   return parts.length === 0 ? 0 : Math.max(...parts.map((panel) => panel.box.size.z))
 }
 
-function motionsByPanel(build: CabinetBuild): ReadonlyMap<string, PartMotion | null> {
-  const visuals = describeFronts(build)
-  const panels = new Map(build.panels.map((panel) => [panel.id, panel]))
+function motionsByPanel(geometry: GeometryDescription): ReadonlyMap<string, PartMotion | null> {
+  const panels = new Map(geometry.boxes.map((panel) => [panel.panelId, panel]))
   const heights = [
     ...new Set(
-      visuals
+      geometry.fronts
         .filter((visual) => visual.motion === 'slide')
         .map((visual) => Math.round(panels.get(visual.panelId)?.box.center.y ?? 0))
     )
   ].sort((a, b) => b - a)
   const motions = new Map<string, PartMotion | null>()
-  for (const visual of visuals) {
+  for (const visual of geometry.fronts) {
     const front = panels.get(visual.panelId)
     if (front === undefined) {
       continue
     }
     if (visual.motion !== 'slide') {
-      motions.set(front.id, doorMotion(visual.motion, front.box))
+      motions.set(front.panelId, doorMotion(visual.motion, front.box))
       continue
     }
-    const drawer = drawerNumberOfPart(front.id)
+    const drawer = drawerNumberOfPart(front.panelId)
     const rank = heights.indexOf(Math.round(front.box.center.y))
-    const slide: PartMotion = { kind: 'slide', distanceMm: drawerPullMm(rank, drawerDepthMm(build, drawer)) }
-    motions.set(front.id, slide)
+    const slide: PartMotion = { kind: 'slide', distanceMm: drawerPullMm(rank, drawerDepthMm(geometry, drawer)) }
+    motions.set(front.panelId, slide)
     if (drawer !== null) {
-      for (const panel of build.panels) {
-        if (drawerNumberOfPart(panel.id) === drawer) {
-          motions.set(panel.id, slide)
+      for (const panel of geometry.boxes) {
+        if (drawerNumberOfPart(panel.panelId) === drawer) {
+          motions.set(panel.panelId, slide)
         }
       }
     }
@@ -122,7 +121,8 @@ function motionsByPanel(build: CabinetBuild): ReadonlyMap<string, PartMotion | n
   return motions
 }
 
-export function panelPart(panel: Panel, priceDb: PriceDatabase | null, motion: PartMotion | null = null): Part {
+export function panelPart(
+  panel: PanelBoxInstance, priceDb: PriceDatabase | null, motion: PartMotion | null = null): Part {
   return {
     box: panel.box,
     finish: finishOf(priceDb, panel.materialId, FALLBACK_PANEL_COLOR),
@@ -221,10 +221,10 @@ export function applianceParts(appliance: ApplianceVisual): Part[] {
 }
 
 export function handleParts(
-  build: CabinetBuild,
+  geometry: GeometryDescription,
   motionOf: (panelId: string) => PartMotion | null = () => null
 ): Part[] {
-  return describeFronts(build).flatMap(({ panelId, handle }) =>
+  return geometry.fronts.flatMap(({ panelId, handle }) =>
     handle === null
       ? []
       : [{ box: handle, finish: HANDLE, grain: 'x' as const, outlined: false, motion: motionOf(panelId) }]
@@ -232,23 +232,23 @@ export function handleParts(
 }
 
 export function cabinetParts(
-  build: CabinetBuild,
+  geometry: GeometryDescription,
   priceDb: PriceDatabase | null,
   doorsOpen: boolean,
   worktopLiftMm: number
 ): CabinetParts {
-  const motions = motionsByPanel(build)
+  const motions = motionsByPanel(geometry)
   const motionOf = (panelId: string): PartMotion | null => (doorsOpen ? (motions.get(panelId) ?? null) : null)
   return {
     body: [
-      ...build.panels.filter((panel) => !motions.has(panel.id)).map((panel) => panelPart(panel, priceDb)),
-      ...liftedAppliances(build, worktopLiftMm).flatMap(applianceParts)
+      ...geometry.boxes.filter((panel) => !motions.has(panel.panelId)).map((panel) => panelPart(panel, priceDb)),
+      ...liftedAppliances(geometry.appliances, worktopLiftMm).flatMap(applianceParts)
     ],
     fronts: [
-      ...build.panels
-        .filter((panel) => motions.has(panel.id))
-        .map((panel) => panelPart(panel, priceDb, motionOf(panel.id))),
-      ...handleParts(build, motionOf)
+      ...geometry.boxes
+        .filter((panel) => motions.has(panel.panelId))
+        .map((panel) => panelPart(panel, priceDb, motionOf(panel.panelId))),
+      ...handleParts(geometry, motionOf)
     ]
   }
 }

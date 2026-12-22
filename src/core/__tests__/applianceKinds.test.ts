@@ -261,7 +261,7 @@ describe('appliances on the worktop', () => {
   ])('sink and tap rest on a %i mm worktop', (thicknessMm, surfaceMm) => {
     const lift = worktopLiftMm(computeWorktops(sceneWith(true), thicknessMm), sink, 100)
     expect(lift).toBe(thicknessMm)
-    const lifted = liftedAppliances(build, lift)
+    const lifted = liftedAppliances(build.appliances ?? [], lift)
     expect(from(lifted[0].box, 'y')).toBe(surfaceMm)
     expect(from(lifted[1].box, 'y')).toBe(surfaceMm)
   })
@@ -269,12 +269,12 @@ describe('appliances on the worktop', () => {
   it('without a worktop they rest on the carcass', () => {
     const lift = worktopLiftMm(computeWorktops(sceneWith(false), 38), sink, 100)
     expect(lift).toBe(0)
-    expect(liftedAppliances(build, lift)).toEqual(build.appliances)
+    expect(liftedAppliances(build.appliances ?? [], lift)).toEqual(build.appliances)
   })
 
   it('lifts nothing that stands in the carcass', () => {
     const oven = generateCabinet(createDefaultDesign('oven-hob-cabinet'), WHITE)
-    const lifted = liftedAppliances(oven, 38)
+    const lifted = liftedAppliances(oven.appliances ?? [], 38)
     expect(lifted[0]).toEqual(oven.appliances?.[0])
     expect(from(lifted[1].box, 'y')).toBe(758)
   })

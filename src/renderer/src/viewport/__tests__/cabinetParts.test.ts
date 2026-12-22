@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CabinetBuild } from '@core/catalog/parts'
 import { createDefaultDesign, generateCabinet } from '@core/catalog/registry'
 import type { FrontVisual } from '@core/geometry/fronts'
+import { GeneratedGeometry } from '@core/geometry/GeometrySource'
 import { applianceParts, cabinetParts, drawerPullMm, finishOf, grainOf, type Part, type PartMotion } from '../cabinetParts'
 import { lineGeometry, movedPoint, solidGeometry } from '../partGeometry'
 
@@ -35,14 +36,14 @@ const baseCabinet = (): CabinetBuild => {
 describe('cabinetParts', () => {
   it('puts doors and handles in the fronts and everything else in the body', () => {
     const build = baseCabinet()
-    const { body, fronts } = cabinetParts(build, null, false, 38)
+    const { body, fronts } = cabinetParts(new GeneratedGeometry(build).describe(), null, false, 38)
     expect(fronts).toHaveLength(4)
     expect(body).toHaveLength(build.panels.length - 2)
     expect(fronts.every((front) => front.motion === null)).toBe(true)
   })
 
   it('opens each door outwards around its own hinge side, the handle with it', () => {
-    const { body, fronts } = cabinetParts(baseCabinet(), null, true, 38)
+    const { body, fronts } = cabinetParts(new GeneratedGeometry(baseCabinet()).describe(), null, true, 38)
     const [left, right, leftHandle, rightHandle] = fronts
     expect(body.every((panel) => panel.motion === null)).toBe(true)
     expect(leftHandle.motion).toEqual(left.motion)
@@ -59,7 +60,7 @@ describe('cabinetParts', () => {
 
   it('pulls every drawer out as a whole, the lower the further', () => {
     const build = generateCabinet(createDefaultDesign('drawer-cabinet'), 'melamine-white-18')
-    const { fronts } = cabinetParts(build, null, true, 38)
+    const { fronts } = cabinetParts(new GeneratedGeometry(build).describe(), null, true, 38)
     const drawerPanels = build.panels.filter((panel) => panel.role.startsWith('drawer'))
     const handles = build.panels.filter((panel) => panel.role === 'drawer-front').length
     expect(fronts).toHaveLength(drawerPanels.length + handles)
@@ -87,7 +88,7 @@ describe('cabinetParts', () => {
         { kind: 'dishwasher', on: 'carcass', box: { center: { x: 300, y: 360, z: 280 }, size: { x: 600, y: 720, z: 560 } } }
       ]
     }
-    const [hob, dishwasher] = cabinetParts(build, null, false, 40).body
+    const [hob, dishwasher] = cabinetParts(new GeneratedGeometry(build).describe(), null, false, 40).body
     expect(hob.box.center.y).toBe(763)
     expect(dishwasher.box.center.y - dishwasher.box.size.y / 2).toBe(0)
   })

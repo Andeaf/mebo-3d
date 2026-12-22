@@ -6,7 +6,7 @@ import { designFootprintSize, designVerticalExtent } from '@core/catalog/registr
 import { elementIdOfPart } from '@core/customPiece'
 import { carcassBottomMm, placedVerticalInterval } from '@core/footprint'
 import type { PriceDatabase } from '@core/materials'
-import type { Panel } from '@core/panel'
+import { GeneratedGeometry, type GeometryDescription, type PanelBoxInstance } from '@core/geometry/GeometrySource'
 import type { PlacedCabinet } from '@core/scene'
 import type { Vec3 } from '@core/units'
 import { buildForDesign } from '@state/selectors'
@@ -32,6 +32,11 @@ export function useSolid(parts: readonly Part[], origin: Vec3): BufferGeometry {
 
 export function useLines(parts: readonly Part[], origin: Vec3): BufferGeometry {
   return useDisposed(useMemo(() => lineGeometry(parts, origin), [parts, origin]))
+}
+
+function useGeometry(placed: PlacedCabinet, frontMaterialId: string): GeometryDescription {
+  const build = buildForDesign(placed.design, frontMaterialId)
+  return useMemo(() => new GeneratedGeometry(build).describe(), [build])
 }
 
 function useFootprintOrigin(placed: PlacedCabinet): Vec3 {
@@ -73,10 +78,10 @@ export const CabinetMesh = memo(function CabinetMesh({
   onOpen
 }: CabinetMeshProps): ReactElement {
   const origin = useFootprintOrigin(placed)
-  const build = buildForDesign(placed.design, frontMaterialId)
+  const geometry = useGeometry(placed, frontMaterialId)
   const { body, fronts } = useMemo(
-    () => cabinetParts(build, priceDb, doorsOpen, worktopLiftMm),
-    [build, priceDb, doorsOpen, worktopLiftMm]
+    () => cabinetParts(geometry, priceDb, doorsOpen, worktopLiftMm),
+    [geometry, priceDb, doorsOpen, worktopLiftMm]
   )
   const all = useMemo(() => [...body, ...fronts], [body, fronts])
   const bodyGeometry = useSolid(body, origin)
@@ -162,7 +167,7 @@ export function SelectionOutline({ placed, plinthMm }: SelectionOutlineProps): R
 }
 
 interface OpenPanelProps {
-  readonly panel: Panel
+  readonly panel: PanelBoxInstance
   readonly origin: Vec3
   readonly priceDb: PriceDatabase | null
   readonly picked: boolean
@@ -213,7 +218,7 @@ export function OpenPiece({
   pointerBlocked
 }: OpenPieceProps): ReactElement {
   const origin = useFootprintOrigin(placed)
-  const build = buildForDesign(placed.design, frontMaterialId)
+  const geometry = useGeometry(placed, frontMaterialId)
   const { widthMm, depthMm } = designFootprintSize(placed.design)
   const { bottomMm, topMm } = designVerticalExtent(placed.design)
   const heightMm = topMm - bottomMm
@@ -224,16 +229,16 @@ export function OpenPiece({
     )
   )
   const handles = useSolid(
-    useMemo(() => handleParts(build), [build]),
+    useMemo(() => handleParts(geometry), [geometry]),
     origin
   )
   return (
     <group {...groupPose(placed, plinthMm)}>
-      {build.panels.map((panel) => {
-        const elementId = elementIdOfPart(panel.id)
+      {geometry.boxes.map((panel) => {
+        const elementId = elementIdOfPart(panel.panelId)
         return (
           <OpenPanel
-            key={panel.id}
+            key={panel.panelId}
             panel={panel}
             origin={origin}
             priceDb={priceDb}

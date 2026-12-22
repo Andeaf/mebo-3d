@@ -1,4 +1,4 @@
-import type { ApplianceVisual, CabinetBuild } from '../catalog/parts'
+import type { ApplianceVisual } from '../catalog/parts'
 import { placedVerticalInterval } from '../footprint'
 import type { PlacedCabinet } from '../scene'
 import type { WorktopSlab } from '../worktopLayout'
@@ -12,8 +12,11 @@ export function worktopLiftMm(
   return slab === undefined ? 0 : slab.topMm - placedVerticalInterval(placed, plinthMm).topMm
 }
 
-export function liftedAppliances(build: CabinetBuild, liftMm: number): readonly ApplianceVisual[] {
-  return (build.appliances ?? []).map((appliance) =>
+export function liftedAppliances(
+  appliances: readonly ApplianceVisual[],
+  liftMm: number
+): readonly ApplianceVisual[] {
+  return appliances.map((appliance) =>
     appliance.on === 'carcass'
       ? appliance
       : {

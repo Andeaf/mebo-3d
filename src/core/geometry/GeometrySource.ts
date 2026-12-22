@@ -1,6 +1,7 @@
-import type { CabinetBuild } from '../catalog/baseCabinet'
+import type { ApplianceVisual, CabinetBuild } from '../catalog/parts'
 import type { PanelRole } from '../panel'
 import type { Box3, Size3 } from '../units'
+import { describeFronts, type FrontVisual } from './fronts'
 
 export interface PanelBoxInstance {
   readonly panelId: string
@@ -12,6 +13,8 @@ export interface PanelBoxInstance {
 export interface BoxGeometryDescription {
   readonly kind: 'boxes'
   readonly boxes: readonly PanelBoxInstance[]
+  readonly fronts: readonly FrontVisual[]
+  readonly appliances: readonly ApplianceVisual[]
   readonly boundingSizeMm: Size3
 }
 
@@ -43,6 +46,8 @@ export class GeneratedGeometry implements GeometrySource {
         materialId: panel.materialId,
         box: panel.box
       })),
+      fronts: describeFronts(this.build),
+      appliances: this.build.appliances ?? [],
       boundingSizeMm: this.build.boundingSizeMm
     }
   }
