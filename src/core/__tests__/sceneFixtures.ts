@@ -19,7 +19,11 @@ export function withoutSchema6Fields(document: Record<string, unknown>): void {
   const scene = isRecord(document.scene) ? document.scene : {}
   for (const cabinet of records(scene.cabinets)) {
     const spec = isRecord(cabinet.design) && isRecord(cabinet.design.spec) ? cabinet.design.spec : {}
-    records(spec.panels).forEach((panel) => delete panel.grain)
+    delete spec.onPlinth
+    for (const panel of records(spec.panels)) {
+      delete panel.grain
+      delete panel.hinge
+    }
     records(spec.hardware).forEach((row) => delete row.lengthMm)
     for (const drawer of records(spec.drawers)) {
       delete drawer.insetMm

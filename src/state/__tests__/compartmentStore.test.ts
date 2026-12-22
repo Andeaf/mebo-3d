@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { divide } from '@core/compartment/edit'
+import { divide, resizePiece } from '@core/compartment/edit'
 import { isSplit, type CompartmentPieceSpec } from '@core/compartment/spec'
-import { compartmentPieceOf, isCompartmentPieceDesign } from '@core/design'
+import { compartmentPieceOf, generateCabinet, isCompartmentPieceDesign } from '@core/design'
+import { placedVerticalInterval } from '@core/footprint'
+import { describeFronts } from '@core/geometry/fronts'
+import { computePlinths } from '@core/plinthLayout'
+import { effectiveFrontMaterialId } from '@core/scene'
+import { quoteForScene } from '@core/scenePricing'
+import { SHIPPED } from '../../core/__tests__/cutListFixtures'
 import { isProjectDirty, useAppStore } from '@state/store'
 
 const state = () => useAppStore.getState()
@@ -61,5 +67,45 @@ describe('a compartment piece in the store', () => {
     state().addCompartmentPiece('tv-bench', '')
     state().setSelectedFront('front-oak-18')
     expect(state().scene.cabinets[0].frontMaterialId).toBe('front-oak-18')
+  })
+})
+
+describe('converting the open piece', () => {
+  const look = () => {
+    const { scene } = state()
+    const [placed] = scene.cabinets
+    return {
+      totalEur: Number(quoteForScene(scene, SHIPPED).totalEur.toFixed(6)),
+      plinths: computePlinths(scene),
+      interval: placedVerticalInterval(placed, scene.plinth.heightMm),
+      doors: describeFronts(generateCabinet(placed.design, effectiveFrontMaterialId(scene, placed)))
+        .filter((front) => front.motion !== 'slide')
+        .map((front) => front.motion)
+    }
+  }
+
+  it.each([
+    ['tv-bench', 2400, false],
+    ['wardrobe', 1800, false],
+    ['wardrobe', 2000, false],
+    ['wardrobe', 2000, true]
+  ] as const)('%s of %d, on the plinth %s: the same furniture, one undo back', (starter, widthMm, onPlinth) => {
+    state().addCompartmentPiece(starter, 'Stuk')
+    state().editPiece({ spec: { ...resizePiece(pieceSpec(), { widthMm }), onPlinth }, selectedIds: [] })
+    expect(pieceSpec()).toMatchObject({ widthMm, onPlinth })
+    const scene = state().scene
+    const steps = state().history.past.length
+    const before = look()
+    expect(before.plinths.length > 0).toBe(onPlinth)
+
+    state().convertPiece()
+    expect(state().scene.cabinets[0].design.kind).toBe('custom-piece')
+    expect(state().editor.editingPieceId).toBe('cab-1')
+    expect(look()).toEqual(before)
+    expect(state().history.past).toHaveLength(steps + 1)
+
+    state().undo()
+    expect(state().scene).toBe(scene)
+    expect(look()).toEqual(before)
   })
 })

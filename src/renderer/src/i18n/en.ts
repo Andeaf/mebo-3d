@@ -22,6 +22,7 @@ export const en: Record<TranslationKey, string> = {
   'piece.mounting': 'Placement',
   'piece.mounting.floor': 'On the floor',
   'piece.mounting.wall': 'On the wall',
+  'piece.onPlinth': 'On the plinth',
   'piece.title': 'Edit custom piece',
   'piece.edit': 'Edit panels',
   'piece.done': 'Done (Esc)',

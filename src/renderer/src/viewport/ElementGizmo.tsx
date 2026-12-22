@@ -10,6 +10,7 @@ import {
   type ElementAnchor
 } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
+import { carcassBottomMm } from '@core/footprint'
 import { snapElementMove } from '@core/elementSnap'
 import { isCustomPieceDesign } from '@core/design'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
@@ -46,7 +47,12 @@ function yawOf(placed: PlacedCabinet): number {
 }
 
 /** The anchor's box centre in world metres: piece space → the placed, turned, lifted group. */
-function worldCenter(placed: PlacedCabinet, spec: CustomPieceSpec, anchor: ElementAnchor): Vector3 {
+function worldCenter(
+  placed: PlacedCabinet,
+  spec: CustomPieceSpec,
+  anchor: ElementAnchor,
+  plinthMm: number
+): Vector3 {
   const centre = anchor.box.center
   return new Vector3(
     (centre.x - spec.widthMm / 2) / 1000,
@@ -55,7 +61,7 @@ function worldCenter(placed: PlacedCabinet, spec: CustomPieceSpec, anchor: Eleme
   )
     .applyAxisAngle(UP, yawOf(placed))
     .add(
-      new Vector3(placed.positionX / 1000, spec.mountingHeightMm / 1000, placed.positionZ / 1000)
+      new Vector3(placed.positionX / 1000, carcassBottomMm(placed, plinthMm) / 1000, placed.positionZ / 1000)
     )
 }
 
@@ -80,6 +86,7 @@ interface ElementGizmoProps {
   readonly placed: PlacedCabinet
   readonly spec: CustomPieceSpec
   readonly elementId: string
+  readonly plinthMm: number
   readonly onHandle: (handle: GizmoHandle | null) => void
 }
 
@@ -104,7 +111,7 @@ interface ElementGizmoProps {
  * ordinary `updateSelectedDesign`, mouse-up ends it. Escape (via the handle)
  * puts the element back and ignores the rest of the pointer gesture.
  */
-export function ElementGizmo({ placed, spec, elementId, onHandle }: ElementGizmoProps): ReactElement {
+export function ElementGizmo({ placed, spec, elementId, plinthMm, onHandle }: ElementGizmoProps): ReactElement {
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
   const beginGesture = useAppStore((state) => state.beginGesture)
   const endGesture = useAppStore((state) => state.endGesture)
@@ -140,8 +147,8 @@ export function ElementGizmo({ placed, spec, elementId, onHandle }: ElementGizmo
   }, [])
   // The handlers read the latest props through refs: drei keeps the first
   // callback identity it is given per event.
-  const latest = useRef({ placed, spec, elementId })
-  latest.current = { placed, spec, elementId }
+  const latest = useRef({ placed, spec, elementId, plinthMm })
+  latest.current = { placed, spec, elementId, plinthMm }
   const movesInDepth = elementAnchor(spec, elementId)?.axes.includes('z') ?? true
 
   // Glue the proxy to the element. Runs on every store change of the element
@@ -150,10 +157,10 @@ export function ElementGizmo({ placed, spec, elementId, onHandle }: ElementGizmo
   useLayoutEffect(() => {
     const anchor = elementAnchor(spec, elementId)
     if (anchor !== null) {
-      proxy.position.copy(worldCenter(placed, spec, anchor))
+      proxy.position.copy(worldCenter(placed, spec, anchor, plinthMm))
       proxy.quaternion.setFromAxisAngle(UP, yawOf(placed))
     }
-  }, [proxy, placed, spec, elementId])
+  }, [proxy, placed, spec, elementId, plinthMm])
 
   const handle = useMemo<GizmoHandle>(
     () => ({
@@ -210,7 +217,7 @@ export function ElementGizmo({ placed, spec, elementId, onHandle }: ElementGizmo
     if (drag.cancelled) {
       // The control keeps moving the proxy until the button is released;
       // keep the gizmo on the element, which already went back.
-      proxy.position.copy(worldCenter(piece, current, anchor))
+      proxy.position.copy(worldCenter(piece, current, anchor, latest.current.plinthMm))
       return
     }
     // The control sets proxy = start + pointer offset (world metres); into
@@ -244,7 +251,7 @@ export function ElementGizmo({ placed, spec, elementId, onHandle }: ElementGizmo
     if (placedNow !== undefined && isCustomPieceDesign(placedNow.design)) {
       const anchorNow = elementAnchor(placedNow.design.spec, target)
       if (anchorNow !== null) {
-        proxy.position.copy(worldCenter(placedNow, placedNow.design.spec, anchorNow))
+        proxy.position.copy(worldCenter(placedNow, placedNow.design.spec, anchorNow, latest.current.plinthMm))
       }
     }
   }

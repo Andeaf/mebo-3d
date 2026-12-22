@@ -58,6 +58,7 @@ function loosePanels(panels: readonly Panel[]): readonly CustomPanelSpec[] {
       thicknessMm: panel.thicknessMm,
       edgeBanding,
       grain: turned ? 'width' : 'length',
+      hinge: panel.hinge ?? null,
       orientation,
       originMm: cornerOf(panel)
     }
@@ -120,6 +121,7 @@ export function convertToLoosePanels(spec: CompartmentPieceSpec, frontMaterialId
       heightMm: spec.heightMm,
       depthMm: spec.depthMm,
       mountingHeightMm: spec.mountingHeightMm,
+      onPlinth: spec.onPlinth,
       panels,
       drawers,
       hardware: looseHardware(build, drawers)

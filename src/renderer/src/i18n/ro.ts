@@ -22,6 +22,7 @@ export const ro: Record<TranslationKey, string> = {
   'piece.mounting': 'Amplasare',
   'piece.mounting.floor': 'Pe podea',
   'piece.mounting.wall': 'Pe perete',
+  'piece.onPlinth': 'Pe plintă',
   'piece.title': 'Editare piesă',
   'piece.edit': 'Editează panourile',
   'piece.done': 'Gata (Esc)',

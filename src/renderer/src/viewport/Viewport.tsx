@@ -472,6 +472,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
               placed={editedPiece}
               spec={editedPiece.design.spec}
               elementId={selectedElementId}
+              plinthMm={scene.plinth.heightMm}
               onHandle={setGizmoHandle}
             />
             {showDimensions && (
@@ -479,6 +480,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
                 placed={editedPiece}
                 spec={editedPiece.design.spec}
                 elementId={selectedElementId}
+                plinthMm={scene.plinth.heightMm}
                 snappedAxis={snapHint?.axis ?? null}
               />
             )}

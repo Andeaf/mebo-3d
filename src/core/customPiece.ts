@@ -35,6 +35,7 @@ import {
   type EdgeBanding,
   type FrontGrain,
   type HardwareItem,
+  type HingeSide,
   type Panel,
   type PanelRole
 } from './panel'
@@ -127,6 +128,7 @@ export interface CustomPanelSpec {
   readonly thicknessMm: number
   readonly edgeBanding: EdgeBanding | null
   readonly grain: PanelGrain
+  readonly hinge: HingeSide | null
   readonly orientation: PanelOrientation
   /** Left/bottom/rear corner of the panel in piece space (mm). */
   readonly originMm: Vec3
@@ -165,6 +167,7 @@ export interface CustomPieceSpec {
   readonly depthMm: number
   /** Height of the piece's bottom above the floor; 0 = it stands on the floor. */
   readonly mountingHeightMm: number
+  readonly onPlinth: boolean
   readonly panels: readonly CustomPanelSpec[]
   readonly drawers: readonly CustomDrawerSpec[]
   readonly hardware: readonly CustomHardwareRow[]
@@ -212,6 +215,7 @@ export function createDefaultCustomPieceSpec(name = ''): CustomPieceSpec {
     heightMm: 600,
     depthMm: 400,
     mountingHeightMm: 0,
+    onPlinth: false,
     panels: [],
     drawers: [],
     hardware: []
@@ -613,6 +617,9 @@ export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
   spec.drawers.forEach((drawer, index) => {
     errors.push(...validateDrawer(drawer, index, spec, seenDrawerIds))
   })
+  if (spec.onPlinth && spec.mountingHeightMm > 0) {
+    errors.push('onPlinth must be false while the piece hangs')
+  }
   const seenHardware = new Set<string>()
   spec.hardware.forEach((item, index) => {
     const path = `hardware[${index}]`
@@ -717,6 +724,7 @@ export function clampCustomPieceSpec(spec: CustomPieceSpec): CustomPieceSpec {
     name: spec.name.slice(0, MAX_PIECE_NAME_LENGTH),
     ...envelope,
     mountingHeightMm: within(spec.mountingHeightMm, limits.mountingHeightMm),
+    onPlinth: spec.onPlinth && spec.mountingHeightMm <= 0,
     panels: spec.panels.map((panel) => clampPanelInto(space, panel)),
     drawers: spec.drawers.map((drawer) => clampDrawerInto(envelope, drawer)),
     hardware: spec.hardware.map((item) => ({
@@ -1015,7 +1023,8 @@ function cutPanel(panel: CustomPanelSpec): Panel {
     widthMm: panel.widthMm,
     thicknessMm: panel.thicknessMm,
     edgeBanding: panel.edgeBanding,
-    box: panelBox(panel)
+    box: panelBox(panel),
+    ...(panel.hinge === null ? {} : { hinge: panel.hinge })
   }
   return panel.grain === 'width' ? turnGrain(cut, axes.width) : withGrainAlong(cut, axes.length)
 }
@@ -1151,6 +1160,7 @@ function carcassPanel(
     thicknessMm: CARCASS_THICKNESS_MM,
     edgeBanding: bandOf(['length-1']),
     grain: 'length',
+    hinge: null,
     orientation,
     originMm
   }
@@ -1318,6 +1328,7 @@ function presetPanel(
         thicknessMm: BACK_THICKNESS_MM,
         edgeBanding: null,
         grain: 'length',
+        hinge: null,
         orientation: 'xy',
         originMm: { x: t - overlap, y: t - overlap, z: BACK_RECESS_MM }
       }
@@ -1379,6 +1390,7 @@ function presetPanel(
         thicknessMm: DOOR_THICKNESS_MM,
         edgeBanding: bandOf(['length-1', 'length-2', 'width-1', 'width-2']),
         grain: 'length',
+        hinge: null,
         orientation: 'xy',
         originMm: { x: left, y: reveal, z: d }
       }

@@ -18,6 +18,7 @@ function upright(id: string, x: number, spec: CustomPieceSpec, over: Partial<Cus
     thicknessMm: 18,
     edgeBanding: null,
     grain: 'length',
+    hinge: null,
     orientation: 'yz',
     originMm: { x, y: 0, z: 0 },
     ...over

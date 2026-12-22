@@ -214,10 +214,10 @@ export function designWithMountingHeightMm(
 }
 
 export function designStandsOnPlinth(design: CabinetDesign): boolean {
-  if (isCompartmentPieceDesign(design)) {
+  if (isCustomPieceDesign(design) || isCompartmentPieceDesign(design)) {
     return design.spec.onPlinth && design.spec.mountingHeightMm === 0
   }
-  return !isCustomPieceDesign(design) && CABINET_REGISTRY[design.kind].onPlinth
+  return CABINET_REGISTRY[design.kind].onPlinth
 }
 
 export function designWidthLimits(design: CabinetDesign): NumericLimit | null {
