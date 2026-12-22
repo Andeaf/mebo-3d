@@ -56,6 +56,8 @@ describe('schema 5 → 6', () => {
   })
 
   it.each([
+    ['onPlinth', (spec: Json) => (spec.onPlinth = false)],
+    ['panels[0].hinge', (spec: Json) => (firstOf(spec.panels).hinge = null)],
     ['panels[0].grain', (spec: Json) => (firstOf(spec.panels).grain = 'width')],
     ['drawers[0].insetMm', (spec: Json) => (firstOf(spec.drawers).insetMm = 0)],
     ['drawers[0].roundSizes', (spec: Json) => (firstOf(spec.drawers).roundSizes = true)],
@@ -65,6 +67,24 @@ describe('schema 5 → 6', () => {
     expect(() => parseProject(schema5(edit))).toThrow(
       `cabinet cab-1: scene.cabinets[0].design.spec.${field} is not a known field in schema 5`
     )
+  })
+})
+
+describe('a loose piece in the file', () => {
+  it.each([
+    ['another hinge side', (spec: Json) => (firstOf(spec.panels).hinge = 'top'), /panels\[0\]\.hinge must be one of left, right/],
+    ['a missing hinge', (spec: Json) => delete firstOf(spec.panels).hinge, /panels\[0\]\.hinge is missing/],
+    ['a missing plinth choice', (spec: Json) => delete spec.onPlinth, /spec\.onPlinth/],
+    ['a plinth choice that is no boolean', (spec: Json) => (spec.onPlinth = 1), /spec\.onPlinth must be/],
+    [
+      'a hanging piece on the plinth',
+      (spec: Json) => Object.assign(spec, { onPlinth: true, mountingHeightMm: 300 }),
+      /onPlinth must be false while the piece hangs/
+    ]
+  ])('refuses %s', (_name, edit, message) => {
+    const document = documentOf(looseScene)
+    edit(specOf(document))
+    expect(() => parseProject(JSON.stringify(document))).toThrow(message)
   })
 })
 

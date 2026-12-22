@@ -29,6 +29,9 @@ export type PanelEdgeId = 'length-1' | 'length-2' | 'width-1' | 'width-2'
 export const PANEL_EDGE_IDS: readonly PanelEdgeId[] = ['length-1', 'length-2', 'width-1', 'width-2']
 
 export type PanelAxis = 'x' | 'y' | 'z'
+export type HingeSide = 'left' | 'right'
+export const HINGE_SIDES: readonly HingeSide[] = ['left', 'right']
+
 export type FrontGrain = 'vertical' | 'horizontal'
 export const FRONT_GRAINS: readonly FrontGrain[] = ['vertical', 'horizontal']
 
@@ -54,7 +57,7 @@ export interface Panel {
   /** Placement of the panel volume in cabinet space (mm); render-only consumers use this. */
   readonly box: Box3
   readonly grainAxis?: PanelAxis
-  readonly hinge?: 'left' | 'right'
+  readonly hinge?: HingeSide
   readonly noHandle?: true
 }
 

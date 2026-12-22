@@ -28,7 +28,7 @@ import {
 } from './projectRead'
 import { decodeCompartmentPieceSpec, serializeCompartmentPieceSpec } from './compartment/file'
 import { COMPARTMENT_PIECE_KIND } from './compartment/spec'
-import { FRONT_GRAINS, PANEL_EDGE_IDS, type EdgeBanding } from './panel'
+import { FRONT_GRAINS, HINGE_SIDES, PANEL_EDGE_IDS, type EdgeBanding } from './panel'
 import { roomContainsRect, validateRoom, type RoomDesign } from './room'
 import {
   cabinetNumberOf,
@@ -72,7 +72,8 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * 5 = the front materials, the plinth settings, and the worktop thickness
  * moved to the worktop material;
  * 6 = the compartment piece, and on a custom piece the grain of a panel, the
- * inset, rounding and front grain of a drawer and the length of a hardware row.
+ * hinge side of a panel, the inset, rounding and front grain of a drawer, the
+ * length of a hardware row and whether the piece stands on the plinth.
  */
 
 export const PROJECT_SCHEMA_VERSION = 6
@@ -262,7 +263,8 @@ function migrateTo5(document: unknown): unknown {
   }
 }
 
-const V5_PANEL = { grain: 'length' } as const
+const V5_SPEC = { onPlinth: false } as const
+const V5_PANEL = { grain: 'length', hinge: null } as const
 const V5_DRAWER = { insetMm: 0, roundSizes: false, frontGrain: 'vertical' } as const
 const V5_HARDWARE = { lengthMm: null } as const
 
@@ -299,12 +301,18 @@ function migrateCabinetTo6(entry: unknown, index: number): unknown {
   const label = typeof entry.id === 'string' ? `cabinet ${entry.id}: ` : ''
   const refuse = (field: string): never =>
     fail(`${label}scene.cabinets[${index}].design.spec.${field} is not a known field in schema 5`)
+  for (const key of Object.keys(V5_SPEC)) {
+    if (spec[key] !== undefined) {
+      refuse(key)
+    }
+  }
   return {
     ...entry,
     design: {
       ...design,
       spec: {
         ...spec,
+        ...V5_SPEC,
         panels: migrateRowsTo6(spec.panels, V5_PANEL, refuse, 'panels'),
         drawers: migrateRowsTo6(spec.drawers, V5_DRAWER, refuse, 'drawers'),
         hardware: migrateRowsTo6(spec.hardware, V5_HARDWARE, refuse, 'hardware')
@@ -358,6 +366,7 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
       heightMm: spec.heightMm,
       depthMm: spec.depthMm,
       mountingHeightMm: spec.mountingHeightMm,
+      onPlinth: spec.onPlinth,
       panels: spec.panels.map((panel) => ({
         id: panel.id,
         role: panel.role,
@@ -370,6 +379,7 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
             ? null
             : { materialId: panel.edgeBanding.materialId, edges: [...panel.edgeBanding.edges] },
         grain: panel.grain,
+        hinge: panel.hinge,
         orientation: panel.orientation,
         originMm: { x: panel.originMm.x, y: panel.originMm.y, z: panel.originMm.z }
       })),
@@ -450,6 +460,7 @@ const SPEC_KEYS = [
   'heightMm',
   'depthMm',
   'mountingHeightMm',
+  'onPlinth',
   'panels',
   'drawers',
   'hardware'
@@ -463,6 +474,7 @@ const PANEL_KEYS = [
   'thicknessMm',
   'edgeBanding',
   'grain',
+  'hinge',
   'orientation',
   'originMm'
 ] as const
@@ -605,6 +617,7 @@ function decodeCustomPanel(raw: unknown, path: string): CustomPanelSpec {
     thicknessMm: requireFiniteNumber(record.thicknessMm, `${path}.thicknessMm`),
     edgeBanding: decodeEdgeBanding(record.edgeBanding, `${path}.edgeBanding`),
     grain: requireOneOf(record.grain, `${path}.grain`, PANEL_GRAINS),
+    hinge: record.hinge === null ? null : requireOneOf(record.hinge, `${path}.hinge`, HINGE_SIDES),
     orientation: requireOneOf(record.orientation, `${path}.orientation`, PANEL_ORIENTATIONS),
     originMm: decodeVec3(record.originMm, `${path}.originMm`)
   }
@@ -653,6 +666,7 @@ function decodeCustomPieceSpec(raw: unknown, path: string): CustomPieceSpec {
     heightMm: requireFiniteNumber(record.heightMm, `${path}.heightMm`),
     depthMm: requireFiniteNumber(record.depthMm, `${path}.depthMm`),
     mountingHeightMm: requireFiniteNumber(record.mountingHeightMm, `${path}.mountingHeightMm`),
+    onPlinth: requireBoolean(record.onPlinth, `${path}.onPlinth`),
     panels: requireArray(record.panels, `${path}.panels`).map((entry, index) =>
       decodeCustomPanel(entry, `${path}.panels[${index}]`)
     ),

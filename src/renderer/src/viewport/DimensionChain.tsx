@@ -1,6 +1,7 @@
 import { useMemo, type ReactElement } from 'react'
 import { Html, Line } from '@react-three/drei'
 import { DOOR_THICKNESS_MM } from '@core/catalog/parts'
+import { carcassBottomMm } from '@core/footprint'
 import { chainSelf, dimensionChains, type ChainGap, type DimensionChain } from '@core/dimensionChain'
 import type { CustomPieceSpec, PieceAxis } from '@core/customPiece'
 import type { PlacedCabinet } from '@core/scene'
@@ -91,6 +92,7 @@ interface DimensionChainsProps {
   readonly placed: PlacedCabinet
   readonly spec: CustomPieceSpec
   readonly elementId: string
+  readonly plinthMm: number
   /** The axis a snap just fired on, if any: its own gaps are marked. */
   readonly snappedAxis: PieceAxis | null
 }
@@ -104,7 +106,7 @@ interface DimensionChainsProps {
  * orbiting never hides a label inside a panel. Pure derivation of the
  * spec: a gizmo frame, a nudge and an undo redraw it.
  */
-export function DimensionChains({ placed, spec, elementId, snappedAxis }: DimensionChainsProps): ReactElement | null {
+export function DimensionChains({ placed, spec, elementId, plinthMm, snappedAxis }: DimensionChainsProps): ReactElement | null {
   const chains = useMemo(() => dimensionChains(spec, elementId), [spec, elementId])
   const self = useMemo(() => chainSelf(spec, elementId), [spec, elementId])
   if (self === null || chains.length === 0) {
@@ -122,7 +124,7 @@ export function DimensionChains({ placed, spec, elementId, snappedAxis }: Dimens
       : { x: centre.x, y: centre.y, z: frontZ }
   return (
     <group
-      position={[placed.positionX / 1000, spec.mountingHeightMm / 1000, placed.positionZ / 1000]}
+      position={[placed.positionX / 1000, carcassBottomMm(placed, plinthMm) / 1000, placed.positionZ / 1000]}
       rotation={[0, (placed.rotationDeg * Math.PI) / 180, 0]}
     >
       <group scale={[0.001, 0.001, 0.001]} position={[-spec.widthMm / 2000, 0, -spec.depthMm / 2000]}>

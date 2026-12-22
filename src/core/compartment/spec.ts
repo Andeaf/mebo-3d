@@ -2,7 +2,7 @@ import { CARCASS_THICKNESS_MM } from '../catalog/parts'
 import { INNER_DRAWER_CLEARANCE_MM } from '../catalog/drawer'
 import type { NumericLimit } from '../cabinet'
 import { MAX_PIECE_NAME_LENGTH } from '../customPiece'
-import type { FrontGrain } from '../panel'
+import { HINGE_SIDES, type HingeSide, type FrontGrain } from '../panel'
 
 export const COMPARTMENT_PIECE_KIND = 'compartment-piece' as const
 export type CompartmentPieceKind = typeof COMPARTMENT_PIECE_KIND
@@ -10,8 +10,7 @@ export type CompartmentPieceKind = typeof COMPARTMENT_PIECE_KIND
 export type SplitDirection = 'columns' | 'rows'
 export const SPLIT_DIRECTIONS: readonly SplitDirection[] = ['columns', 'rows']
 
-export type HingeSide = 'left' | 'right'
-export const HINGE_SIDES: readonly HingeSide[] = ['left', 'right']
+export { HINGE_SIDES, type HingeSide }
 export type LeafCount = 1 | 2
 export const LEAF_COUNTS: readonly LeafCount[] = [1, 2]
 

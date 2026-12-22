@@ -147,6 +147,7 @@ describe('custom pieces round-trip through the project file', () => {
       'heightMm',
       'depthMm',
       'mountingHeightMm',
+      'onPlinth',
       'panels',
       'drawers',
       'hardware'
@@ -160,6 +161,7 @@ describe('custom pieces round-trip through the project file', () => {
       'thicknessMm',
       'edgeBanding',
       'grain',
+      'hinge',
       'orientation',
       'originMm'
     ])

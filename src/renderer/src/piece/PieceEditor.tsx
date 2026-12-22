@@ -182,6 +182,16 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
               }}
             />
           </div>
+          {!onWall && (
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={spec.onPlinth}
+                onChange={(event) => onSpec({ ...spec, onPlinth: event.target.checked })}
+              />
+              {t('piece.onPlinth')}
+            </label>
+          )}
           {onWall && (
             <DimensionField
               labelKey="params.mountingHeight"
