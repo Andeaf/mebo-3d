@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CabinetBuild } from '@core/catalog/parts'
 import { createDefaultDesign, generateCabinet } from '@core/catalog/registry'
 import type { FrontVisual } from '@core/geometry/fronts'
-import { cabinetParts, drawerPullMm, finishOf, grainOf, type Part, type PartMotion } from '../cabinetParts'
+import { applianceParts, cabinetParts, drawerPullMm, finishOf, grainOf, type Part, type PartMotion } from '../cabinetParts'
 import { lineGeometry, movedPoint, solidGeometry } from '../partGeometry'
 
 vi.mock('@core/geometry/fronts', async (importOriginal) => ({
@@ -68,6 +68,14 @@ describe('cabinetParts', () => {
       .map(({ motion }) => (motion?.kind === 'slide' ? motion.distanceMm : 0))
     expect(pulls[0]).toBe(140)
     expect(pulls).toEqual([...pulls].sort((a, b) => a - b))
+  })
+
+  it('draws the stand and the spout of a tap as the two boxes they are', () => {
+    const { appliances = [] } = generateCabinet(createDefaultDesign('sink-cabinet'), 'melamine-white-18')
+    expect(appliances.map(({ kind }) => kind)).toEqual(['sink', 'tap', 'tap'])
+    const [, stand, spout] = appliances
+    expect(applianceParts(stand).map(({ box }) => box)).toEqual([stand.box])
+    expect(applianceParts(spout).map(({ box }) => box)).toEqual([spout.box])
   })
 
   it('lifts what stands on the worktop by the slab and leaves the rest', () => {

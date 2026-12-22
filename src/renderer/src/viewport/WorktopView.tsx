@@ -65,9 +65,16 @@ export function RowPartsView({ slabs, plinths, priceDb, dimmed }: RowPartsViewPr
           finishOf(priceDb, slab.materialId, FALLBACK_WORKTOP_COLOR)
         )
       ),
-      ...plinths.map((strip) =>
-        slabPart(strip.rect, 0, strip.heightMm, strip.axis, finishOf(priceDb, strip.materialId, FALLBACK_PANEL_COLOR))
-      )
+      ...plinths.map((strip) => ({
+        ...slabPart(
+          strip.rect,
+          0,
+          strip.heightMm,
+          strip.axis,
+          finishOf(priceDb, strip.materialId, FALLBACK_PANEL_COLOR)
+        ),
+        outlined: false
+      }))
     ],
     [slabs, plinths, priceDb]
   )

@@ -18,7 +18,8 @@ import {
 } from '@core/catalog/registry'
 import { elementAnchor, nudgeElement, CUSTOM_PIECE_KIND } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
-import { carcassBottomMm, frontDirection, placedCabinetRect, placedVerticalInterval } from '@core/footprint'
+import { worktopLiftMm } from '@core/geometry/appliances'
+import { carcassBottomMm, frontDirection, placedCabinetRect } from '@core/footprint'
 import { wallOf } from '@core/placement'
 import { effectiveFrontMaterialId, findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { usePlinths, useWorktops } from '@state/selectors'
@@ -30,7 +31,6 @@ import { kitchenSide, rightAlongWall, wallNormal } from './framing'
 import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
 import { visibleOnWall } from './labels'
 import { DimensionChains } from './DimensionChain'
-import { frontDragStep } from './frontDrag'
 import { MountingGizmo } from './MountingGizmo'
 import { ElementGizmo, type GizmoHandle } from './ElementGizmo'
 import { CabinetMesh, OpenPiece, SelectionOutline } from './PlacedCabinetMesh'
@@ -89,7 +89,6 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const enterPieceEditor = useAppStore((state) => state.enterPieceEditor)
   const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const moveSelected = useAppStore((state) => state.moveSelected)
-  const placeSelected = useAppStore((state) => state.placeSelected)
   const dropSelected = useAppStore((state) => state.dropSelected)
   const rotateSelected = useAppStore((state) => state.rotateSelected)
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
@@ -222,27 +221,6 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
     if (!dragging) {
       return
     }
-    const moveDragged = (drag: DragState, dropped: boolean): void => {
-      const { cabinetId, attemptedX, attemptedZ } = drag
-      if (drag.alongWall === null) {
-        ;(dropped ? dropSelected : moveSelected)(attemptedX, attemptedZ)
-        return
-      }
-      const { scene: current, gestureBase } = useAppStore.getState()
-      const step = frontDragStep({
-        base: gestureBase ?? current,
-        current,
-        cabinetId,
-        positionX: attemptedX,
-        positionZ: attemptedZ,
-        dropped
-      })
-      if (step === 'drag') {
-        moveSelected(attemptedX, attemptedZ)
-      } else if (step === 'place') {
-        placeSelected(attemptedX, attemptedZ)
-      }
-    }
     const onPointerMove = (event: PointerEvent): void => {
       const drag = dragRef.current
       if (drag === null) {
@@ -258,12 +236,12 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       if (drag.alongWall !== 'x') {
         drag.attemptedZ = point.z + drag.offsetZ
       }
-      moveDragged(drag, false)
+      moveSelected(drag.attemptedX, drag.attemptedZ)
     }
     const onPointerUp = (): void => {
       const drag = dragRef.current
       if (drag !== null) {
-        moveDragged(drag, true)
+        dropSelected(drag.attemptedX, drag.attemptedZ)
       }
       endGesture()
       finishDrag()
@@ -274,7 +252,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
     }
-  }, [dragging, moveSelected, dropSelected, placeSelected, endGesture, finishDrag])
+  }, [dragging, moveSelected, dropSelected, endGesture, finishDrag])
 
   // Keyboard: the map lives in keymap.ts. Undo/redo are store no-ops during
   // a gesture; Escape cancels a running drag before it means "leave the editor".
@@ -413,16 +391,13 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const selectedMountingMm = selectedCabinet === undefined ? null : designMountingHeightMm(selectedCabinet.design)
   const showMountingGizmo =
     !editing && view !== 'top' && selectedCabinet !== undefined && (selectedMountingMm !== null || mountingDrag)
-  const lifts = useMemo(() => {
-    const carcassTops = new Map(
-      scene.cabinets.map((placed) => [placed.id, placedVerticalInterval(placed, scene.plinth.heightMm).topMm])
-    )
-    return new Map(
-      slabs.flatMap((slab) =>
-        slab.memberIds.map((id): [string, number] => [id, slab.topMm - (carcassTops.get(id) ?? slab.topMm)])
-      )
-    )
-  }, [scene, slabs])
+  const lifts = useMemo(
+    () =>
+      new Map(
+        scene.cabinets.map((placed) => [placed.id, worktopLiftMm(slabs, placed, scene.plinth.heightMm)])
+      ),
+    [scene, slabs]
+  )
   const kitchen = useMemo(() => kitchenSide(scene), [scene])
   const visibleIds = useMemo(() => new Set(visible.map((placed) => placed.id)), [visible])
   const shownSlabs = useMemo(

@@ -183,6 +183,10 @@
   top: 68px;
 }
 
+.toolbar ~ .v-msg--below {
+  top: 116px;
+}
+
 .v-msg p {
   margin: 0;
 }

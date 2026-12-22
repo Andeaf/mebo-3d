@@ -1,5 +1,6 @@
 import type { ApplianceVisual, CabinetBuild } from '@core/catalog/parts'
 import { drawerNumberOfPart } from '@core/catalog/drawer'
+import { liftedAppliances } from '@core/geometry/appliances'
 import { describeFronts, type FrontMotion } from '@core/geometry/fronts'
 import { findMaterial, type PriceDatabase } from '@core/materials'
 import type { Panel } from '@core/panel'
@@ -145,17 +146,16 @@ function solid(finish: Finish, min: Vec3, max: Vec3, outlined = false): Part {
   }
 }
 
-function corners(box: Box3, liftMm: number): { readonly min: Vec3; readonly max: Vec3 } {
+function corners(box: Box3): { readonly min: Vec3; readonly max: Vec3 } {
   const { center, size } = box
   return {
-    min: { x: center.x - size.x / 2, y: center.y - size.y / 2 + liftMm, z: center.z - size.z / 2 },
-    max: { x: center.x + size.x / 2, y: center.y + size.y / 2 + liftMm, z: center.z + size.z / 2 }
+    min: { x: center.x - size.x / 2, y: center.y - size.y / 2, z: center.z - size.z / 2 },
+    max: { x: center.x + size.x / 2, y: center.y + size.y / 2, z: center.z + size.z / 2 }
   }
 }
 
 const SINK_RIM_MM = 4
 const SINK_BORDER_MM = 24
-const TAP_MM = 26
 const OVEN_PANEL_MM = 80
 const OVEN_HANDLE_MM = 14
 
@@ -180,8 +180,8 @@ function fridgeParts(min: Vec3, max: Vec3): Part[] {
   ]
 }
 
-export function applianceParts(appliance: ApplianceVisual, worktopLiftMm: number): Part[] {
-  const { min, max } = corners(appliance.box, appliance.on === 'worktop' ? worktopLiftMm : 0)
+export function applianceParts(appliance: ApplianceVisual): Part[] {
+  const { min, max } = corners(appliance.box)
   switch (appliance.kind) {
     case 'sink': {
       const top = min.y + SINK_RIM_MM
@@ -194,17 +194,8 @@ export function applianceParts(appliance: ApplianceVisual, worktopLiftMm: number
         )
       ]
     }
-    case 'tap': {
-      const x = (min.x + max.x) / 2 - TAP_MM / 2
-      return [
-        solid(HANDLE, { x, y: min.y, z: min.z }, { x: x + TAP_MM, y: max.y, z: min.z + TAP_MM }),
-        solid(
-          HANDLE,
-          { x: x + 3, y: max.y - TAP_MM, z: min.z + TAP_MM },
-          { x: x + TAP_MM - 3, y: max.y, z: max.z }
-        )
-      ]
-    }
+    case 'tap':
+      return [solid(HANDLE, min, max)]
     case 'hob':
       return [solid(GLASS, min, max)]
     case 'oven': {
@@ -251,7 +242,7 @@ export function cabinetParts(
   return {
     body: [
       ...build.panels.filter((panel) => !motions.has(panel.id)).map((panel) => panelPart(panel, priceDb)),
-      ...(build.appliances ?? []).flatMap((appliance) => applianceParts(appliance, worktopLiftMm))
+      ...liftedAppliances(build, worktopLiftMm).flatMap(applianceParts)
     ],
     fronts: [
       ...build.panels
