@@ -206,7 +206,7 @@ interface AppState {
   /** File › Open (after parsing): the file's scene, its creation stamp, clean, no history, room framed. */
   loadProject: (document: ProjectDocument, path: string) => void
   restoreProject: (document: ProjectDocument, path: string | null) => void
-  markProjectSaved: (path: string, savedAt: string) => void
+  markProjectSaved: (path: string, savedAt: string, written?: SceneDesign) => void
   setProjectError: (message: string | null) => void
   setRecentProjects: (list: readonly RecentProject[]) => void
   /** Clears the gate notice with that nonce; a newer notice stays. */
@@ -764,8 +764,8 @@ export const useAppStore = create<AppState>((set) => ({
       fitViewNonce: state.fitViewNonce + 1
     })),
 
-  markProjectSaved: (path, savedAt) =>
-    set((state) => ({ savedScene: state.scene, project: markSaved(state.project, path, savedAt) })),
+  markProjectSaved: (path, savedAt, written) =>
+    set((state) => ({ savedScene: written ?? state.scene, project: markSaved(state.project, path, savedAt) })),
 
   setProjectError: (message) => set({ projectError: message }),
 

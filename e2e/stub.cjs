@@ -1,4 +1,4 @@
-const { app, dialog } = require('electron')
+const { app, dialog, ipcMain } = require('electron')
 const { resolve } = require('node:path')
 
 const expected = process.env.MEBO_E2E_USER_DATA
@@ -9,9 +9,23 @@ if (!expected || resolve(app.getPath('userData')) !== resolve(expected)) {
 
 const state = {
   answers: JSON.parse(process.env.MEBO_E2E_ANSWERS || '{}'),
-  calls: []
+  calls: [],
+  writeDelayMs: 0
 }
 globalThis.__mebo = state
+
+const handle = ipcMain.handle.bind(ipcMain)
+ipcMain.handle = (channel, listener) =>
+  handle(
+    channel,
+    channel !== 'project:write'
+      ? listener
+      : async (...args) => {
+          const result = await listener(...args)
+          await new Promise((done) => setTimeout(done, state.writeDelayMs))
+          return result
+        }
+  )
 
 function answer(kind, args) {
   const options = args[args.length - 1]

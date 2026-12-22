@@ -4,6 +4,7 @@ import { projectNameFromPath } from '@state/projectStatus'
 import { pushRecent, removeRecent } from '@state/recentProjects'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { useT, type Translate } from '../i18n'
+import { commitPendingField } from '../panels/pendingField'
 import { stopRecovery } from './recovery'
 
 /**
@@ -68,7 +69,7 @@ function buildCommands(t: Translate): ProjectCommands {
       setProjectError(`${t('project.saveError')} ${result.message}`)
       return false
     }
-    markProjectSaved(path, now)
+    markProjectSaved(path, now, scene)
     setProjectError(null)
     rememberRecent(path)
     return true
@@ -102,7 +103,11 @@ function buildCommands(t: Translate): ProjectCommands {
     })
     switch (choice) {
       case 'save':
-        return save()
+        if (!(await save())) {
+          return false
+        }
+        commitPendingField()
+        return guardUnsaved()
       case 'discard':
         return true
       case 'cancel':

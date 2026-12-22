@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { poll } from '../harness.mjs'
 import {
   cabinetPositions,
   expectDialogs,
@@ -139,4 +140,33 @@ export async function noRecoveryDuringDrag(world) {
   const landed = Number(await x.inputValue())
   await sleep(1500)
   assert.equal(readJson(world.recovery).project.scene.cabinets[0].positionX, landed)
+}
+
+const delayWrites = (session, ms) =>
+  session.app.evaluate((_, delay) => {
+    globalThis.__mebo.writeDelayMs = delay
+  }, ms)
+
+export async function editDuringSlowSave(world) {
+  const path = world.file('Traag.mebo')
+  const session = await world.open({ answers: { save: [path] } })
+  await setWidth(session, 700)
+  await session.menu('CmdOrCtrl+S')
+  await expectTitle(session, 'Traag')
+  await setWidth(session, 800)
+  await delayWrites(session, 1500)
+  await session.menu('CmdOrCtrl+S')
+  await poll(async () => widthsOf(readJson(path))[0], (width) => width === 800, 'the save on disk')
+  await setWidth(session, 900)
+  await sleep(1800)
+  await expectTitle(session, '● Traag')
+  await world.recoveryWidth(900)
+
+  await session.answer('message', 0)
+  await session.answer('message', 0)
+  await session.closeWindow()
+  await poll(async () => widthsOf(readJson(path))[0], (width) => width === 900, 'the save while closing')
+  await setWidth(session, 950)
+  await expectExit(session)
+  assert.deepEqual(widthsOf(readJson(path)), [950])
 }

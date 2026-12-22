@@ -554,6 +554,16 @@ describe('dirty follows the saved reference', () => {
     expect(isProjectDirty(state())).toBe(false)
   })
 
+  it('an edit made while the save was being written stays dirty', () => {
+    state().addCabinet('base-cabinet')
+    const written = state().scene
+    state().addCabinet('base-cabinet')
+    state().markProjectSaved('C:\\k\\Keuken.mebo', '2026-12-22T10:00:00.000Z', written)
+    expect(isProjectDirty(state())).toBe(true)
+    state().undo()
+    expect(isProjectDirty(state())).toBe(false)
+  })
+
   it('reset and load start a clean document with no history', () => {
     state().addCabinet('base-cabinet')
     state().resetProject()
