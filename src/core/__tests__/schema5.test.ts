@@ -90,7 +90,7 @@ describe('schema 4 → 5', () => {
 describe('schema 5', () => {
   it('gives a new project a plinth of 100 mm, an older file none', () => {
     expect(createEmptyScene().plinth.heightMm).toBe(100)
-    expect(parseProject(JSON.stringify(schema4)).scene.plinth.heightMm).toBe(0)
+    expect(parseProject(JSON.stringify(schema4.file)).scene.plinth.heightMm).toBe(0)
   })
 
   it('round-trips the four new kinds, their fronts and the plinth byte-identically', () => {
