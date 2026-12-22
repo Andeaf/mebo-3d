@@ -25,7 +25,7 @@ const TILES = [
   'Bovenkast'
 ]
 
-const WINDOWS = { '1280x720': [1266, 657], minimum: [1086, 661] }
+const WINDOWS = { '1280x720': [1266, 657], minimum: [1086, 637] }
 
 const problems = (page) =>
   page.evaluate(() => {

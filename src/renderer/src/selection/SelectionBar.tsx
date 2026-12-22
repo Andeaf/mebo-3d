@@ -245,6 +245,16 @@ function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
   const [more, setMore] = useState(false)
   const { design } = placed
   const limits = designWidthLimits(design)
+  const canEditWidth = limits !== null && limits.min < limits.max
+  const widthEditId = useAppStore((state) => state.widthEditId)
+  const clearWidthEdit = useAppStore((state) => state.clearWidthEdit)
+
+  useEffect(() => {
+    if (widthEditId === placed.id && !canEditWidth) {
+      clearWidthEdit()
+    }
+  }, [widthEditId, placed.id, canEditWidth, clearWidthEdit])
+
   const hasAppliance = (buildForPlaced({ frontMaterialId }, placed).appliances ?? []).length > 0
 
   useEffect(() => {
@@ -267,7 +277,7 @@ function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
       <div className="bar__row">
         <NameAndSize placed={placed} />
         {limits !== null &&
-          (limits.min === limits.max ? (
+          (!canEditWidth ? (
             <span className="bar__label">{t('selection.fixedWidth')}</span>
           ) : (
             <WidthControl

@@ -64,8 +64,6 @@ p {
   height: 100%;
 }
 
-/* ---- controls ---- */
-
 .button {
   display: inline-flex;
   align-items: center;
@@ -299,8 +297,6 @@ p {
   user-select: text;
 }
 
-/* ---- header ---- */
-
 .header {
   display: flex;
   align-items: center;
@@ -370,8 +366,6 @@ p {
   white-space: nowrap;
 }
 
-/* ---- workspace ---- */
-
 .workspace {
   display: flex;
   flex: 1;
@@ -422,8 +416,6 @@ p {
   visibility: hidden;
 }
 
-/* ---- steps ---- */
-
 .step {
   display: flex;
   flex-direction: column;
@@ -455,6 +447,7 @@ p {
 .catalogue {
   display: grid;
   flex: 1 0 452px;
+  min-height: 452px;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(5, minmax(84px, 98px));
   gap: 8px;
@@ -583,6 +576,16 @@ p {
   padding: 0 10px;
 }
 
+@media (max-height: 650px) {
+  .step {
+    gap: 6px;
+  }
+
+  .step .swatch__colour {
+    height: 30px;
+  }
+}
+
 .price-total {
   font-size: 28px;
   font-weight: 600;
@@ -595,8 +598,6 @@ p {
   background: var(--soft);
   border-radius: 8px;
 }
-
-/* ---- selection bar ---- */
 
 .bar {
   position: absolute;
@@ -729,8 +730,6 @@ p {
   grid-column: span 2;
 }
 
-/* ---- notices ---- */
-
 .notices {
   position: absolute;
   top: 12px;
@@ -830,8 +829,6 @@ button.gate-notice {
   border-color: var(--yellow);
   color: #161615;
 }
-
-/* ---- price breakdown ---- */
 
 .breakdown {
   flex: 1;
@@ -954,8 +951,6 @@ button.gate-notice {
   min-width: 90px;
   text-align: right;
 }
-
-/* ---- piece editor ---- */
 
 .column--piece {
   width: 320px;
@@ -1152,8 +1147,6 @@ button.gate-notice {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-
-/* ---- labels drawn by the viewport ---- */
 
 .measure-label,
 .chain-label {

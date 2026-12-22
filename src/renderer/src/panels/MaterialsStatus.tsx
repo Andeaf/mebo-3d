@@ -16,7 +16,6 @@ export function materialsErrorText(t: Translate, error: MaterialsError): string 
   }
 }
 
-/** What to say while there are no prices; a failed load is explained by the notice over the view. */
 export function MaterialsStatus(): ReactElement | null {
   const t = useT()
   const materialsState = useAppStore((state) => state.materialsState)

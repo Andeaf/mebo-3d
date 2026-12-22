@@ -79,7 +79,6 @@ function CategoryBlock({
   )
 }
 
-/** A worktop slab or a plinth strip: the material, its size under it, the quantity in the material's unit. */
 function SizedLineRow({
   line,
   size
