@@ -1,10 +1,5 @@
-import {
-  decodeDesign,
-  isCabinetKind,
-  isCustomPieceDesign,
-  validateDesign,
-  CABINET_KINDS
-} from './catalog/registry'
+import { decodeDesign, isCabinetKind, CABINET_KINDS } from './catalog/registry'
+import { isCustomPieceDesign, validateDesign } from './design'
 import type { CabinetDesign } from './cabinet'
 import {
   CUSTOM_PANEL_ROLES,

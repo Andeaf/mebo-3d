@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Panel, PanelRole } from '@core/panel'
-import { designVerticalExtent } from '@core/catalog/registry'
+import { designVerticalExtent } from '@core/design'
 import {
   clampTallCabinetParams,
   createDefaultTallCabinetParams,

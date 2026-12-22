@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
-import { createDefaultDesign, designWithWidthMm, type CabinetKind } from '@core/catalog/registry'
+import { createDefaultDesign, type CabinetKind } from '@core/catalog/registry'
+import { designWithWidthMm } from '@core/design'
 import { placedCabinetRect, sceneHasOverlap } from '@core/footprint'
 import { placeNew, type NewCabinet, type Placed, type PlacementResult, type PlacementTarget, type Refusal } from '@core/placement'
 import { createDefaultRoom, roomContainsRect, type RoomDesign } from '@core/room'

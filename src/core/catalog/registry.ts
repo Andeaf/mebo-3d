@@ -6,15 +6,6 @@ import {
   type NumericLimit,
   type BaseCabinetParams
 } from '../cabinet'
-import {
-  clampCustomPieceSpec,
-  customPieceFootprintSize,
-  customPieceVerticalExtent,
-  generateCustomPiece,
-  validateCustomPieceSpec,
-  CUSTOM_PIECE_KIND,
-  type CustomPieceDesign
-} from '../customPiece'
 // Type-only on purpose: footprint.ts calls this module at runtime, so a value
 // import here would close a runtime cycle.
 import type { FootprintSize, VerticalExtentMm } from '../footprint'
@@ -35,7 +26,6 @@ import {
   DRAWER_DOOR_CABINET_LIMITS,
   type DrawerDoorCabinetParams
 } from './drawerDoorCabinet'
-import { FRONT_ROLES } from '../geometry/fronts'
 import type { CabinetBuild } from './parts'
 import {
   clampSinkCabinetParams,
@@ -87,19 +77,10 @@ import {
 } from './wallCabinet'
 
 /**
- * The catalog registry: the one place that knows which cabinet kinds exist,
- * and the one place that knows what a design can be.
- *
- * A design belongs to one of exactly TWO families:
- *   - a catalog kind: `{ kind, params }` with params total and scalar, listed
- *     in CABINET_REGISTRY and decoded from files by the template decoder;
- *   - a custom piece: `{ kind: 'custom-piece', spec }`, structured data
- *     (a panel list) with its own hand-written decoder in `project.ts`.
- * The dispatch helpers below branch once on the family; the catalog family
- * then goes through the exhaustive `visitDesign` switch. Adding a catalog
- * kind = one generator file + one entry in CABINET_REGISTRY + one case in
- * `visitDesign`. Scene placement, pricing, state and UI stay kind-agnostic
- * because they only ever go through the dispatch helpers.
+ * The catalog registry: the one place that knows which cabinet kinds exist.
+ * Adding a kind = one generator file + one entry in CABINET_REGISTRY + one
+ * case in `visitDesign`. What a design can be, catalog kinds and pieces
+ * together, is `design.ts`'s.
  */
 
 export interface CabinetParamsByKind {
@@ -121,22 +102,8 @@ export type CatalogDesign = {
   [K in CabinetKind]: { readonly kind: K; readonly params: CabinetParamsByKind[K] }
 }[CabinetKind]
 
-/** Any design the scene can hold: a catalog kind or a custom piece. */
-export type CabinetDesign = CatalogDesign | CustomPieceDesign
-
-/** Every `design.kind` value, catalog kinds and the custom piece (for labels). */
-export type DesignKind = CabinetKind | typeof CUSTOM_PIECE_KIND
-
 /** The design variant of exactly one catalog kind (for per-kind UI and generators). */
 export type DesignOfKind<K extends CabinetKind> = Extract<CatalogDesign, { kind: K }>
-
-export function isCustomPieceDesign(design: CabinetDesign): design is CustomPieceDesign {
-  return design.kind === CUSTOM_PIECE_KIND
-}
-
-// The design→scene contract lives beside FootprintSize; re-exported here
-// because this is where consumers have always found it.
-export type { VerticalExtentMm }
 
 /**
  * How a kind that hangs exposes its mounting height (Phase 9: the vertical
@@ -358,7 +325,7 @@ export function isCabinetKind(value: string): value is CabinetKind {
 type ParamPrimitive = 'number' | 'string' | 'boolean'
 const PARAM_PRIMITIVES: readonly ParamPrimitive[] = ['number', 'string', 'boolean']
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -424,7 +391,7 @@ export function decodeDesign<K extends CabinetKind>(kind: K, rawParams: unknown)
   return definition.designOf(decodeParams(kind, rawParams))
 }
 
-type DesignVisitor<R> = <K extends CabinetKind>(
+export type DesignVisitor<R> = <K extends CabinetKind>(
   definition: CabinetKindDefinition<K>,
   params: CabinetParamsByKind[K]
 ) => R
@@ -434,7 +401,7 @@ type DesignVisitor<R> = <K extends CabinetKind>(
  * discriminant is what pairs a definition with params of its own kind, so
  * every helper below stays fully typed without a cast.
  */
-function visitDesign<R>(design: CatalogDesign, visit: DesignVisitor<R>): R {
+export function visitDesign<R>(design: CatalogDesign, visit: DesignVisitor<R>): R {
   switch (design.kind) {
     case 'base-cabinet':
       return visit(CABINET_REGISTRY[design.kind], design.params)
@@ -459,157 +426,4 @@ function visitDesign<R>(design: CatalogDesign, visit: DesignVisitor<R>): R {
 
 export function createDefaultDesign(kind: CabinetKind): CatalogDesign {
   return CABINET_REGISTRY[kind].createDefaultDesign()
-}
-
-// The five dispatch helpers: one family branch each, then the catalog switch.
-// A custom piece answers from its spec; everything downstream (cutting list,
-// price engine, geometry, scene) only ever sees what these return.
-
-/** design → panels + hardware. The single source of truth for one cabinet. */
-export function generateCabinet(design: CabinetDesign, frontMaterialId: string): CabinetBuild {
-  if (isCustomPieceDesign(design)) {
-    return generateCustomPiece(design.spec)
-  }
-  const build = visitDesign(design, (definition, params) => definition.generate(params))
-  return {
-    ...build,
-    panels: build.panels.map((panel) =>
-      FRONT_ROLES.includes(panel.role) ? { ...panel, materialId: frontMaterialId } : panel
-    )
-  }
-}
-
-/** Plain-data equality: primitives by value, arrays element by element, records by key set and value. */
-function sameData(a: unknown, b: unknown): boolean {
-  if (a === b) {
-    return true
-  }
-  if (Array.isArray(a)) {
-    return (
-      Array.isArray(b) && a.length === b.length && a.every((item, index) => sameData(item, b[index]))
-    )
-  }
-  if (isRecord(a)) {
-    if (!isRecord(b)) {
-      return false
-    }
-    const keys = Object.keys(a)
-    return (
-      keys.length === Object.keys(b).length &&
-      keys.every((key) => Object.hasOwn(b, key) && sameData(a[key], b[key]))
-    )
-  }
-  return false
-}
-
-/**
- * Two designs are the same design when their VALUES are equal, whatever
- * their references. Every edit builds a new design object (the clamp alone
- * does), so identity cannot tell an edit that changed nothing — the active
- * door count clicked again, "on the floor" for a piece already standing —
- * from a real one; this can. Generic over both families: a design is plain
- * data (scalar params, or a spec of records and arrays).
- */
-export function sameDesign(a: CabinetDesign, b: CabinetDesign): boolean {
-  return sameData(a, b)
-}
-
-/** Forces the design's values into their allowed ranges (used on every edit). */
-export function clampDesign(design: CatalogDesign): CatalogDesign
-export function clampDesign(design: CustomPieceDesign): CustomPieceDesign
-export function clampDesign(design: CabinetDesign): CabinetDesign
-export function clampDesign(design: CabinetDesign): CabinetDesign {
-  if (isCustomPieceDesign(design)) {
-    return { kind: CUSTOM_PIECE_KIND, spec: clampCustomPieceSpec(design.spec) }
-  }
-  return visitDesign(design, (definition, params) =>
-    definition.designOf(definition.clampParams(params))
-  )
-}
-
-/** Returns a list of violations (empty when the design is valid). */
-export function validateDesign(design: CabinetDesign): string[] {
-  if (isCustomPieceDesign(design)) {
-    return validateCustomPieceSpec(design.spec)
-  }
-  return visitDesign(design, (definition, params) => definition.validateParams(params))
-}
-
-/** Carcass floor footprint (overlay fronts excluded on purpose). */
-export function designFootprintSize(design: CabinetDesign): FootprintSize {
-  if (isCustomPieceDesign(design)) {
-    return customPieceFootprintSize(design.spec)
-  }
-  return visitDesign(design, (definition, params) => definition.footprintSize(params))
-}
-
-/** Vertical interval the carcass occupies above the floor, in mm. */
-export function designVerticalExtent(design: CabinetDesign): VerticalExtentMm {
-  if (isCustomPieceDesign(design)) {
-    return customPieceVerticalExtent(design.spec)
-  }
-  return visitDesign(design, (definition, params) => definition.verticalExtent(params))
-}
-
-/**
- * Does a worktop belong on this design? A per-kind fact of the registry; a
- * custom piece gets none in Phase 7 (no params to consult, so no visit).
- */
-export function designWorktopEligible(design: CabinetDesign): boolean {
-  if (isCustomPieceDesign(design)) {
-    return false
-  }
-  return CABINET_REGISTRY[design.kind].worktopEligible
-}
-
-/**
- * The height a hanging design's bottom sits at, or null when it does not
- * hang: a floor kind, or a custom piece standing on the floor (its
- * `mountingHeightMm` is 0). The vertical arrow exists exactly when this is
- * not null.
- */
-export function designMountingHeightMm(design: CabinetDesign): number | null {
-  if (isCustomPieceDesign(design)) {
-    return design.spec.mountingHeightMm > 0 ? design.spec.mountingHeightMm : null
-  }
-  return visitDesign(design, (definition, params) =>
-    definition.mounting === null ? null : definition.mounting.heightOf(params)
-  )
-}
-
-/**
- * The same design hung at another height (unclamped — `clampDesign` runs
- * afterwards as for any edit), or null when it does not hang.
- */
-export function designWithMountingHeightMm(
-  design: CabinetDesign,
-  mountingHeightMm: number
-): CabinetDesign | null {
-  if (isCustomPieceDesign(design)) {
-    return design.spec.mountingHeightMm > 0
-      ? { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, mountingHeightMm } }
-      : null
-  }
-  return visitDesign(design, (definition, params) =>
-    definition.mounting === null
-      ? null
-      : definition.designOf(definition.mounting.withHeight(params, mountingHeightMm))
-  )
-}
-
-export function designStandsOnPlinth(design: CabinetDesign): boolean {
-  return !isCustomPieceDesign(design) && CABINET_REGISTRY[design.kind].onPlinth
-}
-
-export function designWidthLimits(design: CabinetDesign): NumericLimit | null {
-  return isCustomPieceDesign(design) ? null : CABINET_REGISTRY[design.kind].widthLimits
-}
-
-export function designWithWidthMm(design: CatalogDesign, widthMm: number): CatalogDesign
-export function designWithWidthMm(design: CabinetDesign, widthMm: number): CabinetDesign
-export function designWithWidthMm(design: CabinetDesign, widthMm: number): CabinetDesign {
-  if (isCustomPieceDesign(design)) {
-    return { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, widthMm } }
-  }
-  return visitDesign(design, (definition, params) => definition.designOf({ ...params, widthMm }))
 }

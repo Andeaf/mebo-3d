@@ -146,4 +146,4 @@ export function validateBaseCabinetParams(params: BaseCabinetParams): string[] {
  * union over all cabinet kinds; it is re-exported here (type-only, so this
  * creates no runtime import) because this is where consumers look for it.
  */
-export type { CabinetDesign } from './catalog/registry'
+export type { CabinetDesign } from './design'

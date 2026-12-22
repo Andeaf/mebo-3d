@@ -11,14 +11,13 @@ import {
   validateDrawerDoorCabinetParams,
   type DrawerDoorCabinetParams
 } from '@core/catalog/drawerDoorCabinet'
+import { CABINET_REGISTRY, createDefaultDesign } from '@core/catalog/registry'
 import {
-  CABINET_REGISTRY,
-  createDefaultDesign,
   designFootprintSize,
   designMountingHeightMm,
   designVerticalExtent,
   designWorktopEligible
-} from '@core/catalog/registry'
+} from '@core/design'
 import type { PriceDatabase } from '@core/materials'
 import type { Panel, PanelRole } from '@core/panel'
 import { placeNew } from '@core/placement'

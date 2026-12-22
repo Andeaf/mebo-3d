@@ -7,7 +7,7 @@ import {
   type FloorPosition,
   type FloorRect
 } from './footprint'
-import { designMountingHeightMm } from './catalog/registry'
+import { designMountingHeightMm } from './design'
 import { roomContainsRect, roomWallSegments, type RoomDesign, type WallId, type WallSegment } from './room'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from './scene'
 import { rotationFacingAwayFrom, wallFlushDelta, FLUSH_TOLERANCE_MM } from './snap'

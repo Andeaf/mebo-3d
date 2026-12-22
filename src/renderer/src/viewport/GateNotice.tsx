@@ -1,5 +1,5 @@
 import { useEffect, type ReactElement } from 'react'
-import { designFootprintSize } from '@core/catalog/registry'
+import { designFootprintSize } from '@core/design'
 import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
 import { useT, type Translate } from '../i18n'
 import './viewport.css'

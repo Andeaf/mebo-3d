@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { designFootprintSize } from '@core/catalog/registry'
+import { designFootprintSize } from '@core/design'
 import type { MaterialCategory, PriceUnit } from '@core/materials'
 import type { QuoteLine } from '@core/pricing'
 import type { PlinthQuoteLine, SceneQuote, WorktopQuoteLine } from '@core/scenePricing'

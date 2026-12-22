@@ -7,7 +7,8 @@ import {
   generateDrawerCabinet
 } from '@core/catalog/drawerCabinet'
 import { createDefaultDrawerDoorCabinetParams } from '@core/catalog/drawerDoorCabinet'
-import { createDefaultDesign, generateCabinet } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import { generateCabinet } from '@core/design'
 import { createDefaultCustomPieceSpec, type CustomPieceSpec } from '@core/customPiece'
 import type { PriceDatabase } from '@core/materials'
 import { quoteForDesign } from '@core/pricing'

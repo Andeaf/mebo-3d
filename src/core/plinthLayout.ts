@@ -1,4 +1,4 @@
-import { designStandsOnPlinth } from './catalog/registry'
+import { designStandsOnPlinth } from './design'
 import {
   acrossAxis,
   cornerIsFree,

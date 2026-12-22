@@ -1,10 +1,5 @@
 import type { CabinetDesign } from './cabinet'
-import {
-  clampDesign,
-  designWidthLimits,
-  designWithWidthMm,
-  designWorktopEligible
-} from './catalog/registry'
+import { clampDesign, designWidthLimits, designWithWidthMm, designWorktopEligible } from './design'
 import { cabinetFootprintSize, frontDirection, placedCabinetRect, OVERLAP_EPSILON_MM } from './footprint'
 import { clampRoom, type RoomDesign, type WallId } from './room'
 import { dragCabinet } from './rowDrag'

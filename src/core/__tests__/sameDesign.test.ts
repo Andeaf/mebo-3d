@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultBaseCabinetParams, type CabinetDesign } from '@core/cabinet'
-import { createDefaultDesign, sameDesign } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import { sameDesign } from '@core/design'
 import { addPresetPanel, createDefaultCustomPieceSpec, type CustomPieceSpec } from '@core/customPiece'
 
 function piece(...presets: Parameters<typeof addPresetPanel>[1][]): CustomPieceSpec {

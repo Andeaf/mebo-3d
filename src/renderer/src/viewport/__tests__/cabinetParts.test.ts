@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CabinetBuild } from '@core/catalog/parts'
-import { createDefaultDesign, generateCabinet } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import { generateCabinet } from '@core/design'
 import type { FrontVisual } from '@core/geometry/fronts'
 import { GeneratedGeometry } from '@core/geometry/GeometrySource'
 import { applianceParts, cabinetParts, drawerPullMm, finishOf, grainOf, type Part, type PartMotion } from '../cabinetParts'

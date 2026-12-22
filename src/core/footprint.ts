@@ -1,5 +1,5 @@
 import type { CabinetDesign } from './cabinet'
-import { designFootprintSize, designStandsOnPlinth, designVerticalExtent } from './catalog/registry'
+import { designFootprintSize, designStandsOnPlinth, designVerticalExtent } from './design'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from './scene'
 
 /**

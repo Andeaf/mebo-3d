@@ -16,7 +16,8 @@ import {
   generateOvenHobCabinet
 } from '@core/catalog/ovenHobCabinet'
 import type { CabinetBuild } from '@core/catalog/parts'
-import { createDefaultDesign, generateCabinet, CABINET_KINDS } from '@core/catalog/registry'
+import { createDefaultDesign, CABINET_KINDS } from '@core/catalog/registry'
+import { generateCabinet } from '@core/design'
 import { createDefaultSinkCabinetParams, generateSinkCabinet } from '@core/catalog/sinkCabinet'
 import {
   createDefaultTallCabinetParams,

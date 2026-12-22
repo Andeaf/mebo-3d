@@ -7,7 +7,7 @@ import {
   validateWallCabinetParams,
   type WallCabinetParams
 } from '@core/catalog/wallCabinet'
-import { designVerticalExtent } from '@core/catalog/registry'
+import { designVerticalExtent } from '@core/design'
 
 // Default: 600 × 720 × 320 mm at 1480 mm, 2 shelves, 2 doors.
 const defaults = createDefaultWallCabinetParams()

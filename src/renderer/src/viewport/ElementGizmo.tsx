@@ -11,7 +11,7 @@ import {
 } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
 import { snapElementMove } from '@core/elementSnap'
-import { isCustomPieceDesign } from '@core/catalog/registry'
+import { isCustomPieceDesign } from '@core/design'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import type { Vec3 } from '@core/units'
 import { useAppStore } from '@state/store'

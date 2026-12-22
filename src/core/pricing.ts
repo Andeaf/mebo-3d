@@ -1,5 +1,5 @@
 import type { CabinetDesign } from './cabinet'
-import { generateCabinet } from './catalog/registry'
+import { generateCabinet } from './design'
 import { buildCuttingList, type CuttingList } from './cuttingList'
 import {
   findMaterial,

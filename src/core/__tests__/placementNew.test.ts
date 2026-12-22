@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampDesign, designFootprintSize, designWithWidthMm } from '@core/catalog/registry'
+import { clampDesign, designFootprintSize, designWithWidthMm } from '@core/design'
 import { createDefaultCustomPieceSpec } from '@core/customPiece'
 import { acceptOffer, resizeInRow, setDistanceFromWall, type NewCabinet } from '@core/placement'
 import type { RoomDesign } from '@core/room'

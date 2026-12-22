@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { DesignKind } from '@core/catalog/registry'
+import type { DesignKind } from '@core/design'
 
 const DRAWINGS: Readonly<Record<DesignKind, ReactElement>> = {
   'base-cabinet': <path d="M6 14h40v34H6zM26 14v34M22 20v8M30 20v8" />,

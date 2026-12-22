@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultDrawerCabinetParams } from '@core/catalog/drawerCabinet'
-import { createDefaultDesign, type CabinetDesign } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import type { CabinetDesign } from '@core/design'
 import type { Material, PriceDatabase, PriceUnit } from '@core/materials'
 import { createDefaultRoom } from '@core/room'
 import type { SceneDesign } from '@core/scene'

@@ -11,11 +11,7 @@ import {
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { BackSide, NoToneMapping, Plane, Raycaster, Vector2, Vector3 } from 'three'
-import {
-  designMountingHeightMm,
-  designWithMountingHeightMm,
-  isCustomPieceDesign
-} from '@core/catalog/registry'
+import { designMountingHeightMm, designWithMountingHeightMm, isCustomPieceDesign } from '@core/design'
 import { elementAnchor, nudgeElement, CUSTOM_PIECE_KIND } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
 import { worktopLiftMm } from '@core/geometry/appliances'

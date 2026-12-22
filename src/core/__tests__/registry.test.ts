@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultBaseCabinetParams, type CabinetDesign } from '@core/cabinet'
 import { generateBaseCabinet } from '@core/catalog/baseCabinet'
+import { CABINET_KINDS, CABINET_REGISTRY, createDefaultDesign, isCabinetKind } from '@core/catalog/registry'
 import {
-  CABINET_KINDS,
-  CABINET_REGISTRY,
   clampDesign,
-  createDefaultDesign,
   designFootprintSize,
   designMountingHeightMm,
   designVerticalExtent,
   designWithMountingHeightMm,
   designWorktopEligible,
   generateCabinet,
-  isCabinetKind,
   isCustomPieceDesign,
   validateDesign
-} from '@core/catalog/registry'
+} from '@core/design'
 import {
   createDefaultCustomPieceSpec,
   generateCustomPiece,

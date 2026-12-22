@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react'
-import { isCustomPieceDesign, type CabinetDesign } from '@core/catalog/registry'
+import { isCustomPieceDesign, type CabinetDesign } from '@core/design'
 import type { CustomPieceDesign } from '@core/customPiece'
 import type { PlacedCabinet } from '@core/scene'
 import { useSelectedCabinet } from '@state/selectors'

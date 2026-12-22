@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  clampDesign,
-  designFootprintSize,
-  designWidthLimits,
-  designWithWidthMm,
-  CABINET_KINDS
-} from '@core/catalog/registry'
+import { CABINET_KINDS } from '@core/catalog/registry'
+import { clampDesign, designFootprintSize, designWidthLimits, designWithWidthMm } from '@core/design'
 import { placedCabinetRect } from '@core/footprint'
 import {
   acceptOffer,

@@ -1,15 +1,14 @@
 import { create } from 'zustand'
 import type { CabinetDesign } from '@core/cabinet'
+import { createDefaultDesign, type CabinetKind } from '@core/catalog/registry'
 import {
   clampDesign,
-  createDefaultDesign,
   designFootprintSize,
   designWithMountingHeightMm,
   designWithWidthMm,
   isCustomPieceDesign,
-  sameDesign,
-  type CabinetKind
-} from '@core/catalog/registry'
+  sameDesign
+} from '@core/design'
 import {
   createDefaultCustomPieceSpec,
   pieceElementIds,

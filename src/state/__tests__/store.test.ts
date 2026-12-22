@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BaseCabinetParams } from '@core/cabinet'
-import { isCustomPieceDesign } from '@core/catalog/registry'
+import { isCustomPieceDesign } from '@core/design'
 import { addPresetPanel, CUSTOM_PIECE_KIND, type CustomPieceSpec } from '@core/customPiece'
 import { commitPieceEdit, fitInteriorPanels, interiorFitPending } from '@core/customPieceFit'
 import { PROJECT_SCHEMA_VERSION, type ProjectDocument } from '@core/project'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultDesign, designWithWidthMm } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import { designWithWidthMm } from '@core/design'
 import { distanceFromWall, dragInRow, resizeInRow, resizeRoom, setDistanceFromWall, wallOf, type PlacementResult } from '@core/placement'
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import {

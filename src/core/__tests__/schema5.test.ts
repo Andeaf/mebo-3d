@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultDesign, generateCabinet } from '@core/catalog/registry'
+import { createDefaultDesign } from '@core/catalog/registry'
+import { generateCabinet } from '@core/design'
 import { FRONT_ROLES } from '@core/geometry/fronts'
 import { parsePriceDatabase } from '@core/materials'
 import { parseProject, serializeProject, ProjectParseError, type ProjectMetadata } from '@core/project'

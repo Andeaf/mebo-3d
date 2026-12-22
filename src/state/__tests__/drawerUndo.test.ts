@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DrawerCabinetParams } from '@core/catalog/drawerCabinet'
 import type { DrawerDoorCabinetParams } from '@core/catalog/drawerDoorCabinet'
-import { isCustomPieceDesign } from '@core/catalog/registry'
+import { isCustomPieceDesign } from '@core/design'
 import {
   addDrawer,
   duplicateDrawer,

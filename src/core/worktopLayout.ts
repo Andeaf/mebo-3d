@@ -1,4 +1,4 @@
-import { designWorktopEligible } from './catalog/registry'
+import { designWorktopEligible } from './design'
 import {
   acrossAxis,
   cornerIsFree,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultBaseCabinetParams } from '@core/cabinet'
-import { createDefaultDesign, designStandsOnPlinth, CABINET_KINDS, type CabinetKind } from '@core/catalog/registry'
+import { createDefaultDesign, CABINET_KINDS, type CabinetKind } from '@core/catalog/registry'
+import { designStandsOnPlinth } from '@core/design'
 import { createDefaultCustomPieceSpec } from '@core/customPiece'
 import { rectsOverlap, type FloorRect } from '@core/footprint'
 import { computePlinths, type PlinthStrip } from '@core/plinthLayout'

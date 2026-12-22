@@ -1,4 +1,4 @@
-import { designStandsOnPlinth, designVerticalExtent } from '@core/catalog/registry'
+import { designStandsOnPlinth, designVerticalExtent } from '@core/design'
 import { cabinetFootprintSize, frontDirection, placedCabinetRect, placedVerticalInterval } from '@core/footprint'
 import type { WallId } from '@core/room'
 import type { PlacedCabinet, SceneDesign } from '@core/scene'

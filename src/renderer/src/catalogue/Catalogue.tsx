@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
-import type { CabinetKind, DesignKind } from '@core/catalog/registry'
+import type { CabinetKind } from '@core/catalog/registry'
+import type { DesignKind } from '@core/design'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { KindDrawing } from './KindDrawing'

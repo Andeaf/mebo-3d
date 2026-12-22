@@ -1,4 +1,4 @@
-import { designWorktopEligible } from './catalog/registry'
+import { designWorktopEligible } from './design'
 import { cabinetFootprintSize, cabinetOverlapsOthers, placedCabinetRect } from './footprint'
 import { roomContainsRect, roomWallSegments, type WallId } from './room'
 import {

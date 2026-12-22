@@ -6,14 +6,14 @@ import {
   type DoorCount
 } from '@core/cabinet'
 import { DRAWER_CABINET_LIMITS } from '@core/catalog/drawerCabinet'
+import type { DesignOfKind } from '@core/catalog/registry'
 import {
   designFootprintSize,
   designVerticalExtent,
   designWidthLimits,
   designWithWidthMm,
-  isCustomPieceDesign,
-  type DesignOfKind
-} from '@core/catalog/registry'
+  isCustomPieceDesign
+} from '@core/design'
 import { SINK_DOOR_COUNTS } from '@core/catalog/sinkCabinet'
 import type { PlacedCabinet } from '@core/scene'
 import { buildForPlaced, useSelectedCabinet } from '@state/selectors'
