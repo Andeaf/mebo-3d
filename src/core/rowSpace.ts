@@ -5,12 +5,12 @@ import {
   OVERLAP_EPSILON_MM,
   type FloorRect
 } from './footprint'
+import { DEAD_CORNER_CLEARANCE_MM } from './geometry/cornerJoint'
 import type { WallId } from './room'
 import { frameOfCabinet, isHanging, rectOnWall, shareHeight, type WallEnd, type WallFrame } from './rowFrame'
 import type { PlacedCabinet, SceneDesign } from './scene'
 
 export const FRONT_ZONE_MM = 900
-export const CORNER_CLEARANCE_MM = 50
 
 export interface Stretch {
   readonly fromMm: number
@@ -33,8 +33,8 @@ function frontZone(placed: PlacedCabinet): FloorRect {
   const front = frontDirection(placed.rotationDeg)
   if (front.x === 0) {
     return {
-      minX: rect.minX - CORNER_CLEARANCE_MM,
-      maxX: rect.maxX + CORNER_CLEARANCE_MM,
+      minX: rect.minX - DEAD_CORNER_CLEARANCE_MM,
+      maxX: rect.maxX + DEAD_CORNER_CLEARANCE_MM,
       minZ: front.z > 0 ? rect.maxZ : rect.minZ - FRONT_ZONE_MM,
       maxZ: front.z > 0 ? rect.maxZ + FRONT_ZONE_MM : rect.minZ
     }
@@ -42,8 +42,8 @@ function frontZone(placed: PlacedCabinet): FloorRect {
   return {
     minX: front.x > 0 ? rect.maxX : rect.minX - FRONT_ZONE_MM,
     maxX: front.x > 0 ? rect.maxX + FRONT_ZONE_MM : rect.minX,
-    minZ: rect.minZ - CORNER_CLEARANCE_MM,
-    maxZ: rect.maxZ + CORNER_CLEARANCE_MM
+    minZ: rect.minZ - DEAD_CORNER_CLEARANCE_MM,
+    maxZ: rect.maxZ + DEAD_CORNER_CLEARANCE_MM
   }
 }
 
@@ -85,9 +85,9 @@ export function cornerMm(
     const rect = rectOnWall(otherFrame, placedCabinetRect(other))
     const fromCorner = end === 'end' ? rect.fromMm : otherFrame.lengthMm - rect.toMm
     if (besideKitchen || fromCorner < depthMm + FRONT_ZONE_MM - OVERLAP_EPSILON_MM) {
-      limit = Math.max(limit, rect.farMm + CORNER_CLEARANCE_MM)
+      limit = Math.max(limit, rect.farMm + DEAD_CORNER_CLEARANCE_MM)
     }
-    if (rule === 'full' && fromCorner < depthMm + CORNER_CLEARANCE_MM - OVERLAP_EPSILON_MM) {
+    if (rule === 'full' && fromCorner < depthMm + DEAD_CORNER_CLEARANCE_MM - OVERLAP_EPSILON_MM) {
       limit = Math.max(limit, rect.farMm + FRONT_ZONE_MM)
     }
   }
@@ -133,7 +133,7 @@ export function freeStretches(
       continue
     }
     if (overlap(rect.nearMm, rect.farMm, depthMm, depthMm + FRONT_ZONE_MM)) {
-      blocked.push({ fromMm: rect.fromMm - CORNER_CLEARANCE_MM, toMm: rect.toMm + CORNER_CLEARANCE_MM })
+      blocked.push({ fromMm: rect.fromMm - DEAD_CORNER_CLEARANCE_MM, toMm: rect.toMm + DEAD_CORNER_CLEARANCE_MM })
     }
     const zone = rectOnWall(frame, frontZone(other))
     if (overlap(zone.nearMm, zone.farMm, 0, depthMm)) {
