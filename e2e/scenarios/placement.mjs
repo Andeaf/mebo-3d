@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { poll } from '../harness.mjs'
+import { startWith } from '../pieces.mjs'
 import {
   addItem,
   expectTitle,
-  field,
   pressPoint,
   readJson,
   saveTo,
@@ -161,9 +161,7 @@ export async function benchStaysOnWall(world) {
   const session = await world.open()
   const { page } = session
   const path = world.file('Tv.mebo')
-  await addItem(session, 'Maatwerkstuk')
-  await page.locator('.column').getByRole('button', { name: 'Tv-meubel', exact: true }).click()
-  await field(session, 'compartment-widthMm').waitFor()
+  await startWith(session, 'Tv-meubel')
   await page.getByRole('button', { name: 'Klaar', exact: true }).click()
   await page.getByRole('button', { name: 'Bovenaanzicht', exact: true }).click()
   await selectFromPriceList(session, 1)
@@ -196,8 +194,7 @@ export async function pieceRefusals(world) {
   const { page } = session
   await smallWindow(session)
   await addItem(session, 'Onderkast')
-  await addItem(session, 'Maatwerkstuk')
-  await page.locator('.column').getByRole('button', { name: 'Tv-meubel', exact: true }).click()
+  await startWith(session, 'Tv-meubel')
   await page.getByRole('button', { name: 'Klaar', exact: true }).click()
   const full = await saveTo(session, world.file('Vol.mebo'), 'Vol')
   const [unit, bench] = full.scene.cabinets
