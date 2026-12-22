@@ -13,59 +13,60 @@ import {
   spawnPlacement
 } from '@core/snap'
 import { makePlaced } from './footprint.test'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // All cabinets are 600 wide × 560 deep unless stated otherwise.
 const cabA = makePlaced('a', 0, 0)
 
 function scene(...cabinets: ReturnType<typeof makePlaced>[]): SceneDesign {
-  return { room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets }
+  return { room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 }
 
 describe('resolveSnap', () => {
   it('snaps a side within 30 mm flush, aligning fronts with a parallel neighbor', () => {
     // b attempted at (620, 5): 20 mm side gap, 5 mm front offset
-    const result = resolveSnap(makePlaced('b', 620, 5), [cabA])
+    const result = resolveSnap(makePlaced('b', 620, 5), [cabA], 0)
     expect(result).toEqual({ positionX: 600, positionZ: 0, snapped: true })
   })
 
   it('snaps a slightly overlapping side back out to flush', () => {
-    const result = resolveSnap(makePlaced('b', 585, 0), [cabA])
+    const result = resolveSnap(makePlaced('b', 585, 0), [cabA], 0)
     expect(result).toEqual({ positionX: 600, positionZ: 0, snapped: true })
   })
 
   it('does not snap beyond the snap distance', () => {
-    const result = resolveSnap(makePlaced('b', 700, 40), [cabA])
+    const result = resolveSnap(makePlaced('b', 700, 40), [cabA], 0)
     expect(result).toEqual({ positionX: 700, positionZ: 40, snapped: false })
   })
 
   it('snaps a perpendicular cabinet flush without aligning fronts', () => {
     // b rotated 90°: footprint 560 wide; left edge at 595 − 280 = 315, 15 mm from a's side
-    const result = resolveSnap(makePlaced('b', 595, 100, 90), [cabA])
+    const result = resolveSnap(makePlaced('b', 595, 100, 90), [cabA], 0)
     expect(result).toEqual({ positionX: 580, positionZ: 100, snapped: true })
   })
 
   it('ignores side proximity when the cabinets do not face each other on the other axis', () => {
     // b far behind a: x edges are close but z bands are 240 mm apart
-    const result = resolveSnap(makePlaced('b', 610, 800), [cabA])
+    const result = resolveSnap(makePlaced('b', 610, 800), [cabA], 0)
     expect(result.snapped).toBe(false)
   })
 })
 
 describe('resolveNonOverlapping', () => {
   it('keeps a free attempted position (with live snap applied)', () => {
-    const result = resolveNonOverlapping(makePlaced('b', 620, 5), [cabA], createDefaultRoom())
+    const result = resolveNonOverlapping(makePlaced('b', 620, 5), [cabA], createDefaultRoom(), 0)
     expect(result).toEqual({ positionX: 600, positionZ: 0 })
   })
 
   it('resolves a drop on top of a neighbor to the nearest free flush spot', () => {
     // attempted (100, 10) overlaps a; nearest free flush candidate is right of a,
     // and the refine pass clicks the 10 mm front offset into alignment
-    const result = resolveNonOverlapping(makePlaced('b', 100, 10), [cabA], createDefaultRoom())
+    const result = resolveNonOverlapping(makePlaced('b', 100, 10), [cabA], createDefaultRoom(), 0)
     expect(result).toEqual({ positionX: 600, positionZ: 0 })
   })
 
   it('resolves a dead-center drop deterministically', () => {
-    const result = resolveNonOverlapping(makePlaced('b', 0, 0), [cabA], createDefaultRoom())
+    const result = resolveNonOverlapping(makePlaced('b', 0, 0), [cabA], createDefaultRoom(), 0)
     expect(result).toEqual({ positionX: 0, positionZ: -560 })
   })
 
@@ -80,7 +81,7 @@ describe('resolveNonOverlapping', () => {
       makePlaced('back', 0, -560),
       makePlaced('front', 0, 560)
     ]
-    const result = resolveNonOverlapping(makePlaced('b', 0, 0), others, createDefaultRoom())
+    const result = resolveNonOverlapping(makePlaced('b', 0, 0), others, createDefaultRoom(), 0)
     expect(result).toEqual({ positionX: -600, positionZ: -560 })
     expect(
       sceneHasOverlap(scene(...others, makePlaced('b', result!.positionX, result!.positionZ)))
@@ -119,7 +120,7 @@ describe('spawnPlacement', () => {
 
   it('starts back-to-the-wall for an empty room', () => {
     // 3000 mm room, 560 deep cabinet: back flush at z = −1500, centre at −1220.
-    expect(spawnPlacement({ room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets: [] }, defaultDesign)).toEqual({
+    expect(spawnPlacement({ room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets: [], ...WHITE_WITHOUT_PLINTH }, defaultDesign)).toEqual({
       positionX: 0,
       positionZ: -1220,
       rotationDeg: 0

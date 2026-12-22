@@ -8,13 +8,13 @@ import {
   type ProjectMetadata
 } from '@core/project'
 import type { SceneDesign } from '@core/scene'
+import { WHITE_WITHOUT_PLINTH, withoutSchema5Fields } from './sceneFixtures'
 import { createDefaultWorktopSettings, type WorktopSettings } from '@core/worktop'
 
 // Non-default settings on purpose: every field must survive the round trip.
 const worktop: WorktopSettings = {
   enabled: false,
   materialId: 'worktop-oak-40',
-  thicknessMm: 40,
   frontOverhangMm: 45
 }
 
@@ -22,9 +22,10 @@ const scene: SceneDesign = {
   room: { widthMm: 4000, lengthMm: 3000, wallHeightMm: 2600 },
   worktop,
   cabinets: [
-    { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1700, positionZ: -1220, rotationDeg: 0 },
-    { id: 'cab-2', design: createDefaultDesign('drawer-cabinet'), positionX: -1100, positionZ: -1220, rotationDeg: 0 }
-  ]
+    { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1700, positionZ: -1220, rotationDeg: 0, frontMaterialId: null },
+    { id: 'cab-2', design: createDefaultDesign('drawer-cabinet'), positionX: -1100, positionZ: -1220, rotationDeg: 0, frontMaterialId: null }
+  ],
+  ...WHITE_WITHOUT_PLINTH
 }
 
 const metadata: ProjectMetadata = {
@@ -78,13 +79,18 @@ describe('worktop settings in the project file', () => {
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
   })
 
-  it('writes the scene as room, worktop, cabinets and the four settings in a fixed order', () => {
+  it('writes the scene as room, worktop, fronts, plinth, cabinets and the settings in a fixed order', () => {
     const document: unknown = JSON.parse(serializeProject(scene, metadata))
-    expect(Object.keys(node(document, 'scene'))).toEqual(['room', 'worktop', 'cabinets'])
+    expect(Object.keys(node(document, 'scene'))).toEqual([
+      'room',
+      'worktop',
+      'frontMaterialId',
+      'plinth',
+      'cabinets'
+    ])
     expect(Object.keys(node(document, 'scene', 'worktop'))).toEqual([
       'enabled',
       'materialId',
-      'thicknessMm',
       'frontOverhangMm'
     ])
   })
@@ -106,6 +112,7 @@ describe('schema 2 → 3', () => {
     return edited((document) => {
       document.schemaVersion = schemaVersion
       delete node(document, 'scene').worktop
+      withoutSchema5Fields(document)
       const cabinets = node(document, 'scene').cabinets
       if (!Array.isArray(cabinets)) {
         throw new Error('the reference file has no cabinet list')
@@ -116,12 +123,12 @@ describe('schema 2 → 3', () => {
     })
   }
 
-  it('fills the default settings for a v2 file and re-saves it as v4', () => {
+  it('fills the default settings for a v2 file and re-saves it as v5', () => {
     const document = parseProject(olderFile(2))
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene.worktop).toEqual(createDefaultWorktopSettings())
     expect(document.scene.cabinets).toEqual(scene.cabinets)
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 4,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 5,\n')
   })
 
   it('walks a v1 file through every migration', () => {
@@ -134,18 +141,19 @@ describe('schema 2 → 3', () => {
     expectRefusal(
       edited((document) => {
         document.schemaVersion = 2
+        withoutSchema5Fields(document)
       }),
       /scene\.worktop is not a known field in schema 2/
     )
   })
 
-  it('refuses schema 5 as made with a newer version', () => {
+  it('refuses schema 6 as made with a newer version', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 5
+        document.schemaVersion = 6
       }),
       /newer version/,
-      /schema 5/
+      /schema 6/
     )
   })
 })
@@ -187,19 +195,13 @@ describe('corrupt worktop settings are refused, naming the culprit', () => {
     )
     expectRefusal(
       edited((document) => {
-        node(document, 'scene', 'worktop').thicknessMm = '38'
+        node(document, 'scene', 'worktop').frontOverhangMm = '30'
       }),
-      /scene\.worktop\.thicknessMm must be a finite number \(got "38"\)/
+      /scene\.worktop\.frontOverhangMm must be a finite number \(got "30"\)/
     )
   })
 
   it('out-of-range values are refused, never clamped', () => {
-    expectRefusal(
-      edited((document) => {
-        node(document, 'scene', 'worktop').thicknessMm = 80
-      }),
-      /scene\.worktop\.thicknessMm must be between 12 and 60 \(got 80\)/
-    )
     expectRefusal(
       edited((document) => {
         node(document, 'scene', 'worktop').frontOverhangMm = -5
@@ -209,6 +211,12 @@ describe('corrupt worktop settings are refused, naming the culprit', () => {
   })
 
   it('unknown and missing keys', () => {
+    expectRefusal(
+      edited((document) => {
+        node(document, 'scene', 'worktop').thicknessMm = 38
+      }),
+      /scene\.worktop\.thicknessMm is not a known field/
+    )
     expectRefusal(
       edited((document) => {
         node(document, 'scene', 'worktop').edgeProfile = 'postform'

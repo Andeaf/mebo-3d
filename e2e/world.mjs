@@ -23,6 +23,11 @@ export function createWorld(name) {
       sessions.push(session)
       return session
     },
+    openWithCabinet: async (options) => {
+      const session = await world.open(options)
+      await addItem(session, 'Onderkast')
+      return session
+    },
     errors: () => sessions.flatMap((session) => session.errors),
     recoveryExists: (wanted, what) =>
       poll(async () => existsSync(world.recovery), (value) => value === wanted, `recovery file ${wanted}: ${what}`),

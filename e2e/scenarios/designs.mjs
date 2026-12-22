@@ -9,7 +9,6 @@ import {
   setWidth,
   total,
   undoButton,
-  widthField,
   widthsOf
 } from '../world.mjs'
 
@@ -66,10 +65,10 @@ export async function everyKind(world) {
   assert.notEqual(await total(session), before)
   await session.shot('every-kind')
   const saved = await saveTo(session, world.file('Alles.mebo'), 'Alles')
-  assert.equal(saved.schemaVersion, 4)
+  assert.equal(saved.schemaVersion, 5)
   assert.deepEqual(
     saved.scene.cabinets.map((cabinet) => cabinet.design.kind),
-    ['base-cabinet', ...KINDS.map(([, kind]) => kind)]
+    KINDS.map(([, kind]) => kind)
   )
 }
 
@@ -84,14 +83,14 @@ export async function customPiece(world) {
   await page.keyboard.press('Escape')
   await page.getByText('Prijsopbouw').waitFor()
   await session.shot('custom-piece-scene')
-  const { spec } = (await saveTo(session, world.file('Stuk.mebo'), 'Stuk')).scene.cabinets[1].design
+  const { spec } = (await saveTo(session, world.file('Stuk.mebo'), 'Stuk')).scene.cabinets[0].design
   assert.equal(spec.panels.filter((panel) => panel.role === 'divider').length, 2)
   assert.equal(spec.panels.length, 7)
   assert.equal(spec.drawers.length, 1)
 }
 
 export async function saveAndReopen(world) {
-  let session = await world.open()
+  let session = await world.openWithCabinet()
   await setWidth(session, 850)
   await addEveryKind(session)
   await buildPiece(session)
@@ -118,7 +117,7 @@ export async function undoToStart(world) {
   const session = await world.open()
   const { page } = session
   const start = await total(session)
-  const width = await widthField(session).inputValue()
+  await addItem(session, 'Onderkast')
   await setWidth(session, 900)
   await addEveryKind(session)
   await page.getByRole('button', { name: 'Draaien (R)' }).click()
@@ -128,11 +127,11 @@ export async function undoToStart(world) {
   await expectTitle(session, '● Naamloos')
   const end = await total(session)
   const undone = await stepsUntilDisabled(undoButton(session))
-  assert.equal(undone, 17)
+  assert.equal(undone, 18)
   await expectTitle(session, 'Naamloos')
   assert.equal(await total(session), start)
   const base = await saveTo(session, world.file('Begin.mebo'), 'Begin')
-  assert.deepEqual(widthsOf(base), [Number(width)])
+  assert.deepEqual(widthsOf(base), [])
   await session.shot('undone-to-start')
   assert.equal(await stepsUntilDisabled(redoButton(session)), undone)
   assert.equal(await total(session), end)

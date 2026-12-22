@@ -17,7 +17,12 @@ import {
   DRAWER_DOOR_CABINET_LIMITS,
   type DrawerDoorCabinetParams
 } from '@core/catalog/drawerDoorCabinet'
-import type { DesignOfKind } from '@core/catalog/registry'
+import {
+  designFootprintSize,
+  designWidthLimits,
+  designWithWidthMm,
+  type DesignOfKind
+} from '@core/catalog/registry'
 import { TALL_CABINET_LIMITS, type TallCabinetParams } from '@core/catalog/tallCabinet'
 import type { CustomPieceSpec } from '@core/customPiece'
 import { WALL_CABINET_LIMITS, type WallCabinetParams } from '@core/catalog/wallCabinet'
@@ -581,6 +586,20 @@ function PositionFields({ placed }: { readonly placed: PlacedCabinet }): ReactEl
   )
 }
 
+function WidthField({ design }: { readonly design: CabinetDesign }): ReactElement | null {
+  const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
+  const limits = designWidthLimits(design)
+  return limits === null ? null : (
+    <DimensionField
+      labelKey="params.width"
+      value={designFootprintSize(design).widthMm}
+      min={limits.min}
+      max={limits.max}
+      onChange={(widthMm) => updateSelectedDesign(designWithWidthMm(design, widthMm), 'widthMm')}
+    />
+  )
+}
+
 /** Kind → field group. Adding a catalog kind adds one case here. */
 function KindFields({ design }: { readonly design: CabinetDesign }): ReactElement {
   switch (design.kind) {
@@ -594,6 +613,11 @@ function KindFields({ design }: { readonly design: CabinetDesign }): ReactElemen
       return <DrawerCabinetFields design={design} />
     case 'drawer-door-cabinet':
       return <DrawerDoorCabinetFields design={design} />
+    case 'sink-cabinet':
+    case 'oven-hob-cabinet':
+    case 'fridge-column':
+    case 'dishwasher-space':
+      return <WidthField design={design} />
     case 'custom-piece':
       return <CustomPieceSummary spec={design.spec} />
   }

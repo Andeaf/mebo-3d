@@ -33,6 +33,7 @@ import {
 import type { PriceDatabase } from '@core/materials'
 import { quoteForDesign } from '@core/pricing'
 import { drawer, floatingTvUnit, withPresets } from './drawerFixtures'
+import { WHITE } from './sceneFixtures'
 
 /** A 600 × 720 × 560 envelope — the default ladekast's carcass — holding only the given drawers. */
 function block(...drawers: CustomDrawerSpec[]): CustomPieceSpec {
@@ -218,7 +219,7 @@ describe('drawer pricing', () => {
   it('prices every drawer: its boards, its banding, one slide pair and one handle', () => {
     const quote = quoteForDesign(
       { kind: 'custom-piece', spec: block(drawer(), drawer({ id: 'drawer-2', originMm: { x: 2, y: 155 } })) },
-      fixtureDb
+      fixtureDb, WHITE
     )
     // Per drawer (front 596 × 150, 560 deep): slide 500, bay 564 → box 538 outside, 502 inside,
     // sides 100 high. Board: front 0.0894 + sides 0.1 + box front/back 0.1004 = 0.2898 m²;
@@ -241,7 +242,7 @@ describe('a floating TV unit with a drawer', () => {
     expect(build.panels).toHaveLength(12)
     expect(build.panels.filter((panel) => drawerNumberOfPart(panel.id) === 1)).toHaveLength(6)
 
-    const quote = quoteForDesign({ kind: 'custom-piece', spec }, fixtureDb)
+    const quote = quoteForDesign({ kind: 'custom-piece', spec }, fixtureDb, WHITE)
     const quantityOf = (materialId: string): number | undefined =>
       quote.lines.find((line) => line.materialId === materialId)?.quantity
     expect(quantityOf('drawer-slide-pair')).toBe(1)

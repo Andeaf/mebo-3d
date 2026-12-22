@@ -6,6 +6,7 @@ import { parseRecovery, serializeRecovery } from '@core/recovery'
 import { createDefaultRoom } from '@core/room'
 import type { SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 const METADATA: ProjectMetadata = {
   projectName: 'Keuken Jansen',
@@ -26,15 +27,17 @@ function sceneWithPiece(): SceneDesign {
     room: createDefaultRoom(),
     worktop: createDefaultWorktopSettings(),
     cabinets: [
-      { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: 0, positionZ: 0, rotationDeg: 0 },
+      { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: 0, positionZ: 0, rotationDeg: 0, frontMaterialId: null },
       {
         id: 'cab-4',
         design: { kind: CUSTOM_PIECE_KIND, spec: withDrawer.spec },
         positionX: 1500,
         positionZ: 0,
-        rotationDeg: 90
+        rotationDeg: 90,
+        frontMaterialId: null
       }
-    ]
+    ],
+    ...WHITE_WITHOUT_PLINTH
   }
 }
 

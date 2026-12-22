@@ -118,13 +118,16 @@ export function worktopSlabAreaM2(slab: WorktopSlab): number {
  * whose carcass tops all lie within FLUSH_TOLERANCE_MM of each other; a step
  * between two neighbours starts a new stretch.
  */
-function splitAtHeightSteps(members: readonly PlacedCabinet[]): readonly (readonly PlacedCabinet[])[] {
+function splitAtHeightSteps(
+  members: readonly PlacedCabinet[],
+  plinthMm: number
+): readonly (readonly PlacedCabinet[])[] {
   const stretches: PlacedCabinet[][] = []
   let current: PlacedCabinet[] = []
   let lowest = 0
   let highest = 0
   for (const member of members) {
-    const top = placedVerticalInterval(member).topMm
+    const top = placedVerticalInterval(member, plinthMm).topMm
     const fits =
       current.length > 0 &&
       Math.max(highest, top) - Math.min(lowest, top) <= FLUSH_TOLERANCE_MM
@@ -160,6 +163,8 @@ function stretchPiece(
   members: readonly PlacedCabinet[],
   run: ConnectedRun,
   settings: WorktopSettings,
+  thicknessMm: number,
+  plinthMm: number,
   interior: FloorRect
 ): Piece | null {
   const carcass = unionRect(members.map((member) => placedCabinetRect(member)))
@@ -179,11 +184,11 @@ function stretchPiece(
   if (rect === null) {
     return null
   }
-  const bottomMm = Math.max(...members.map((member) => placedVerticalInterval(member).topMm))
+  const bottomMm = Math.max(...members.map((member) => placedVerticalInterval(member, plinthMm).topMm))
   return {
     rect,
     bottomMm,
-    topMm: bottomMm + settings.thicknessMm,
+    topMm: bottomMm + thicknessMm,
     axis: run.axis,
     members,
     orderNumber: orderNumberOf(members),
@@ -312,7 +317,9 @@ function toSlab(piece: Piece, number: number, materialId: string): WorktopSlab {
  * any array order give the same slabs, ids included), never intersecting.
  * Empty when disabled or when no eligible cabinet stands in the scene.
  */
-export function computeWorktops(scene: SceneDesign, settings: WorktopSettings): readonly WorktopSlab[] {
+export function computeWorktops(scene: SceneDesign, thicknessMm: number): readonly WorktopSlab[] {
+  const settings = scene.worktop
+  const plinthMm = scene.plinth.heightMm
   if (!settings.enabled) {
     return []
   }
@@ -328,8 +335,8 @@ export function computeWorktops(scene: SceneDesign, settings: WorktopSettings): 
       const member = byId.get(id)
       return member === undefined ? [] : [member]
     })
-    for (const stretch of splitAtHeightSteps(members)) {
-      const piece = stretchPiece(stretch, run, settings, interior)
+    for (const stretch of splitAtHeightSteps(members, plinthMm)) {
+      const piece = stretchPiece(stretch, run, settings, thicknessMm, plinthMm, interior)
       if (piece !== null) {
         pieces.push(piece)
       }

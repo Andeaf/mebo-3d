@@ -7,7 +7,9 @@ import { elementIdOfPart } from '@core/customPiece'
 import { GeneratedGeometry } from '@core/geometry/GeometrySource'
 import type { PriceDatabase } from '@core/materials'
 import type { PlacedCabinet } from '@core/scene'
-import { buildForDesign } from '@state/selectors'
+import { carcassBottomMm } from '@core/footprint'
+import { buildForPlaced } from '@state/selectors'
+import { useAppStore } from '@state/store'
 import { colorForMaterial, darken, FALLBACK_PANEL_COLOR } from './materialColor'
 
 export const SELECTION_COLOR = '#4f8cff'
@@ -60,7 +62,9 @@ export function PlacedCabinetMesh({
   pointerBlocked,
   dimmed = false
 }: PlacedCabinetMeshProps): ReactElement {
-  const build = buildForDesign(placed.design)
+  const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
+  const plinthMm = useAppStore((state) => state.scene.plinth.heightMm)
+  const build = buildForPlaced({ frontMaterialId }, placed)
   const description = useMemo(() => new GeneratedGeometry(build).describe(), [build])
   const { widthMm, depthMm } = designFootprintSize(placed.design)
   // Panels are generated with y = 0 at the cabinet's own bottom; a wall
@@ -78,7 +82,7 @@ export function PlacedCabinetMesh({
     // World placement: position/rotation in meters around the carcass
     // footprint center; inside, domain mm coordinates are scaled and offset.
     <group
-      position={[placed.positionX / 1000, bottomMm / 1000, placed.positionZ / 1000]}
+      position={[placed.positionX / 1000, carcassBottomMm(placed, plinthMm) / 1000, placed.positionZ / 1000]}
       rotation={[0, (placed.rotationDeg * Math.PI) / 180, 0]}
       onPointerDown={onPointerDown}
       onDoubleClick={onDoubleClick}

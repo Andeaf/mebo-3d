@@ -59,7 +59,7 @@ export function createDefaultWallCabinetParams(): WallCabinetParams {
     widthMm: 600,
     heightMm: 720,
     depthMm: 320,
-    mountingHeightMm: 1450,
+    mountingHeightMm: 1480,
     shelfCount: 2,
     doorCount: 2,
     carcassMaterialId: 'melamine-white-18',

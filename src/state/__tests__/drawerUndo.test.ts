@@ -15,6 +15,7 @@ import {
 import { snapElementMove } from '@core/elementSnap'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { isProjectDirty, useAppStore } from '@state/store'
+import { startWithBaseCabinet } from './startFixture'
 
 /**
  * Phase 10's edits through the real store (under node, like store.test.ts):
@@ -84,7 +85,7 @@ function at(ms: number): void {
 }
 
 beforeEach(() => {
-  store.setState(store.getInitialState(), true)
+  startWithBaseCabinet()
   vi.useFakeTimers()
   at(0)
 })

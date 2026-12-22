@@ -1,36 +1,66 @@
 import { useEffect, type ReactElement } from 'react'
-import { useAppStore } from '@state/store'
-import { useT } from '../i18n'
+import { designFootprintSize } from '@core/catalog/registry'
+import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
+import { useT, type Translate } from '../i18n'
 
-/** How long a refusal stays on screen; a new refusal restarts the clock. */
 const GATE_NOTICE_MS = 3000
+const DETAILED_NOTICE_MS = 7000
 
-/**
- * The strip that says what the placement gate refused: nothing was added,
- * the room did not shrink, the cabinet did not turn or change. Self-
- * dismissing after a few seconds, or on a click. Neutral, not the error
- * red: the document is exactly as it was, nothing went wrong with it.
- */
+function offerText(t: Translate, offer: PendingOffer): string {
+  const mm = String(offer.row.widthMm)
+  return offer.placedOn === null
+    ? t('gate.offerNoRoom')
+        .replaceAll('{mm}', mm)
+        .replace('{width}', String(designFootprintSize(offer.design).widthMm))
+    : t('gate.offerPlaced').replaceAll('{mm}', mm).replace('{wall}', t(`wall.${offer.placedOn}`))
+}
+
+function refusalText(t: Translate, notice: GateNoticeData): string {
+  if (notice.missingMm !== null) {
+    return t('gate.missing').replace('{mm}', String(notice.missingMm))
+  }
+  return t(notice.reason === 'offer' ? 'gate.add' : `gate.${notice.reason}`)
+}
+
 export function GateNotice(): ReactElement | null {
   const t = useT()
   const notice = useAppStore((state) => state.gateNotice)
   const dismiss = useAppStore((state) => state.dismissGateNotice)
-  const nonce = notice?.nonce ?? null
+  const acceptRowOffer = useAppStore((state) => state.acceptRowOffer)
 
   useEffect(() => {
-    if (nonce === null) {
+    if (notice === null || notice.offer !== null) {
       return undefined
     }
-    const timer = window.setTimeout(() => dismiss(nonce), GATE_NOTICE_MS)
+    const detailed = notice.missingMm !== null || notice.reason === 'front-zone'
+    const timer = window.setTimeout(
+      () => dismiss(notice.nonce),
+      detailed ? DETAILED_NOTICE_MS : GATE_NOTICE_MS
+    )
     return () => window.clearTimeout(timer)
-  }, [nonce, dismiss])
+  }, [notice, dismiss])
 
   if (notice === null) {
     return null
   }
+  if (notice.offer !== null) {
+    return (
+      <div className="gate-notice" role="status">
+        <p>{offerText(t, notice.offer)}</p>
+        <div className="gate-notice__actions">
+          <button type="button" onClick={acceptRowOffer}>
+            {t('gate.offerAccept').replace('{mm}', String(notice.offer.row.widthMm))}
+          </button>
+          <button type="button" onClick={() => dismiss(notice.nonce)}>
+            {t('gate.dismiss')}
+          </button>
+        </div>
+      </div>
+    )
+  }
   return (
     <button type="button" className="gate-notice" role="status" onClick={() => dismiss(notice.nonce)}>
-      {t(`gate.${notice.reason}`)}
+      {refusalText(t, notice)}
     </button>
   )
 }

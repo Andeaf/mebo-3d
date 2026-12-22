@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { serializeRecovery } from '@core/recovery'
 import { runRecoveryStartup, type RecoveryChoice, type RecoveryStartupIo } from '@state/recoveryStartup'
 import { isProjectDirty, useAppStore } from '@state/store'
+import { startWithBaseCabinet } from './startFixture'
 
 const store = useAppStore
 const PATH = 'C:\\Klanten\\Keuken.mebo'
@@ -17,7 +18,7 @@ function recoveryText(path: string | null = PATH): string {
     path,
     SAVED_AT
   )
-  store.setState(store.getInitialState(), true)
+  startWithBaseCabinet()
   return text
 }
 
@@ -52,7 +53,7 @@ async function run(overrides: Partial<RecoveryStartupIo>, choice: RecoveryChoice
 }
 
 beforeEach(() => {
-  store.setState(store.getInitialState(), true)
+  startWithBaseCabinet()
 })
 
 afterEach(() => {

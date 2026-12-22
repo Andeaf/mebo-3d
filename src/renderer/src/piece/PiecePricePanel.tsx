@@ -9,9 +9,10 @@ import { MaterialsStatus, QuoteTable } from '../panels/PricePanel'
 export function PiecePricePanel({ design }: { readonly design: CabinetDesign }): ReactElement {
   const t = useT()
   const priceDb = useAppStore((state) => state.priceDb)
+  const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
   const quote = useMemo(
-    () => (priceDb === null ? null : quoteForDesign(design, priceDb)),
-    [design, priceDb]
+    () => (priceDb === null ? null : quoteForDesign(design, priceDb, frontMaterialId)),
+    [design, priceDb, frontMaterialId]
   )
 
   return (

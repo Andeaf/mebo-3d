@@ -6,12 +6,13 @@ import type { PlacedCabinet, RotationDegrees, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { placeWithoutOverlap, resolveNonOverlapping, spawnPlacement, tryPlaceWithoutOverlap } from '@core/snap'
 import { makePlaced } from './footprint.test'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // Default room: 4000 × 3000 interior, so x ∈ [−2000, 2000], z ∈ [−1500, 1500].
 const room = createDefaultRoom()
 
 function scene(roomDesign: RoomDesign, ...cabinets: PlacedCabinet[]): SceneDesign {
-  return { room: roomDesign, worktop: createDefaultWorktopSettings(), cabinets }
+  return { room: roomDesign, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 }
 
 /** Every cabinet in the scene is inside the room and free of overlaps. */
@@ -27,29 +28,29 @@ function sceneIsLegal(design: SceneDesign): boolean {
 describe('containment in the gate', () => {
   it('pulls an attempted position outside the room back inside, flush to the wall', () => {
     // Dropped far beyond the right wall: 600 wide → centre clamps to 1700.
-    const result = resolveNonOverlapping(makePlaced('b', 9000, 0), [], room)
+    const result = resolveNonOverlapping(makePlaced('b', 9000, 0), [], room, 0)
     expect(result).toEqual({ positionX: 1700, positionZ: 0 })
   })
 
   it('resolves a drop straddling a wall to flush against it', () => {
     // Half outside the back wall (centre −1400, depth 560 → minZ −1680).
-    const result = resolveNonOverlapping(makePlaced('b', 0, -1400), [], room)
+    const result = resolveNonOverlapping(makePlaced('b', 0, -1400), [], room, 0)
     expect(result).toEqual({ positionX: 0, positionZ: -1220 })
   })
 
   it('clamps both axes at once in a corner', () => {
-    const result = resolveNonOverlapping(makePlaced('b', -9000, 9000), [], room)
+    const result = resolveNonOverlapping(makePlaced('b', -9000, 9000), [], room, 0)
     expect(result).toEqual({ positionX: -1700, positionZ: 1220 })
   })
 
   it('accounts for the rotated footprint when clamping', () => {
     // Rotated 90°: footprint is 560 wide × 600 deep.
-    const result = resolveNonOverlapping(makePlaced('b', 9000, 9000, 90), [], room)
+    const result = resolveNonOverlapping(makePlaced('b', 9000, 9000, 90), [], room, 0)
     expect(result).toEqual({ positionX: 1720, positionZ: 1200 })
   })
 
   it('keeps a legal position untouched', () => {
-    expect(resolveNonOverlapping(makePlaced('b', 500, 200), [], room)).toEqual({
+    expect(resolveNonOverlapping(makePlaced('b', 500, 200), [], room, 0)).toEqual({
       positionX: 500,
       positionZ: 200
     })
@@ -72,7 +73,7 @@ describe('containment in the gate', () => {
 
   it('resolves a drop that is both out of the room and on a neighbour', () => {
     const neighbour = makePlaced('a', 1700, 0) // already flush to the right wall
-    const result = resolveNonOverlapping(makePlaced('b', 9000, 0), [neighbour], room)
+    const result = resolveNonOverlapping(makePlaced('b', 9000, 0), [neighbour], room, 0)
     expect(result).not.toBeNull()
     const placed = makePlaced('b', result!.positionX, result!.positionZ)
     expect(roomContainsRect(room, placedCabinetRect(placed))).toBe(true)
@@ -91,7 +92,7 @@ describe('containment in the gate', () => {
     const full = scene(small, ...packed)
     expect(sceneIsLegal(full)).toBe(true)
 
-    expect(resolveNonOverlapping(makePlaced('extra', 0, 0), packed, small)).toBeNull()
+    expect(resolveNonOverlapping(makePlaced('extra', 0, 0), packed, small, 0)).toBeNull()
     // The gate rejects the whole update instead of breaking the invariant:
     // null from the try variant, the same scene reference from the plain one.
     expect(tryPlaceWithoutOverlap(full, makePlaced('extra', 0, 0))).toBeNull()
@@ -130,7 +131,8 @@ describe('spawning inside the room', () => {
         design,
         positionX: spawn.positionX,
         positionZ: spawn.positionZ,
-        rotationDeg: spawn.rotationDeg
+        rotationDeg: spawn.rotationDeg,
+        frontMaterialId: null
       })
     }
     expect(current.cabinets.length).toBeGreaterThan(0)
@@ -149,7 +151,8 @@ describe('spawning inside the room', () => {
       design,
       positionX: spawn.positionX,
       positionZ: spawn.positionZ,
-      rotationDeg: spawn.rotationDeg
+      rotationDeg: spawn.rotationDeg,
+      frontMaterialId: null
     })
     expect(sceneIsLegal(placed)).toBe(true)
   })

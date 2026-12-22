@@ -24,8 +24,9 @@ import {
   type PlacedCabinet,
   type SceneDesign
 } from './scene'
+import { validatePlinthSettings, type PlinthSettings } from './plinth'
 import type { Vec2, Vec3 } from './units'
-import { createDefaultWorktopSettings, validateWorktopSettings, type WorktopSettings } from './worktop'
+import { validateWorktopSettings, type WorktopSettings } from './worktop'
 
 /**
  * The `.mebo` project file: the scene plus a small metadata envelope, as
@@ -54,10 +55,12 @@ import { createDefaultWorktopSettings, validateWorktopSettings, type WorktopSett
  * piece design shape `{ kind: 'custom-piece', spec }`; 3 = Phase 7 adds
  * `scene.worktop` (the worktop settings — the slabs are derived, not stored);
  * 4 = Phase 10 adds the ladekast's shallow-drawer params and the custom
- * piece's `drawers` list (the new drawer-door kind needs no format change).
+ * piece's `drawers` list (the new drawer-door kind needs no format change);
+ * 5 = the front materials, the plinth settings, and the worktop thickness
+ * moved to the worktop material.
  */
 
-export const PROJECT_SCHEMA_VERSION = 4
+export const PROJECT_SCHEMA_VERSION = 5
 export const PROJECT_FILE_EXTENSION = 'mebo'
 
 export interface ProjectMetadata {
@@ -107,7 +110,7 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
     return {
       ...record,
       schemaVersion: 3,
-      scene: { ...scene, worktop: createDefaultWorktopSettings() }
+      scene: { ...scene, worktop: { ...V3_WORKTOP } }
     }
   },
   // 3 → 4: drawers (Phase 10). A v3 ladekast gets its layout and a v3 custom
@@ -119,8 +122,20 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
       ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo4(entry, index))
       : scene.cabinets
     return { ...record, schemaVersion: 4, scene: { ...scene, cabinets } }
-  }
+  },
+  migrateTo5
 ]
+
+const V3_WORKTOP = {
+  enabled: true,
+  materialId: 'worktop-hpl-38',
+  thicknessMm: 38,
+  frontOverhangMm: 30
+} as const
+
+const V4_FRONT_MATERIAL_ID = 'melamine-white-18'
+const V4_PLINTH = { heightMm: 0, materialId: 'melamine-white-18' } as const
+const V4_WORKTOP_THICKNESS = { min: 12, max: 60 } as const
 
 /**
  * A v3 ladekast had equal fronts, so it gets no shallow drawers and a dormant
@@ -160,6 +175,80 @@ function migrateCabinetTo4(entry: unknown, index: number): unknown {
     return { ...entry, design: { ...design, spec: { ...design.spec, drawers: [] } } }
   }
   return entry
+}
+
+function v4CarcassMaterialOf(entry: unknown): string | null {
+  if (!isRecord(entry) || !isRecord(entry.design) || !isRecord(entry.design.params)) {
+    return null
+  }
+  const materialId = entry.design.params.carcassMaterialId
+  return typeof materialId === 'string' ? materialId : null
+}
+
+function mostUsed(ids: readonly (string | null)[]): string | null {
+  const counts = new Map<string, number>()
+  for (const id of ids) {
+    if (id !== null) {
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+  }
+  let best: string | null = null
+  for (const [id, count] of counts) {
+    if (best === null || count > (counts.get(best) ?? 0)) {
+      best = id
+    }
+  }
+  return best
+}
+
+function migrateWorktopTo5(worktop: unknown): unknown {
+  if (!isRecord(worktop)) {
+    return worktop
+  }
+  const { thicknessMm, ...rest } = worktop
+  const thickness = requireFiniteNumber(thicknessMm, 'scene.worktop.thicknessMm')
+  const { min, max } = V4_WORKTOP_THICKNESS
+  if (thickness < min || thickness > max) {
+    fail(`scene.worktop.thicknessMm must be between ${min} and ${max} (got ${thickness})`)
+  }
+  return rest
+}
+
+function migrateTo5(document: unknown): unknown {
+  const record = requireRecord(document, 'project file')
+  const scene = requireRecord(record.scene, 'scene')
+  for (const key of ['frontMaterialId', 'plinth']) {
+    if (scene[key] !== undefined) {
+      fail(`scene.${key} is not a known field in schema 4`)
+    }
+  }
+  const entries: readonly unknown[] = Array.isArray(scene.cabinets) ? scene.cabinets : []
+  const carcassIds = entries.map(v4CarcassMaterialOf)
+  const frontMaterialId = mostUsed(carcassIds) ?? V4_FRONT_MATERIAL_ID
+  const cabinets = Array.isArray(scene.cabinets)
+    ? entries.map((entry, index) => {
+        if (!isRecord(entry)) {
+          return entry
+        }
+        if (entry.frontMaterialId !== undefined) {
+          const label = typeof entry.id === 'string' ? `cabinet ${entry.id}: ` : ''
+          fail(`${label}scene.cabinets[${index}].frontMaterialId is not a known field in schema 4`)
+        }
+        const own = carcassIds[index]
+        return { ...entry, frontMaterialId: own === frontMaterialId ? null : own }
+      })
+    : scene.cabinets
+  return {
+    ...record,
+    schemaVersion: 5,
+    scene: {
+      ...scene,
+      worktop: migrateWorktopTo5(scene.worktop),
+      frontMaterialId,
+      plinth: { ...V4_PLINTH },
+      cabinets
+    }
+  }
 }
 
 function migrateToCurrent(document: unknown, from: number): unknown {
@@ -244,15 +333,17 @@ export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata):
       worktop: {
         enabled: scene.worktop.enabled,
         materialId: scene.worktop.materialId,
-        thicknessMm: scene.worktop.thicknessMm,
         frontOverhangMm: scene.worktop.frontOverhangMm
       },
+      frontMaterialId: scene.frontMaterialId,
+      plinth: { heightMm: scene.plinth.heightMm, materialId: scene.plinth.materialId },
       cabinets: scene.cabinets.map((cabinet) => ({
         id: cabinet.id,
         design: serializeDesign(cabinet.design),
         positionX: cabinet.positionX,
         positionZ: cabinet.positionZ,
-        rotationDeg: cabinet.rotationDeg
+        rotationDeg: cabinet.rotationDeg,
+        frontMaterialId: cabinet.frontMaterialId
       }))
     }
   }
@@ -264,10 +355,11 @@ export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata):
 
 const DOCUMENT_KEYS = ['schemaVersion', 'metadata', 'scene'] as const
 const METADATA_KEYS = ['projectName', 'createdAt', 'modifiedAt', 'appVersion'] as const
-const SCENE_KEYS = ['room', 'worktop', 'cabinets'] as const
+const SCENE_KEYS = ['room', 'worktop', 'frontMaterialId', 'plinth', 'cabinets'] as const
+const PLINTH_KEYS = ['heightMm', 'materialId'] as const
 const ROOM_KEYS = ['widthMm', 'lengthMm', 'wallHeightMm'] as const
-const WORKTOP_KEYS = ['enabled', 'materialId', 'thicknessMm', 'frontOverhangMm'] as const
-const CABINET_KEYS = ['id', 'design', 'positionX', 'positionZ', 'rotationDeg'] as const
+const WORKTOP_KEYS = ['enabled', 'materialId', 'frontOverhangMm'] as const
+const CABINET_KEYS = ['id', 'design', 'positionX', 'positionZ', 'rotationDeg', 'frontMaterialId'] as const
 const DESIGN_KEYS = ['kind', 'params'] as const
 const CUSTOM_DESIGN_KEYS = ['kind', 'spec'] as const
 const SPEC_KEYS = [
@@ -445,10 +537,24 @@ function decodeWorktop(raw: unknown): WorktopSettings {
     enabled: requireBoolean(record.enabled, `${path}.enabled`),
     // Never checked against the database: prices are not in the file.
     materialId: requireString(record.materialId, `${path}.materialId`),
-    thicknessMm: requireFiniteNumber(record.thicknessMm, `${path}.thicknessMm`),
     frontOverhangMm: requireFiniteNumber(record.frontOverhangMm, `${path}.frontOverhangMm`)
   }
   const errors = validateWorktopSettings(settings)
+  if (errors.length > 0) {
+    fail(errors.map((error) => `${path}.${error}`).join('; '))
+  }
+  return settings
+}
+
+function decodePlinth(raw: unknown): PlinthSettings {
+  const path = 'scene.plinth'
+  const record = requireRecord(raw, path)
+  rejectUnknownKeys(record, path, PLINTH_KEYS)
+  const settings: PlinthSettings = {
+    heightMm: requireFiniteNumber(record.heightMm, `${path}.heightMm`),
+    materialId: requireString(record.materialId, `${path}.materialId`)
+  }
+  const errors = validatePlinthSettings(settings)
   if (errors.length > 0) {
     fail(errors.map((error) => `${path}.${error}`).join('; '))
   }
@@ -615,12 +721,21 @@ function decodeCabinet(raw: unknown, index: number, seen: Set<string>): PlacedCa
         `${path}.rotationDeg must be one of ${ROTATION_DEGREES.join(', ')} (got ${show(rotationDeg)})`
       )
     }
+    const design = decodeCabinetDesign(record.design, `${path}.design`)
+    const frontMaterialId =
+      record.frontMaterialId === null
+        ? null
+        : requireString(record.frontMaterialId, `${path}.frontMaterialId`)
+    if (isCustomPieceDesign(design) && frontMaterialId !== null) {
+      fail(`${path}.frontMaterialId must be null on a custom piece`)
+    }
     return {
       id,
-      design: decodeCabinetDesign(record.design, `${path}.design`),
+      design,
       positionX: requireFiniteNumber(record.positionX, `${path}.positionX`),
       positionZ: requireFiniteNumber(record.positionZ, `${path}.positionZ`),
-      rotationDeg
+      rotationDeg,
+      frontMaterialId
     }
   })
 }
@@ -630,6 +745,8 @@ function decodeScene(raw: unknown): SceneDesign {
   rejectUnknownKeys(record, 'scene', SCENE_KEYS)
   const room = decodeRoom(record.room)
   const worktop = decodeWorktop(record.worktop)
+  const frontMaterialId = requireString(record.frontMaterialId, 'scene.frontMaterialId')
+  const plinth = decodePlinth(record.plinth)
   if (record.cabinets === undefined) {
     fail('scene.cabinets is missing')
   }
@@ -638,7 +755,7 @@ function decodeScene(raw: unknown): SceneDesign {
   }
   const seen = new Set<string>()
   const cabinets = record.cabinets.map((entry: unknown, index) => decodeCabinet(entry, index, seen))
-  const scene: SceneDesign = { room, worktop, cabinets }
+  const scene: SceneDesign = { room, worktop, frontMaterialId, plinth, cabinets }
 
   // Rule 10, applied to the file: refuse rather than repair.
   const pair = firstOverlappingPair(scene)

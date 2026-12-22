@@ -81,7 +81,7 @@ describe('calculateQuote', () => {
   })
 
   it('is exposed as a pure (design, price database) → quote function', () => {
-    const quote = quoteForDesign({ kind: 'base-cabinet', params }, fixtureDb)
+    const quote = quoteForDesign({ kind: 'base-cabinet', params }, fixtureDb, 'board-a')
     expect(quote.totalEur).toBeCloseTo(42.76224, 6)
   })
 })

@@ -22,6 +22,7 @@ import {
   type CustomPieceSpec
 } from '@core/customPiece'
 import { cabinetFootprintSize } from '@core/footprint'
+import { WHITE } from './sceneFixtures'
 
 // Every assertion here runs for the whole catalog, so a new kind is covered
 // the moment it is registered.
@@ -39,7 +40,7 @@ describe('catalog registry', () => {
       const design = createDefaultDesign(kind)
       expect(design.kind).toBe(kind)
       expect(validateDesign(design)).toEqual([])
-      expect(generateCabinet(design).panels.length).toBeGreaterThan(0)
+      expect(generateCabinet(design, WHITE).panels.length).toBeGreaterThan(0)
     }
   })
 
@@ -147,7 +148,7 @@ describe('custom pieces dispatch outside the registry', () => {
   })
 
   it('answers the five helpers from its spec', () => {
-    expect(generateCabinet(design)).toEqual(generateCustomPiece(spec))
+    expect(generateCabinet(design, WHITE)).toEqual(generateCustomPiece(spec))
     expect(validateDesign(design)).toEqual([])
     expect(validateDesign({ kind: 'custom-piece', spec: { ...spec, widthMm: 5 } })[0]).toMatch(/widthMm/)
     expect(designFootprintSize(design)).toEqual({ widthMm: 1500, depthMm: 450 })
@@ -163,7 +164,7 @@ describe('custom pieces dispatch outside the registry', () => {
 describe('generateCabinet dispatch', () => {
   it('matches a direct call to the base cabinet generator', () => {
     const params = createDefaultBaseCabinetParams()
-    expect(generateCabinet({ kind: 'base-cabinet', params })).toEqual(generateBaseCabinet(params))
+    expect(generateCabinet({ kind: 'base-cabinet', params }, WHITE)).toEqual(generateBaseCabinet(params))
   })
 
   it('stands the base cabinet on the floor', () => {

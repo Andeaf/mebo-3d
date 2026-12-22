@@ -7,6 +7,7 @@ import { PROJECT_SCHEMA_VERSION, type ProjectDocument } from '@core/project'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { COALESCE_WINDOW_MS } from '@state/history'
 import { isProjectDirty, useAppStore } from '@state/store'
+import { startWithBaseCabinet } from './startFixture'
 
 /**
  * The zustand store under node: no React, no DOM (the localStorage reads
@@ -73,7 +74,7 @@ function at(ms: number): void {
 }
 
 beforeEach(() => {
-  store.setState(store.getInitialState(), true)
+  startWithBaseCabinet()
   vi.useFakeTimers()
   at(0)
 })
@@ -268,12 +269,12 @@ describe('coalescing bursts', () => {
     expect(pastLength()).toBe(1)
     const worktop = state().scene.worktop
     at(200)
-    state().updateWorktop({ ...worktop, thicknessMm: 40 }, 'thicknessMm')
+    state().updateWorktop({ ...worktop, frontOverhangMm: 40 }, 'frontOverhangMm')
     at(300)
-    state().updateWorktop({ ...worktop, thicknessMm: 42 }, 'thicknessMm')
+    state().updateWorktop({ ...worktop, frontOverhangMm: 42 }, 'frontOverhangMm')
     expect(pastLength()).toBe(2)
     state().undo()
-    expect(state().scene.worktop.thicknessMm).toBe(38)
+    expect(state().scene.worktop.frontOverhangMm).toBe(30)
     expect(state().scene.room.widthMm).toBe(4200)
   })
 
@@ -350,13 +351,13 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'room', nonce: 1 })
+    expect(state().gateNotice).toMatchObject({ reason: 'room', nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(false)
     // Held against the wall: every further refusal is a NEW notice (restarts the strip).
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'room', nonce: 2 })
+    expect(state().gateNotice).toMatchObject({ reason: 'room', nonce: 2 })
   })
 
   it('a refused add raises the add notice and consumes no id', () => {
@@ -365,14 +366,14 @@ describe('rejected updates', () => {
     const entries = pastLength()
     const nextNumber = state().nextCabinetNumber
     state().addCabinet('base-cabinet')
-    expect(state().gateNotice).toEqual({ reason: 'add', nonce: 1 })
+    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(state().nextCabinetNumber).toBe(nextNumber)
     state().duplicateSelected()
-    expect(state().gateNotice).toEqual({ reason: 'add', nonce: 2 })
+    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 2 })
     state().addCustomPiece('Maatwerk')
-    expect(state().gateNotice).toEqual({ reason: 'add', nonce: 3 })
+    expect(state().gateNotice).toMatchObject({ reason: 'add', nonce: 3 })
     expect(state().editor.editingPieceId).toBeNull()
     expect(state().scene).toBe(before)
   })
@@ -382,11 +383,11 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().rotateSelected()
-    expect(state().gateNotice).toEqual({ reason: 'rotate', nonce: 1 })
+    expect(state().gateNotice).toMatchObject({ reason: 'rotate', nonce: 1 })
     expect(state().scene).toBe(before)
     // Widening the 800-wide filler to 1200 fits nowhere.
     state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200 } }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'change', nonce: 2 })
+    expect(state().gateNotice).toMatchObject({ reason: 'change', nonce: 2 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(true) // it was dirty before; a refusal changes nothing
@@ -649,7 +650,7 @@ describe('scene-level movement through the gate', () => {
 
     state().beginGesture()
     state().moveSelectedVertically(950) // its interval 950–1670 would meet cab-1's 0–1000
-    expect(mountingOf()).toBe(1450)
+    expect(mountingOf()).toBe(1480)
     state().moveSelectedVertically(1000) // flush stacking is not overlap
     expect(mountingOf()).toBe(1000)
     state().moveSelectedVertically(800) // clamps to the kind's minimum, 900: colliding, so skipped
@@ -660,7 +661,7 @@ describe('scene-level movement through the gate', () => {
     state().endGesture()
     expect(pastLength()).toBe(entries + 1)
     state().undo()
-    expect(mountingOf()).toBe(1450)
+    expect(mountingOf()).toBe(1480)
   })
 
   it('a hanging custom piece moves vertically; a floor-standing one does not', () => {

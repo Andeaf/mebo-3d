@@ -1,5 +1,5 @@
 import type { CabinetDesign } from './cabinet'
-import { designFootprintSize, designVerticalExtent } from './catalog/registry'
+import { designFootprintSize, designStandsOnPlinth, designVerticalExtent } from './catalog/registry'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from './scene'
 
 /**
@@ -103,8 +103,16 @@ export function frontFaceCoordinate(placed: PlacedCabinet): number {
  * (a wall cabinet reads its own mounting-height param). Placements never
  * store an elevation, so this is the only way to ask how high a cabinet sits.
  */
-export function placedVerticalInterval(placed: PlacedCabinet): VerticalExtentMm {
-  return designVerticalExtent(placed.design)
+export function placedVerticalInterval(placed: PlacedCabinet, plinthMm: number): VerticalExtentMm {
+  const extent = designVerticalExtent(placed.design)
+  return designStandsOnPlinth(placed.design)
+    ? { bottomMm: extent.bottomMm, topMm: extent.topMm + plinthMm }
+    : extent
+}
+
+export function carcassBottomMm(placed: PlacedCabinet, plinthMm: number): number {
+  const { bottomMm } = designVerticalExtent(placed.design)
+  return designStandsOnPlinth(placed.design) ? bottomMm + plinthMm : bottomMm
 }
 
 /** Flush contact is NOT overlap: rects must intrude beyond this on both axes. */
@@ -126,25 +134,26 @@ export function intervalsOverlapMm(a: VerticalExtentMm, b: VerticalExtentMm): bo
  * Two cabinets collide only when they share floor AND height: a wall cabinet
  * hanging over a base run occupies the same rect but a disjoint interval.
  */
-export function placedCabinetsCollide(a: PlacedCabinet, b: PlacedCabinet): boolean {
+export function placedCabinetsCollide(a: PlacedCabinet, b: PlacedCabinet, plinthMm: number): boolean {
   return (
     rectsOverlap(placedCabinetRect(a), placedCabinetRect(b)) &&
-    intervalsOverlapMm(placedVerticalInterval(a), placedVerticalInterval(b))
+    intervalsOverlapMm(placedVerticalInterval(a, plinthMm), placedVerticalInterval(b, plinthMm))
   )
 }
 
 export function cabinetOverlapsOthers(
   placed: PlacedCabinet,
-  others: readonly PlacedCabinet[]
+  others: readonly PlacedCabinet[],
+  plinthMm: number
 ): boolean {
-  return others.some((other) => other.id !== placed.id && placedCabinetsCollide(placed, other))
+  return others.some((other) => other.id !== placed.id && placedCabinetsCollide(placed, other, plinthMm))
 }
 
 export function firstOverlappingPair(scene: SceneDesign): readonly [string, string] | null {
   const cabinets = scene.cabinets
   for (let i = 0; i < cabinets.length; i += 1) {
     for (let j = i + 1; j < cabinets.length; j += 1) {
-      if (placedCabinetsCollide(cabinets[i], cabinets[j])) {
+      if (placedCabinetsCollide(cabinets[i], cabinets[j], scene.plinth.heightMm)) {
         return [cabinets[i].id, cabinets[j].id]
       }
     }

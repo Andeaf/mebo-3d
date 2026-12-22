@@ -27,6 +27,7 @@ import { quoteForScene } from '@core/scenePricing'
 import { connectedRuns, placeWithoutOverlap, spawnPlacement } from '@core/snap'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { computeWorktops } from '@core/worktopLayout'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // Default: 600 × 720 × 560 mm, a 150 mm drawer front, 1 shelf, 1 door.
 const defaults = createDefaultDrawerDoorCabinetParams()
@@ -249,9 +250,9 @@ describe('the onderkast met lade in a run', () => {
     const worktop = createDefaultWorktopSettings()
     const base: CabinetDesign = createDefaultDesign('base-cabinet')
     const combined: CabinetDesign = createDefaultDesign('drawer-door-cabinet')
-    let scene: SceneDesign = { room, worktop, cabinets: [] }
-    scene = placeWithoutOverlap(scene, { id: 'cab-1', design: base, ...spawnPlacement(scene, base) })
-    scene = placeWithoutOverlap(scene, { id: 'cab-2', design: combined, ...spawnPlacement(scene, combined) })
+    let scene: SceneDesign = { room, worktop, cabinets: [], ...WHITE_WITHOUT_PLINTH }
+    scene = placeWithoutOverlap(scene, { id: 'cab-1', design: base, ...spawnPlacement(scene, base), frontMaterialId: null })
+    scene = placeWithoutOverlap(scene, { id: 'cab-2', design: combined, ...spawnPlacement(scene, combined), frontMaterialId: null })
     expect(scene.cabinets).toHaveLength(2)
     const [first, second] = scene.cabinets
     // Flush side to side, fronts aligned, both backs on the back wall.
@@ -263,7 +264,7 @@ describe('the onderkast met lade in a run', () => {
     expect(runs).toHaveLength(1)
     expect(runs[0].memberIds).toEqual(['cab-1', 'cab-2'])
 
-    const slabs = computeWorktops(scene, scene.worktop)
+    const slabs = computeWorktops(scene, 38)
     expect(slabs).toHaveLength(1)
     expect(slabs[0].lengthMm).toBe(1200)
     expect(slabs[0].memberIds).toEqual(['cab-1', 'cab-2'])

@@ -16,6 +16,7 @@ import {
 } from '@core/project'
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
+import { withoutSchema5Fields, WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // A TV unit built through the presets (carcass, shelf, two fronts) with
 // hinges and handles, standing in a 5000 × 4000 room beside a base cabinet
@@ -62,12 +63,12 @@ const hangingShelves: CabinetDesign = {
 }
 
 const cabinets: readonly PlacedCabinet[] = [
-  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0 },
-  { id: 'cab-2', design: piece, positionX: -300, positionZ: -1800, rotationDeg: 0 },
-  { id: 'cab-3', design: hangingShelves, positionX: -300, positionZ: -1875, rotationDeg: 0 }
+  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-2', design: piece, positionX: -300, positionZ: -1800, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-3', design: hangingShelves, positionX: -300, positionZ: -1875, rotationDeg: 0, frontMaterialId: null }
 ]
 
-const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets }
+const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 
 const metadata: ProjectMetadata = {
   projectName: 'Woonkamer De Vries',
@@ -133,7 +134,7 @@ describe('custom pieces round-trip through the project file', () => {
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
-    expect(text).toContain('\n  "schemaVersion": 4,\n')
+    expect(text).toContain('\n  "schemaVersion": 5,\n')
   })
 
   it('writes the spec, its panels and their nested objects in a fixed key order', () => {
@@ -185,23 +186,24 @@ describe('custom pieces round-trip through the project file', () => {
   })
 })
 
-describe('schema 1 → 2 → 3 → 4', () => {
-  it('opens a Phase 5 file through the stamping migrations and re-saves it as v4', () => {
+describe('schema 1 → 2 → 3 → 4 → 5', () => {
+  it('opens a Phase 5 file through the stamping migrations and re-saves it as v5', () => {
     // A Phase 5 writer knew neither custom pieces nor worktop settings; the
     // migrated file gets the default settings, which the fixture also carries.
-    const catalogOnly: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets: [cabinets[0]] }
+    const catalogOnly: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets: [cabinets[0]], ...WHITE_WITHOUT_PLINTH }
     const root: unknown = JSON.parse(serializeProject(catalogOnly, metadata))
     node(root).schemaVersion = 1
     delete node(root, 'scene').worktop
+    withoutSchema5Fields(node(root))
     const v1 = JSON.stringify(root)
     expect(v1).toContain('"schemaVersion":1')
     const document = parseProject(v1)
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene).toEqual(catalogOnly)
-    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 4')
+    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 5')
   })
 
-  it('still refuses schema 0 (no migration) and schema 5 (newer)', () => {
+  it('still refuses schema 0 (no migration) and schema 6 (newer)', () => {
     expectRefusal(
       edited((document) => {
         document.schemaVersion = 0
@@ -210,7 +212,7 @@ describe('schema 1 → 2 → 3 → 4', () => {
     )
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 5
+        document.schemaVersion = 6
       }),
       /newer version/
     )

@@ -26,7 +26,7 @@ async function type(session, input, text, key = 'Enter') {
 }
 
 export async function typedValueStaysWithItsCabinet(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
   const width = widthField(session)
   await addItem(session, 'Onderkast')
@@ -88,7 +88,7 @@ export async function typedValueStaysWithItsPanel(world) {
 }
 
 export async function flowsTakeTheTypedValue(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const width = widthField(session)
   const path = world.file('Getypt.mebo')
   await width.fill('950')
@@ -101,6 +101,7 @@ export async function flowsTakeTheTypedValue(world) {
   await session.menu('CmdOrCtrl+N')
   await expectTitle(session, 'Naamloos')
   assert.deepEqual(widthsOf(readJson(path)), [900])
+  await addItem(session, 'Onderkast')
   await width.fill('850')
   await session.answer('message', 2)
   await session.menu('CmdOrCtrl+O')
@@ -110,7 +111,7 @@ export async function flowsTakeTheTypedValue(world) {
 }
 
 export async function closingTakesTheTypedValue(world) {
-  let session = await world.open()
+  let session = await world.openWithCabinet()
   const path = world.file('Dicht.mebo')
   await widthField(session).fill('950')
   await sleep(150)
@@ -119,7 +120,10 @@ export async function closingTakesTheTypedValue(world) {
   await session.closeWindow()
   await expectExit(session)
   assert.deepEqual(widthsOf(readJson(path)), [950])
-  session = await world.open()
+  session = await world.open({ file: path })
+  await expectTitle(session, 'Dicht')
+  const [at] = await cabinetPositions(session)
+  await session.page.mouse.click(...at)
   await widthField(session).fill('abc')
   await sleep(150)
   await session.closeWindow()
@@ -127,8 +131,11 @@ export async function closingTakesTheTypedValue(world) {
 }
 
 export async function invalidTextChangesNothing(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
+  await session.answer('save', world.file('Leeg.mebo'))
+  await session.menu('CmdOrCtrl+S')
+  await expectTitle(session, 'Leeg')
   for (const id of ['dim-params.width', 'dim-params.height', 'dim-params.depth', 'position-x', 'position-z']) {
     const input = field(session, id)
     const before = await input.inputValue()
@@ -139,12 +146,13 @@ export async function invalidTextChangesNothing(world) {
   }
   await sleep(150)
   assert.equal(await isDirty(session), false)
+  await page.locator('.toolbar__button--icon').first().click()
   assert.ok(await page.locator('.toolbar__button--icon').first().isDisabled())
 }
 
 export async function numbersReadTheSameEverywhere(world) {
   for (const locale of ['nl-NL', 'en-US']) {
-    const session = await world.open({ extraArgs: [`--lang=${locale}`] })
+    const session = await world.openWithCabinet({ extraArgs: [`--lang=${locale}`] })
     const width = widthField(session)
     for (const [text, value] of [
       ['600,5', '601'],
@@ -169,7 +177,7 @@ export async function numbersReadTheSameEverywhere(world) {
 }
 
 export async function enterCommitsEscapeCancels(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
   const width = widthField(session)
   await type(session, width, '950')
@@ -185,7 +193,7 @@ export async function enterCommitsEscapeCancels(world) {
 }
 
 export async function undoAfterSliderAndDropdown(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
   const width = widthField(session)
   const x = field(session, 'position-x')
@@ -220,7 +228,7 @@ export async function undoAfterSliderAndDropdown(world) {
 }
 
 export async function typedTextKeepsItsOwnUndo(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
   const width = widthField(session)
   for (const value of ['900', '1000']) {

@@ -5,13 +5,12 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import {
   designMountingHeightMm,
-  designVerticalExtent,
   designWithMountingHeightMm,
   isCustomPieceDesign
 } from '@core/catalog/registry'
 import { elementAnchor, nudgeElement, CUSTOM_PIECE_KIND } from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
-import { placedCabinetRect, placedVerticalInterval } from '@core/footprint'
+import { carcassBottomMm, placedCabinetRect, placedVerticalInterval } from '@core/footprint'
 import { roomInteriorRect } from '@core/room'
 import { findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { useWorktops } from '@state/selectors'
@@ -152,7 +151,7 @@ function SceneContents(): ReactElement {
     if (event.button !== 0) {
       return
     }
-    const plane = planeAtHeight(designVerticalExtent(placed.design).bottomMm / 1000)
+    const plane = planeAtHeight(carcassBottomMm(placed, scene.plinth.heightMm) / 1000)
     const grabPoint = pointOnPlaneMm(event.nativeEvent, plane)
     if (grabPoint === null) {
       return
@@ -328,7 +327,7 @@ function SceneContents(): ReactElement {
     const bounds = roomInteriorRect(currentScene.room)
     const maxTopMm = Math.max(
       currentScene.room.wallHeightMm,
-      ...currentScene.cabinets.map((cabinet) => designVerticalExtent(cabinet.design).topMm)
+      ...currentScene.cabinets.map((cabinet) => placedVerticalInterval(cabinet, currentScene.plinth.heightMm).topMm)
     )
     frameBounds(camera, controls, { ...bounds, minY: 0, maxY: maxTopMm }, 1.15)
     // Reacts to the nonce only; the scene is read fresh via getState above.
@@ -339,7 +338,7 @@ function SceneContents(): ReactElement {
   // went up on the wall) but not when it merely resizes, so a slider drag
   // does not make the camera jump.
   const editedPiece = editingPieceId === null ? undefined : findPlacedCabinet(scene, editingPieceId)
-  const editedBottomMm = editedPiece === undefined ? 0 : placedVerticalInterval(editedPiece).bottomMm
+  const editedBottomMm = editedPiece === undefined ? 0 : carcassBottomMm(editedPiece, scene.plinth.heightMm)
   // Scene mode: the vertical arrow on the selected item while it hangs (and
   // for the rest of a drag that just put it on the floor).
   const selectedCabinet = selectedCabinetId === null ? undefined : findPlacedCabinet(scene, selectedCabinetId)
@@ -363,7 +362,7 @@ function SceneContents(): ReactElement {
         }
       }
       const rect = placedCabinetRect(placed)
-      const { bottomMm, topMm } = placedVerticalInterval(placed)
+      const { bottomMm, topMm } = placedVerticalInterval(placed, useAppStore.getState().scene.plinth.heightMm)
       frameBounds(camera, controls, { ...rect, minY: bottomMm, maxY: topMm }, 1.6)
     } else if (poseBeforeEditRef.current !== null) {
       camera.position.copy(poseBeforeEditRef.current.position)

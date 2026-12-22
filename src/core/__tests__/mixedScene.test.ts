@@ -8,6 +8,7 @@ import { createDefaultRoom } from '@core/room'
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { quoteForScene } from '@core/scenePricing'
+import { WHITE, WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // The shipped hardware ids plus round-number boards, so a mixed scene prices
 // without any missing material.
@@ -31,7 +32,8 @@ function placed(kind: CabinetKind, index: number): PlacedCabinet {
     design: createDefaultDesign(kind),
     positionX: index * 600,
     positionZ: 0,
-    rotationDeg: 0
+    rotationDeg: 0,
+    frontMaterialId: null
   }
 }
 
@@ -40,7 +42,8 @@ const mixedScene: SceneDesign = {
   // Worktops off: these tests are about cabinet materials, and the default
   // worktop material is not in this fixture database (it would be reported missing).
   worktop: { ...createDefaultWorktopSettings(), enabled: false },
-  cabinets: KINDS.map((kind, index) => placed(kind, index))
+  cabinets: KINDS.map((kind, index) => placed(kind, index)),
+  ...WHITE_WITHOUT_PLINTH
 }
 
 describe('pricing a scene of mixed cabinet kinds', () => {
@@ -50,7 +53,7 @@ describe('pricing a scene of mixed cabinet kinds', () => {
     expect(quote.missingMaterialIds).toEqual([])
 
     const designs: readonly CabinetDesign[] = mixedScene.cabinets.map((cabinet) => cabinet.design)
-    const individual = designs.map((design) => quoteForDesign(design, fixtureDb))
+    const individual = designs.map((design) => quoteForDesign(design, fixtureDb, WHITE))
     for (let i = 0; i < individual.length; i += 1) {
       expect(quote.cabinets[i].quote.totalEur).toBeCloseTo(individual[i].totalEur, 9)
       expect(quote.cabinets[i].quote.totalEur).toBeGreaterThan(0)
@@ -105,11 +108,12 @@ describe('pricing a scene that holds a custom piece', () => {
     // Worktops off: these tests are about cabinet materials, and the default
     // worktop material is not in this fixture database (it would be reported missing).
     worktop: { ...createDefaultWorktopSettings(), enabled: false },
-    cabinets: [...mixedScene.cabinets, { id: 'cab-5', design: piece, positionX: 3000, positionZ: 0, rotationDeg: 0 }]
+    cabinets: [...mixedScene.cabinets, { id: 'cab-5', design: piece, positionX: 3000, positionZ: 0, rotationDeg: 0, frontMaterialId: null }],
+    ...WHITE_WITHOUT_PLINTH
   }
 
   it('prices the piece from its own panel list, by hand', () => {
-    const quote = quoteForDesign(piece, fixtureDb)
+    const quote = quoteForDesign(piece, fixtureDb, WHITE)
     // Board: 2 × 0.72 × 0.40 m² = 0.576 m² × 10; band: 2 × 0.72 m × 1; hinges 4 × 2.
     expect(quote.subtotalsEur.board).toBeCloseTo(5.76, 9)
     expect(quote.subtotalsEur.edgeband).toBeCloseTo(1.44, 9)

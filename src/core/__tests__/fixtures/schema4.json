@@ -1,0 +1,426 @@
+{
+  "file": {
+    "schemaVersion": 4,
+    "metadata": {
+      "projectName": "Schema 4",
+      "createdAt": "2026-10-01T08:00:00.000Z",
+      "modifiedAt": "2026-10-02T08:00:00.000Z",
+      "appVersion": "0.12.0"
+    },
+    "scene": {
+      "room": {
+        "widthMm": 6000,
+        "lengthMm": 5000,
+        "wallHeightMm": 2700
+      },
+      "worktop": {
+        "enabled": true,
+        "materialId": "worktop-oak-40",
+        "thicknessMm": 38,
+        "frontOverhangMm": 25
+      },
+      "cabinets": [
+        {
+          "id": "cab-1",
+          "design": {
+            "kind": "base-cabinet",
+            "params": {
+              "widthMm": 600,
+              "heightMm": 720,
+              "depthMm": 560,
+              "shelfCount": 1,
+              "doorCount": 2,
+              "topConstruction": "stretchers",
+              "carcassMaterialId": "mdf-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": -2700,
+          "positionZ": -2220,
+          "rotationDeg": 0
+        },
+        {
+          "id": "cab-2",
+          "design": {
+            "kind": "drawer-cabinet",
+            "params": {
+              "widthMm": 600,
+              "heightMm": 720,
+              "depthMm": 560,
+              "drawerCount": 3,
+              "shallowDrawerCount": 1,
+              "shallowFrontHeightMm": 150,
+              "carcassMaterialId": "mdf-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": -2100,
+          "positionZ": -2220,
+          "rotationDeg": 0
+        },
+        {
+          "id": "cab-3",
+          "design": {
+            "kind": "drawer-door-cabinet",
+            "params": {
+              "widthMm": 500,
+              "heightMm": 720,
+              "depthMm": 560,
+              "drawerFrontHeightMm": 150,
+              "shelfCount": 1,
+              "doorCount": 1,
+              "carcassMaterialId": "melamine-white-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": -1550,
+          "positionZ": -2220,
+          "rotationDeg": 0
+        },
+        {
+          "id": "cab-5",
+          "design": {
+            "kind": "tall-cabinet",
+            "params": {
+              "widthMm": 600,
+              "heightMm": 2100,
+              "depthMm": 560,
+              "shelfCount": 4,
+              "doorCount": 2,
+              "carcassMaterialId": "hpl-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": -1000,
+          "positionZ": -2220,
+          "rotationDeg": 0
+        },
+        {
+          "id": "cab-6",
+          "design": {
+            "kind": "wall-cabinet",
+            "params": {
+              "widthMm": 600,
+              "heightMm": 720,
+              "depthMm": 320,
+              "mountingHeightMm": 1450,
+              "shelfCount": 2,
+              "doorCount": 2,
+              "carcassMaterialId": "melamine-white-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": -2700,
+          "positionZ": -2340,
+          "rotationDeg": 0
+        },
+        {
+          "id": "cab-7",
+          "design": {
+            "kind": "base-cabinet",
+            "params": {
+              "widthMm": 600,
+              "heightMm": 720,
+              "depthMm": 560,
+              "shelfCount": 1,
+              "doorCount": 0,
+              "topConstruction": "stretchers",
+              "carcassMaterialId": "hpl-18",
+              "backMaterialId": "hdf-back-3",
+              "edgeBandMaterialId": "abs-edge"
+            }
+          },
+          "positionX": 2720,
+          "positionZ": 0,
+          "rotationDeg": 270
+        },
+        {
+          "id": "cab-9",
+          "design": {
+            "kind": "custom-piece",
+            "spec": {
+              "name": "Blok",
+              "widthMm": 1200,
+              "heightMm": 600,
+              "depthMm": 400,
+              "mountingHeightMm": 0,
+              "panels": [
+                {
+                  "id": "panel-1",
+                  "role": "side-left",
+                  "materialId": "melamine-white-18",
+                  "lengthMm": 600,
+                  "widthMm": 400,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1"
+                    ]
+                  },
+                  "orientation": "yz",
+                  "originMm": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "id": "panel-2",
+                  "role": "side-right",
+                  "materialId": "melamine-white-18",
+                  "lengthMm": 600,
+                  "widthMm": 400,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1"
+                    ]
+                  },
+                  "orientation": "yz",
+                  "originMm": {
+                    "x": 1182,
+                    "y": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "id": "panel-3",
+                  "role": "bottom",
+                  "materialId": "melamine-white-18",
+                  "lengthMm": 1164,
+                  "widthMm": 400,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1"
+                    ]
+                  },
+                  "orientation": "xz",
+                  "originMm": {
+                    "x": 18,
+                    "y": 0,
+                    "z": 0
+                  }
+                },
+                {
+                  "id": "panel-4",
+                  "role": "top",
+                  "materialId": "melamine-white-18",
+                  "lengthMm": 1164,
+                  "widthMm": 400,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1"
+                    ]
+                  },
+                  "orientation": "xz",
+                  "originMm": {
+                    "x": 18,
+                    "y": 582,
+                    "z": 0
+                  }
+                },
+                {
+                  "id": "panel-5",
+                  "role": "back",
+                  "materialId": "hdf-back-3",
+                  "lengthMm": 580,
+                  "widthMm": 1180,
+                  "thicknessMm": 3,
+                  "edgeBanding": null,
+                  "orientation": "xy",
+                  "originMm": {
+                    "x": 10,
+                    "y": 10,
+                    "z": 1
+                  }
+                },
+                {
+                  "id": "panel-6",
+                  "role": "shelf",
+                  "materialId": "melamine-white-18",
+                  "lengthMm": 1162,
+                  "widthMm": 374,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1"
+                    ]
+                  },
+                  "orientation": "xz",
+                  "originMm": {
+                    "x": 19,
+                    "y": 291,
+                    "z": 6
+                  }
+                },
+                {
+                  "id": "panel-7",
+                  "role": "front",
+                  "materialId": "hpl-18",
+                  "lengthMm": 596,
+                  "widthMm": 1196,
+                  "thicknessMm": 18,
+                  "edgeBanding": {
+                    "materialId": "abs-edge",
+                    "edges": [
+                      "length-1",
+                      "length-2",
+                      "width-1",
+                      "width-2"
+                    ]
+                  },
+                  "orientation": "xy",
+                  "originMm": {
+                    "x": 2,
+                    "y": 2,
+                    "z": 400
+                  }
+                }
+              ],
+              "drawers": [
+                {
+                  "id": "drawer-1",
+                  "originMm": {
+                    "x": 2,
+                    "y": 448
+                  },
+                  "widthMm": 1196,
+                  "heightMm": 150,
+                  "frontMaterialId": "melamine-white-18",
+                  "boxMaterialId": "melamine-white-18",
+                  "bottomMaterialId": "hdf-back-3",
+                  "edgeBandMaterialId": "abs-edge"
+                }
+              ],
+              "hardware": [
+                {
+                  "materialId": "hinge-standard",
+                  "quantity": 2
+                }
+              ]
+            }
+          },
+          "positionX": 0,
+          "positionZ": 1000,
+          "rotationDeg": 0
+        }
+      ]
+    }
+  },
+  "prices": {
+    "materials": [
+      {
+        "id": "melamine-white-18",
+        "name": "Melamine wit 18 mm",
+        "category": "board",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 14.5,
+        "thicknessMm": 18,
+        "color": "#f2f1ec"
+      },
+      {
+        "id": "mdf-18",
+        "name": "MDF blank 18 mm",
+        "category": "board",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 19.75,
+        "thicknessMm": 18,
+        "color": "#c8a06a"
+      },
+      {
+        "id": "hpl-18",
+        "name": "HPL plaat 18 mm",
+        "category": "board",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 42,
+        "thicknessMm": 18,
+        "color": "#7d8287"
+      },
+      {
+        "id": "hdf-back-3",
+        "name": "HDF achterwand 3 mm",
+        "category": "board",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 6.25,
+        "thicknessMm": 3,
+        "color": "#d9cbaa"
+      },
+      {
+        "id": "abs-edge",
+        "name": "ABS kantenband",
+        "category": "edgeband",
+        "priceUnit": "m",
+        "pricePerUnitEur": 0.85,
+        "thicknessMm": 1
+      },
+      {
+        "id": "hinge-standard",
+        "name": "Scharnier 110°",
+        "category": "hardware",
+        "priceUnit": "piece",
+        "pricePerUnitEur": 3.4
+      },
+      {
+        "id": "handle-standard",
+        "name": "Greep RVS 128 mm",
+        "category": "hardware",
+        "priceUnit": "piece",
+        "pricePerUnitEur": 5.9
+      },
+      {
+        "id": "hanging-bracket",
+        "name": "Ophangbeugel",
+        "category": "hardware",
+        "priceUnit": "piece",
+        "pricePerUnitEur": 1.6
+      },
+      {
+        "id": "drawer-slide-pair",
+        "name": "Ladegeleiders (paar)",
+        "category": "hardware",
+        "priceUnit": "piece",
+        "pricePerUnitEur": 8.5
+      },
+      {
+        "id": "worktop-hpl-38",
+        "name": "HPL werkblad 38 mm",
+        "category": "worktop",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 85,
+        "thicknessMm": 38,
+        "color": "#4a4d52"
+      },
+      {
+        "id": "worktop-oak-40",
+        "name": "Eiken massief werkblad 40 mm",
+        "category": "worktop",
+        "priceUnit": "m2",
+        "pricePerUnitEur": 245,
+        "thicknessMm": 40,
+        "color": "#c49a5c"
+      }
+    ]
+  },
+  "totalEur": 1113.479761,
+  "cabinetsEur": [
+    72.656174,
+    112.73122799999997,
+    69.47743599999998,
+    295.84977999999995,
+    60.581858,
+    69.484712,
+    103.05107300000002
+  ]
+}

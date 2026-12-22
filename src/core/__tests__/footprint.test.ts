@@ -13,6 +13,7 @@ import {
 import { createDefaultRoom } from '@core/room'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 export function makePlaced(
   id: string,
@@ -30,12 +31,13 @@ export function makePlaced(
     },
     positionX,
     positionZ,
-    rotationDeg
+    rotationDeg,
+    frontMaterialId: null
   }
 }
 
 function makeScene(...cabinets: PlacedCabinet[]): SceneDesign {
-  return { room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets }
+  return { room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 }
 
 describe('footprint sizes and rects', () => {

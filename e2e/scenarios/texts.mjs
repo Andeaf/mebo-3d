@@ -14,7 +14,7 @@ const choose = (session, name) => session.page.getByRole('button', { name, exact
 const firstMenu = (session) => session.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].label)
 
 export async function languages(world) {
-  let session = await world.open()
+  let session = await world.openWithCabinet()
   const amount = await total(session)
   for (const [name, words] of Object.entries(LANGUAGES)) {
     await choose(session, name)
@@ -22,11 +22,12 @@ export async function languages(world) {
     await session.page.getByText(words.total, { exact: true }).waitFor()
     await session.page.getByRole('button', { name: words.add, exact: true }).waitFor()
     await poll(() => firstMenu(session), (label) => label === words.file, `menu ${words.file}`)
-    await expectTitle(session, words.title)
+    await expectTitle(session, `● ${words.title}`)
     assert.equal(await total(session), amount)
     await session.shot(`language-${name.toLowerCase()}`)
   }
   await choose(session, 'RO')
+  await session.answer('message', 1)
   await session.closeWindow()
   await session.exited
   session = await world.open()

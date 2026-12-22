@@ -2,6 +2,8 @@ import {
   clampBaseCabinetParams,
   createDefaultBaseCabinetParams,
   validateBaseCabinetParams,
+  BASE_CABINET_LIMITS,
+  type NumericLimit,
   type BaseCabinetParams
 } from '../cabinet'
 import {
@@ -22,6 +24,7 @@ import {
   createDefaultDrawerCabinetParams,
   generateDrawerCabinet,
   validateDrawerCabinetParams,
+  DRAWER_CABINET_LIMITS,
   type DrawerCabinetParams
 } from './drawerCabinet'
 import {
@@ -29,14 +32,49 @@ import {
   createDefaultDrawerDoorCabinetParams,
   generateDrawerDoorCabinet,
   validateDrawerDoorCabinetParams,
+  DRAWER_DOOR_CABINET_LIMITS,
   type DrawerDoorCabinetParams
 } from './drawerDoorCabinet'
+import { FRONT_ROLES } from '../geometry/fronts'
 import type { CabinetBuild } from './parts'
+import {
+  clampSinkCabinetParams,
+  createDefaultSinkCabinetParams,
+  generateSinkCabinet,
+  validateSinkCabinetParams,
+  SINK_CABINET_LIMITS,
+  type SinkCabinetParams
+} from './sinkCabinet'
+import {
+  clampOvenHobCabinetParams,
+  createDefaultOvenHobCabinetParams,
+  generateOvenHobCabinet,
+  validateOvenHobCabinetParams,
+  OVEN_HOB_CABINET_LIMITS,
+  type OvenHobCabinetParams
+} from './ovenHobCabinet'
+import {
+  clampFridgeColumnParams,
+  createDefaultFridgeColumnParams,
+  generateFridgeColumn,
+  validateFridgeColumnParams,
+  FRIDGE_COLUMN_LIMITS,
+  type FridgeColumnParams
+} from './fridgeColumn'
+import {
+  clampDishwasherSpaceParams,
+  createDefaultDishwasherSpaceParams,
+  generateDishwasherSpace,
+  validateDishwasherSpaceParams,
+  DISHWASHER_SPACE_LIMITS,
+  type DishwasherSpaceParams
+} from './dishwasherSpace'
 import {
   clampTallCabinetParams,
   createDefaultTallCabinetParams,
   generateTallCabinet,
   validateTallCabinetParams,
+  TALL_CABINET_LIMITS,
   type TallCabinetParams
 } from './tallCabinet'
 import {
@@ -44,6 +82,7 @@ import {
   createDefaultWallCabinetParams,
   generateWallCabinet,
   validateWallCabinetParams,
+  WALL_CABINET_LIMITS,
   type WallCabinetParams
 } from './wallCabinet'
 
@@ -69,6 +108,10 @@ export interface CabinetParamsByKind {
   'tall-cabinet': TallCabinetParams
   'drawer-cabinet': DrawerCabinetParams
   'drawer-door-cabinet': DrawerDoorCabinetParams
+  'sink-cabinet': SinkCabinetParams
+  'oven-hob-cabinet': OvenHobCabinetParams
+  'fridge-column': FridgeColumnParams
+  'dishwasher-space': DishwasherSpaceParams
 }
 
 export type CabinetKind = keyof CabinetParamsByKind
@@ -121,6 +164,8 @@ export interface CabinetKindDefinition<K extends CabinetKind> {
    * (wall) says no. Kind #5 declares its own answer or the registry test fails.
    */
   readonly worktopEligible: boolean
+  readonly onPlinth: boolean
+  readonly widthLimits: NumericLimit
   /**
    * The mounting height of a kind that hangs, or null for a floor kind
    * (Phase 9). Kind #5 declares its own answer or the registry test fails.
@@ -143,6 +188,8 @@ export const CABINET_REGISTRY: { readonly [K in CabinetKind]: CabinetKindDefinit
     verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
     // Also with a full top panel: that closes the carcass, it is not the worktop.
     worktopEligible: true,
+    onPlinth: true,
+    widthLimits: BASE_CABINET_LIMITS.widthMm,
     mounting: null
   },
   'wall-cabinet': {
@@ -161,6 +208,8 @@ export const CABINET_REGISTRY: { readonly [K in CabinetKind]: CabinetKindDefinit
       topMm: params.mountingHeightMm + params.heightMm
     }),
     worktopEligible: false,
+    onPlinth: false,
+    widthLimits: WALL_CABINET_LIMITS.widthMm,
     mounting: {
       heightOf: (params) => params.mountingHeightMm,
       withHeight: (params, mountingHeightMm) => ({ ...params, mountingHeightMm })
@@ -179,6 +228,8 @@ export const CABINET_REGISTRY: { readonly [K in CabinetKind]: CabinetKindDefinit
     footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
     verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
     worktopEligible: false,
+    onPlinth: true,
+    widthLimits: TALL_CABINET_LIMITS.widthMm,
     mounting: null
   },
   'drawer-cabinet': {
@@ -194,6 +245,8 @@ export const CABINET_REGISTRY: { readonly [K in CabinetKind]: CabinetKindDefinit
     footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
     verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
     worktopEligible: true,
+    onPlinth: true,
+    widthLimits: DRAWER_CABINET_LIMITS.widthMm,
     mounting: null
   },
   'drawer-door-cabinet': {
@@ -210,6 +263,76 @@ export const CABINET_REGISTRY: { readonly [K in CabinetKind]: CabinetKindDefinit
     verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
     // A kitchen base unit like the onderkast: the worktop runs over it.
     worktopEligible: true,
+    onPlinth: true,
+    widthLimits: DRAWER_DOOR_CABINET_LIMITS.widthMm,
+    mounting: null
+  },
+  'sink-cabinet': {
+    kind: 'sink-cabinet',
+    createDefaultDesign: () => ({
+      kind: 'sink-cabinet',
+      params: createDefaultSinkCabinetParams()
+    }),
+    designOf: (params) => ({ kind: 'sink-cabinet', params }),
+    clampParams: clampSinkCabinetParams,
+    validateParams: validateSinkCabinetParams,
+    generate: generateSinkCabinet,
+    footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
+    verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
+    worktopEligible: true,
+    onPlinth: true,
+    widthLimits: SINK_CABINET_LIMITS.widthMm,
+    mounting: null
+  },
+  'oven-hob-cabinet': {
+    kind: 'oven-hob-cabinet',
+    createDefaultDesign: () => ({
+      kind: 'oven-hob-cabinet',
+      params: createDefaultOvenHobCabinetParams()
+    }),
+    designOf: (params) => ({ kind: 'oven-hob-cabinet', params }),
+    clampParams: clampOvenHobCabinetParams,
+    validateParams: validateOvenHobCabinetParams,
+    generate: generateOvenHobCabinet,
+    footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
+    verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
+    worktopEligible: true,
+    onPlinth: true,
+    widthLimits: OVEN_HOB_CABINET_LIMITS.widthMm,
+    mounting: null
+  },
+  'fridge-column': {
+    kind: 'fridge-column',
+    createDefaultDesign: () => ({
+      kind: 'fridge-column',
+      params: createDefaultFridgeColumnParams()
+    }),
+    designOf: (params) => ({ kind: 'fridge-column', params }),
+    clampParams: clampFridgeColumnParams,
+    validateParams: validateFridgeColumnParams,
+    generate: generateFridgeColumn,
+    footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
+    verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
+    worktopEligible: false,
+    onPlinth: true,
+    widthLimits: FRIDGE_COLUMN_LIMITS.widthMm,
+    mounting: null
+  },
+  'dishwasher-space': {
+    kind: 'dishwasher-space',
+    createDefaultDesign: () => ({
+      kind: 'dishwasher-space',
+      params: createDefaultDishwasherSpaceParams()
+    }),
+    designOf: (params) => ({ kind: 'dishwasher-space', params }),
+    clampParams: clampDishwasherSpaceParams,
+    validateParams: validateDishwasherSpaceParams,
+    generate: generateDishwasherSpace,
+    footprintSize: (params) => ({ widthMm: params.widthMm, depthMm: params.depthMm }),
+    verticalExtent: (params) => ({ bottomMm: 0, topMm: params.heightMm }),
+    worktopEligible: true,
+    onPlinth: true,
+    widthLimits: DISHWASHER_SPACE_LIMITS.widthMm,
     mounting: null
   }
 }
@@ -220,7 +343,11 @@ export const CABINET_KINDS: readonly CabinetKind[] = [
   'wall-cabinet',
   'tall-cabinet',
   'drawer-cabinet',
-  'drawer-door-cabinet'
+  'drawer-door-cabinet',
+  'sink-cabinet',
+  'oven-hob-cabinet',
+  'fridge-column',
+  'dishwasher-space'
 ]
 
 export function isCabinetKind(value: string): value is CabinetKind {
@@ -319,6 +446,14 @@ function visitDesign<R>(design: CatalogDesign, visit: DesignVisitor<R>): R {
       return visit(CABINET_REGISTRY[design.kind], design.params)
     case 'drawer-door-cabinet':
       return visit(CABINET_REGISTRY[design.kind], design.params)
+    case 'sink-cabinet':
+      return visit(CABINET_REGISTRY[design.kind], design.params)
+    case 'oven-hob-cabinet':
+      return visit(CABINET_REGISTRY[design.kind], design.params)
+    case 'fridge-column':
+      return visit(CABINET_REGISTRY[design.kind], design.params)
+    case 'dishwasher-space':
+      return visit(CABINET_REGISTRY[design.kind], design.params)
   }
 }
 
@@ -331,11 +466,17 @@ export function createDefaultDesign(kind: CabinetKind): CatalogDesign {
 // price engine, geometry, scene) only ever sees what these return.
 
 /** design → panels + hardware. The single source of truth for one cabinet. */
-export function generateCabinet(design: CabinetDesign): CabinetBuild {
+export function generateCabinet(design: CabinetDesign, frontMaterialId: string): CabinetBuild {
   if (isCustomPieceDesign(design)) {
     return generateCustomPiece(design.spec)
   }
-  return visitDesign(design, (definition, params) => definition.generate(params))
+  const build = visitDesign(design, (definition, params) => definition.generate(params))
+  return {
+    ...build,
+    panels: build.panels.map((panel) =>
+      FRONT_ROLES.includes(panel.role) ? { ...panel, materialId: frontMaterialId } : panel
+    )
+  }
 }
 
 /** Plain-data equality: primitives by value, arrays element by element, records by key set and value. */
@@ -454,4 +595,21 @@ export function designWithMountingHeightMm(
       ? null
       : definition.designOf(definition.mounting.withHeight(params, mountingHeightMm))
   )
+}
+
+export function designStandsOnPlinth(design: CabinetDesign): boolean {
+  return !isCustomPieceDesign(design) && CABINET_REGISTRY[design.kind].onPlinth
+}
+
+export function designWidthLimits(design: CabinetDesign): NumericLimit | null {
+  return isCustomPieceDesign(design) ? null : CABINET_REGISTRY[design.kind].widthLimits
+}
+
+export function designWithWidthMm(design: CatalogDesign, widthMm: number): CatalogDesign
+export function designWithWidthMm(design: CabinetDesign, widthMm: number): CabinetDesign
+export function designWithWidthMm(design: CabinetDesign, widthMm: number): CabinetDesign {
+  if (isCustomPieceDesign(design)) {
+    return { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, widthMm } }
+  }
+  return visitDesign(design, (definition, params) => definition.designOf({ ...params, widthMm }))
 }

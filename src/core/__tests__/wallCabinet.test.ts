@@ -9,7 +9,7 @@ import {
 } from '@core/catalog/wallCabinet'
 import { designVerticalExtent } from '@core/catalog/registry'
 
-// Default: 600 × 720 × 320 mm at 1450 mm, 2 shelves, 2 doors.
+// Default: 600 × 720 × 320 mm at 1480 mm, 2 shelves, 2 doors.
 const defaults = createDefaultWallCabinetParams()
 
 function withParams(patch: Partial<WallCabinetParams>): WallCabinetParams {
@@ -129,8 +129,8 @@ describe('wall cabinet params', () => {
 describe('wall cabinet elevation', () => {
   it('derives its vertical interval from the mounting height', () => {
     expect(designVerticalExtent({ kind: 'wall-cabinet', params: defaults })).toEqual({
-      bottomMm: 1450,
-      topMm: 2170
+      bottomMm: 1480,
+      topMm: 2200
     })
     expect(
       designVerticalExtent({

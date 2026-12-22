@@ -1,6 +1,8 @@
 import { findMaterial, MATERIAL_CATEGORIES, type PriceDatabase, type PriceUnit } from './materials'
 import { emptySubtotals, quoteForDesign, sumSubtotals, type Quote, type QuoteLine } from './pricing'
-import type { SceneDesign } from './scene'
+import { computePlinths, type PlinthStrip } from './plinthLayout'
+import { effectiveFrontMaterialId, type SceneDesign } from './scene'
+import { worktopThicknessMm } from './worktop'
 import { computeWorktops, worktopSlabAreaM2, type WorktopSlab } from './worktopLayout'
 
 export interface CabinetQuoteSummary {
@@ -19,6 +21,12 @@ export interface WorktopQuoteLine extends QuoteLine {
   readonly depthMm: number
 }
 
+export interface PlinthQuoteLine extends QuoteLine {
+  readonly stripId: string
+  readonly lengthMm: number
+  readonly heightMm: number
+}
+
 export interface SceneQuote {
   /** One quote per placed cabinet, in scene order (existing engine, untouched). */
   readonly cabinets: readonly CabinetQuoteSummary[]
@@ -26,6 +34,8 @@ export interface SceneQuote {
   readonly materialTotals: readonly QuoteLine[]
   /** One line per worktop slab, in slab order; empty when disabled or when no run carries one. */
   readonly worktops: readonly WorktopQuoteLine[]
+  readonly plinths: readonly PlinthQuoteLine[]
+  readonly plinthSubtotalEur: number
   readonly subtotalsEur: Quote['subtotalsEur']
   readonly totalEur: number
   readonly missingMaterialIds: readonly string[]
@@ -49,6 +59,17 @@ export function worktopQuantity(slab: WorktopSlab, unit: PriceUnit): number {
   }
 }
 
+export function plinthQuantity(strip: PlinthStrip, unit: PriceUnit): number {
+  switch (unit) {
+    case 'm2':
+      return (strip.lengthMm * strip.heightMm) / 1_000_000
+    case 'm':
+      return strip.lengthMm / 1000
+    case 'piece':
+      return 1
+  }
+}
+
 /**
  * Scene pricing: pure composition of the single-cabinet price engine plus
  * the derived worktop slabs. (scene, price database) → per-cabinet quotes +
@@ -57,7 +78,7 @@ export function worktopQuantity(slab: WorktopSlab, unit: PriceUnit): number {
 export function quoteForScene(scene: SceneDesign, db: PriceDatabase): SceneQuote {
   const cabinets: CabinetQuoteSummary[] = scene.cabinets.map((placed) => ({
     cabinetId: placed.id,
-    quote: quoteForDesign(placed.design, db)
+    quote: quoteForDesign(placed.design, db, effectiveFrontMaterialId(scene, placed))
   }))
 
   const totalsByMaterial = new Map<string, QuoteLine>()
@@ -65,7 +86,7 @@ export function quoteForScene(scene: SceneDesign, db: PriceDatabase): SceneQuote
   const missing = new Set<string>()
 
   const worktops: WorktopQuoteLine[] = []
-  for (const slab of computeWorktops(scene, scene.worktop)) {
+  for (const slab of computeWorktops(scene, worktopThicknessMm(db, scene.worktop.materialId))) {
     const material = findMaterial(db, slab.materialId)
     if (material === undefined) {
       // Prices are not in the file: a discontinued worktop material is a
@@ -88,6 +109,31 @@ export function quoteForScene(scene: SceneDesign, db: PriceDatabase): SceneQuote
       totalEur
     })
     subtotals.worktop += totalEur
+  }
+
+  const plinths: PlinthQuoteLine[] = []
+  let plinthSubtotalEur = 0
+  for (const strip of computePlinths(scene)) {
+    const material = findMaterial(db, strip.materialId)
+    if (material === undefined) {
+      missing.add(strip.materialId)
+      continue
+    }
+    const quantity = plinthQuantity(strip, material.priceUnit)
+    const totalEur = quantity * material.pricePerUnitEur
+    plinths.push({
+      stripId: strip.id,
+      lengthMm: strip.lengthMm,
+      heightMm: strip.heightMm,
+      materialId: strip.materialId,
+      description: material.name,
+      category: material.category,
+      quantity,
+      unit: material.priceUnit,
+      unitPriceEur: material.pricePerUnitEur,
+      totalEur
+    })
+    plinthSubtotalEur += totalEur
   }
 
   for (const { quote } of cabinets) {
@@ -120,8 +166,10 @@ export function quoteForScene(scene: SceneDesign, db: PriceDatabase): SceneQuote
     cabinets,
     materialTotals,
     worktops,
+    plinths,
+    plinthSubtotalEur,
     subtotalsEur: subtotals,
-    totalEur: sumSubtotals(subtotals),
+    totalEur: sumSubtotals(subtotals) + plinthSubtotalEur,
     missingMaterialIds: [...missing].sort((a, b) => a.localeCompare(b))
   }
 }

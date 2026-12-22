@@ -11,6 +11,7 @@ import {
   worktopSlabsIntersect,
   type WorktopSlab
 } from '@core/worktopLayout'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // Default room 4000 × 3000 (x ±2000, z ±1500); default base cabinet
 // 600 wide × 720 high × 560 deep; default worktop 38 mm thick, 30 mm overhang.
@@ -28,7 +29,8 @@ function base(
     design: { kind: 'base-cabinet', params: { ...createDefaultBaseCabinetParams(), ...params } },
     positionX,
     positionZ,
-    rotationDeg
+    rotationDeg,
+    frontMaterialId: null
   }
 }
 
@@ -39,7 +41,7 @@ function ofKind(
   positionZ: number,
   rotationDeg: RotationDegrees = 0
 ): PlacedCabinet {
-  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg }
+  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg, frontMaterialId: null }
 }
 
 /** A 600 × 720 × 560 custom block, standing or hanging. */
@@ -58,17 +60,22 @@ function piece(id: string, positionX: number, positionZ: number, mountingHeightM
     },
     positionX,
     positionZ,
-    rotationDeg: 0
+    rotationDeg: 0,
+    frontMaterialId: null
   }
 }
 
 function sceneOf(cabinets: readonly PlacedCabinet[], worktop: WorktopSettings = DEFAULTS): SceneDesign {
-  return { room: createDefaultRoom(), worktop, cabinets }
+  return { room: createDefaultRoom(), worktop, cabinets, ...WHITE_WITHOUT_PLINTH }
 }
 
 /** The slabs of a layout, with the invariant checked: no two slabs intersect. */
-function slabsOf(cabinets: readonly PlacedCabinet[], worktop: WorktopSettings = DEFAULTS): readonly WorktopSlab[] {
-  const slabs = computeWorktops(sceneOf(cabinets, worktop), worktop)
+function slabsOf(
+  cabinets: readonly PlacedCabinet[],
+  worktop: WorktopSettings = DEFAULTS,
+  thicknessMm = 38
+): readonly WorktopSlab[] {
+  const slabs = computeWorktops(sceneOf(cabinets, worktop), thicknessMm)
   for (let i = 0; i < slabs.length; i += 1) {
     for (let j = i + 1; j < slabs.length; j += 1) {
       expect(worktopSlabsIntersect(slabs[i], slabs[j])).toBe(false)
@@ -128,12 +135,11 @@ describe('one run, one slab', () => {
   })
 
   it('lets the thickness, the overhang and the material flow into the slab', () => {
-    const thin = slabsOf(backRun, {
-      ...DEFAULTS,
-      materialId: 'worktop-oak-40',
-      thicknessMm: 12,
-      frontOverhangMm: 0
-    })
+    const thin = slabsOf(
+      backRun,
+      { ...DEFAULTS, materialId: 'worktop-oak-40', frontOverhangMm: 0 },
+      12
+    )
     expect(thin).toEqual([
       {
         ...backSlab,
@@ -143,7 +149,7 @@ describe('one run, one slab', () => {
         depthMm: 560
       }
     ])
-    const thick = slabsOf(backRun, { ...DEFAULTS, thicknessMm: 60, frontOverhangMm: 60 })
+    const thick = slabsOf(backRun, { ...DEFAULTS, frontOverhangMm: 60 }, 60)
     expect(thick).toEqual([
       { ...backSlab, rect: { ...backSlab.rect, maxZ: -880 }, topMm: 780, depthMm: 620 }
     ])

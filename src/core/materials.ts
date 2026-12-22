@@ -8,6 +8,10 @@
  */
 export type MaterialCategory = 'board' | 'edgeband' | 'hardware' | 'worktop'
 
+export type MaterialUsage = 'front' | 'plinth'
+
+export type MaterialTexture = 'wood'
+
 export type PriceUnit = 'm2' | 'm' | 'piece'
 
 export interface Material {
@@ -20,6 +24,9 @@ export interface Material {
   readonly thicknessMm?: number
   /** Optional rendering hint (hex color); the core itself never renders. */
   readonly color?: string
+  readonly usage?: MaterialUsage
+  readonly example?: boolean
+  readonly texture?: MaterialTexture
 }
 
 export interface PriceDatabase {
@@ -37,6 +44,8 @@ export const MATERIAL_CATEGORIES: readonly MaterialCategory[] = [
   'hardware',
   'worktop'
 ]
+const MATERIAL_USAGES: readonly MaterialUsage[] = ['front', 'plinth']
+const MATERIAL_TEXTURES: readonly MaterialTexture[] = ['wood']
 const PRICE_UNITS: readonly PriceUnit[] = ['m2', 'm', 'piece']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -47,7 +56,8 @@ function parseMaterial(raw: unknown, index: number): Material {
   if (!isRecord(raw)) {
     throw new Error(`materials[${index}] is not an object`)
   }
-  const { id, name, category, priceUnit, pricePerUnitEur, thicknessMm, color } = raw
+  const { id, name, category, priceUnit, pricePerUnitEur, thicknessMm, color, usage, example, texture } =
+    raw
   if (typeof id !== 'string' || id.length === 0) {
     throw new Error(`materials[${index}].id must be a non-empty string`)
   }
@@ -69,6 +79,15 @@ function parseMaterial(raw: unknown, index: number): Material {
   if (color !== undefined && typeof color !== 'string') {
     throw new Error(`materials[${index}].color must be a string when present`)
   }
+  if (usage !== undefined && !MATERIAL_USAGES.includes(usage as MaterialUsage)) {
+    throw new Error(`materials[${index}].usage must be one of: ${MATERIAL_USAGES.join(', ')}`)
+  }
+  if (example !== undefined && typeof example !== 'boolean') {
+    throw new Error(`materials[${index}].example must be true or false when present`)
+  }
+  if (texture !== undefined && !MATERIAL_TEXTURES.includes(texture as MaterialTexture)) {
+    throw new Error(`materials[${index}].texture must be one of: ${MATERIAL_TEXTURES.join(', ')}`)
+  }
   return {
     id,
     name,
@@ -76,7 +95,10 @@ function parseMaterial(raw: unknown, index: number): Material {
     priceUnit: priceUnit as PriceUnit,
     pricePerUnitEur,
     ...(thicknessMm !== undefined ? { thicknessMm } : {}),
-    ...(color !== undefined ? { color } : {})
+    ...(color !== undefined ? { color } : {}),
+    ...(usage !== undefined ? { usage: usage as MaterialUsage } : {}),
+    ...(example !== undefined ? { example } : {}),
+    ...(texture !== undefined ? { texture: texture as MaterialTexture } : {})
   }
 }
 

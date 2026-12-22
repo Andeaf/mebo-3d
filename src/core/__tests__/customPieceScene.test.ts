@@ -12,6 +12,7 @@ import { createDefaultRoom, roomContainsRect } from '@core/room'
 import type { PlacedCabinet, RotationDegrees, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { connectedRun, placeWithoutOverlap, resolveSnap, spawnPlacement } from '@core/snap'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // An 1800 × 500 × 400 TV unit with a carcass and a front, so the overlay
 // zone is in play. It is a floor piece unless a test says otherwise.
@@ -35,13 +36,13 @@ function place(
   positionZ: number,
   rotationDeg: RotationDegrees = 0
 ): PlacedCabinet {
-  return { id, design, positionX, positionZ, rotationDeg }
+  return { id, design, positionX, positionZ, rotationDeg, frontMaterialId: null }
 }
 
 const room = createDefaultRoom()
 
 function scene(...cabinets: PlacedCabinet[]): SceneDesign {
-  return { room, worktop: createDefaultWorktopSettings(), cabinets }
+  return { room, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 }
 
 describe('a custom piece in the scene', () => {
@@ -58,7 +59,7 @@ describe('a custom piece in the scene', () => {
     // short of front-aligned, both within the 30 mm snap distance.
     const base = place('cab-1', createDefaultDesign('base-cabinet'), -600, 0)
     const piece = place('cab-2', tvUnit(), -300 + 900 + 20, 60)
-    const snapped = resolveSnap(piece, [base])
+    const snapped = resolveSnap(piece, [base], 0)
     expect(snapped.positionX).toBe(600)
     // Fronts aligned: base depth 560, piece depth 400 → the piece's centre sits 80 mm forward.
     expect(snapped.positionZ).toBe(80)
@@ -72,11 +73,11 @@ describe('a custom piece in the scene', () => {
   it('hangs over a base run without colliding, and collides when it stands on the floor', () => {
     const base = place('cab-1', createDefaultDesign('base-cabinet'), 0, 80)
     const hanging = place('cab-2', tvUnit({ mountingHeightMm: 1200 }), 0, 0)
-    expect(placedVerticalInterval(hanging)).toEqual({ bottomMm: 1200, topMm: 1700 })
-    expect(placedCabinetsCollide(base, hanging)).toBe(false)
+    expect(placedVerticalInterval(hanging, 0)).toEqual({ bottomMm: 1200, topMm: 1700 })
+    expect(placedCabinetsCollide(base, hanging, 0)).toBe(false)
     expect(sceneHasOverlap(scene(base, hanging))).toBe(false)
     const standing = place('cab-2', tvUnit(), 0, 0)
-    expect(placedCabinetsCollide(base, standing)).toBe(true)
+    expect(placedCabinetsCollide(base, standing, 0)).toBe(true)
   })
 
   it('is refused by the gate when it would overlap, and pushed inside the room', () => {

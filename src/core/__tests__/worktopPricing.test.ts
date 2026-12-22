@@ -9,6 +9,7 @@ import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { quoteForScene, worktopQuantity } from '@core/scenePricing'
 import { createDefaultWorktopSettings, type WorktopSettings } from '@core/worktop'
 import { computeWorktops } from '@core/worktopLayout'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // The scenePricing.test.ts fixture (every default cabinet totals 42.76224 EUR)
 // plus one worktop material per price unit, all round numbers.
@@ -40,7 +41,8 @@ function base(id: string, positionX: number, params: Partial<BaseCabinetParams> 
     design: { kind: 'base-cabinet', params: { ...fixtureParams, ...params } },
     positionX,
     positionZ: -1220,
-    rotationDeg: 0
+    rotationDeg: 0,
+    frontMaterialId: null
   }
 }
 
@@ -50,7 +52,7 @@ const backRun: readonly PlacedCabinet[] = [base('cab-1', -1700), base('cab-2', -
 const worktop: WorktopSettings = { ...createDefaultWorktopSettings(), materialId: 'top-m2' }
 
 function sceneOf(cabinets: readonly PlacedCabinet[], settings: WorktopSettings = worktop): SceneDesign {
-  return { room: createDefaultRoom(), worktop: settings, cabinets }
+  return { room: createDefaultRoom(), worktop: settings, cabinets, ...WHITE_WITHOUT_PLINTH, frontMaterialId: 'board-a' }
 }
 
 describe('worktop lines in the scene quote', () => {
@@ -91,7 +93,7 @@ describe('worktop lines in the scene quote', () => {
   })
 
   it('bills by the material’s unit: m² area, m run length, one per slab', () => {
-    const [slab] = computeWorktops(sceneOf(backRun), worktop)
+    const [slab] = computeWorktops(sceneOf(backRun), 38)
     expect(worktopQuantity(slab, 'm2')).toBeCloseTo(1.062, 9)
     expect(worktopQuantity(slab, 'm')).toBeCloseTo(1.8, 9)
     expect(worktopQuantity(slab, 'piece')).toBe(1)
@@ -110,7 +112,7 @@ describe('worktop lines in the scene quote', () => {
     expect(off.totalEur).toBeCloseTo(3 * CABINET_EUR, 6)
 
     const tallOnly = sceneOf([
-      { id: 'cab-1', design: createDefaultDesign('tall-cabinet'), positionX: 0, positionZ: -1220, rotationDeg: 0 }
+      { id: 'cab-1', design: createDefaultDesign('tall-cabinet'), positionX: 0, positionZ: -1220, rotationDeg: 0, frontMaterialId: null }
     ])
     expect(quoteForScene(tallOnly, fixtureDb).worktops).toEqual([])
   })
@@ -132,7 +134,7 @@ describe('worktop lines in the scene quote', () => {
   })
 
   it('leaves the single-cabinet engine untouched apart from the zero category', () => {
-    const quote = quoteForDesign(backRun[0].design, fixtureDb)
+    const quote = quoteForDesign(backRun[0].design, fixtureDb, 'board-a')
     expect(quote.subtotalsEur).toEqual({
       board: quote.subtotalsEur.board,
       edgeband: quote.subtotalsEur.edgeband,
@@ -155,7 +157,7 @@ describe('worktop lines in the scene quote', () => {
       kind: 'custom-piece' as const,
       spec: { ...spec, panels: spec.panels.map((panel) => ({ ...panel, materialId: 'top-m2', edgeBanding: null })) }
     }
-    const quote = quoteForDesign(design, fixtureDb)
+    const quote = quoteForDesign(design, fixtureDb, 'board-a')
     expect(quote.lines).toHaveLength(1)
     expect(quote.lines[0].category).toBe('worktop')
     expect(quote.subtotalsEur.worktop).toBeCloseTo(quote.lines[0].totalEur, 9)

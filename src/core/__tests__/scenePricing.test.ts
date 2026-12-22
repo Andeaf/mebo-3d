@@ -5,6 +5,7 @@ import { createDefaultRoom } from '@core/room'
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { quoteForScene } from '@core/scenePricing'
+import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // Same round-number fixture as pricing.test.ts.
 const fixtureDb: PriceDatabase = {
@@ -31,7 +32,8 @@ function placed(id: string, positionX: number): PlacedCabinet {
     design: { kind: 'base-cabinet', params: fixtureParams },
     positionX,
     positionZ: 0,
-    rotationDeg: 0
+    rotationDeg: 0,
+    frontMaterialId: null
   }
 }
 
@@ -40,12 +42,14 @@ const twoCabinetScene: SceneDesign = {
   // Worktops off: these tests are about cabinet materials, and the default
   // worktop material is not in this fixture database (it would be reported missing).
   worktop: { ...createDefaultWorktopSettings(), enabled: false },
-  cabinets: [placed('cab-1', 0), placed('cab-2', 600)]
+  cabinets: [placed('cab-1', 0), placed('cab-2', 600)],
+  ...WHITE_WITHOUT_PLINTH,
+  frontMaterialId: 'board-a'
 }
 
 describe('quoteForScene', () => {
   it('returns an empty quote for an empty scene', () => {
-    const quote = quoteForScene({ room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets: [] }, fixtureDb)
+    const quote = quoteForScene({ room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets: [], ...WHITE_WITHOUT_PLINTH }, fixtureDb)
     expect(quote.cabinets).toEqual([])
     expect(quote.materialTotals).toEqual([])
     expect(quote.subtotalsEur).toEqual({ board: 0, edgeband: 0, hardware: 0, worktop: 0 })

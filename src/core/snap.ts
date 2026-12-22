@@ -56,12 +56,13 @@ function rightDirection(rotationDeg: RotationDegrees): { x: number; z: number } 
  */
 export function verticallyRelevant(
   moving: PlacedCabinet,
-  others: readonly PlacedCabinet[]
+  others: readonly PlacedCabinet[],
+  plinthMm: number
 ): PlacedCabinet[] {
-  const interval = placedVerticalInterval(moving)
+  const interval = placedVerticalInterval(moving, plinthMm)
   return others.filter(
     (other) =>
-      other.id !== moving.id && intervalsOverlapMm(interval, placedVerticalInterval(other))
+      other.id !== moving.id && intervalsOverlapMm(interval, placedVerticalInterval(other, plinthMm))
   )
 }
 
@@ -113,7 +114,11 @@ export function rotationFacingAwayFrom(wall: WallSegment): RotationDegrees {
  * faces when they are within snapping distance. The smallest total
  * displacement wins. `others` must not contain the moving cabinet itself.
  */
-export function resolveSnap(moving: PlacedCabinet, others: readonly PlacedCabinet[]): SnapResult {
+export function resolveSnap(
+  moving: PlacedCabinet,
+  others: readonly PlacedCabinet[],
+  plinthMm: number
+): SnapResult {
   const movingRect = placedCabinetRect(moving)
   let best: { dx: number; dz: number } | null = null
   let bestDistSq = Infinity
@@ -126,7 +131,7 @@ export function resolveSnap(moving: PlacedCabinet, others: readonly PlacedCabine
     }
   }
 
-  for (const other of verticallyRelevant(moving, others)) {
+  for (const other of verticallyRelevant(moving, others, plinthMm)) {
     const otherRect = placedCabinetRect(other)
     const overlapX =
       Math.min(movingRect.maxX, otherRect.maxX) - Math.max(movingRect.minX, otherRect.minX)
@@ -255,6 +260,7 @@ function bestFreePose(
   moving: PlacedCabinet,
   relevant: readonly PlacedCabinet[],
   room: RoomDesign,
+  plinthMm: number,
   rotations: readonly RotationDegrees[]
 ): PoseOption | null {
   const walls = roomWallSegments(room)
@@ -275,7 +281,7 @@ function bestFreePose(
     const rect = placedCabinetRect(candidate)
     // Only FREE candidates may win, so a drag never sticks to a blocked snap
     // while a slightly farther legal one exists.
-    if (!roomContainsRect(room, rect) || cabinetOverlapsOthers(candidate, relevant)) {
+    if (!roomContainsRect(room, rect) || cabinetOverlapsOthers(candidate, relevant, plinthMm)) {
       return
     }
 
@@ -345,7 +351,7 @@ function bestFreePose(
     // The neighbour snap stays ATOMIC: its side flush and its front alignment
     // are one solution, and offering the alignment on its own would let a 5 mm
     // nudge outrank the 20 mm flush it belongs to.
-    const neighbour = resolveSnap(rotated, relevant)
+    const neighbour = resolveSnap(rotated, relevant, plinthMm)
     const cabDx = neighbour.snapped ? neighbour.positionX - base.positionX : null
     const cabDz = neighbour.snapped ? neighbour.positionZ - base.positionZ : null
 
@@ -412,9 +418,12 @@ function candidateRotations(moving: PlacedCabinet, room: RoomDesign): RotationDe
 export function resolveSnapInRoom(
   moving: PlacedCabinet,
   others: readonly PlacedCabinet[],
-  room: RoomDesign
+  room: RoomDesign,
+  plinthMm: number
 ): SnapResult {
-  const pose = bestFreePose(moving, verticallyRelevant(moving, others), room, [moving.rotationDeg])
+  const pose = bestFreePose(moving, verticallyRelevant(moving, others, plinthMm), room, plinthMm, [
+    moving.rotationDeg
+  ])
   if (pose === null) {
     return { positionX: moving.positionX, positionZ: moving.positionZ, snapped: false }
   }
@@ -438,12 +447,14 @@ export interface DragPose extends FloorPosition {
 export function resolveDragPose(
   moving: PlacedCabinet,
   others: readonly PlacedCabinet[],
-  room: RoomDesign
+  room: RoomDesign,
+  plinthMm: number
 ): DragPose {
   const pose = bestFreePose(
     moving,
-    verticallyRelevant(moving, others),
+    verticallyRelevant(moving, others, plinthMm),
     room,
+    plinthMm,
     candidateRotations(moving, room)
   )
   if (pose === null) {
@@ -478,7 +489,8 @@ export function resolveDragPose(
 export function resolveNonOverlapping(
   moving: PlacedCabinet,
   others: readonly PlacedCabinet[],
-  room: RoomDesign
+  room: RoomDesign,
+  plinthMm: number
 ): FloorPosition | null {
   const at = (position: FloorPosition): PlacedCabinet => ({
     ...moving,
@@ -488,7 +500,7 @@ export function resolveNonOverlapping(
 
   // Everything below sees only the cabinets at the moving cabinet's own
   // height; the rest cannot collide with it, so they must not push it around.
-  const relevant = verticallyRelevant(moving, others)
+  const relevant = verticallyRelevant(moving, others, plinthMm)
 
   const size = rotatedFootprintSize(cabinetFootprintSize(moving.design), moving.rotationDeg)
   const halfW = size.widthMm / 2
@@ -496,13 +508,13 @@ export function resolveNonOverlapping(
 
   const free = (position: FloorPosition): boolean =>
     roomContainsRect(room, placedCabinetRect(at(position))) &&
-    !cabinetOverlapsOthers(at(position), relevant)
+    !cabinetOverlapsOthers(at(position), relevant, plinthMm)
 
   // The attempt itself can never leave the room; everything downstream
   // measures its distance from there.
   const attempted = clampCenterIntoRoom(room, moving, size)
 
-  const snapped = resolveSnapInRoom(at(attempted), relevant, room)
+  const snapped = resolveSnapInRoom(at(attempted), relevant, room, plinthMm)
   if (free(snapped)) {
     return { positionX: snapped.positionX, positionZ: snapped.positionZ }
   }
@@ -576,7 +588,7 @@ export function resolveNonOverlapping(
     return null
   }
   // Let near-aligned fronts and walls click into line, never at the cost of freeness.
-  const refined = resolveSnapInRoom(at(bestCandidate), relevant, room)
+  const refined = resolveSnapInRoom(at(bestCandidate), relevant, room, plinthMm)
   return free(refined) ? { positionX: refined.positionX, positionZ: refined.positionZ } : bestCandidate
 }
 
@@ -590,7 +602,7 @@ export function resolveNonOverlapping(
  */
 export function tryPlaceWithoutOverlap(scene: SceneDesign, updated: PlacedCabinet): SceneDesign | null {
   const others = scene.cabinets.filter((cabinet) => cabinet.id !== updated.id)
-  const resolved = resolveNonOverlapping(updated, others, scene.room)
+  const resolved = resolveNonOverlapping(updated, others, scene.room, scene.plinth.heightMm)
   if (resolved === null) {
     return null
   }
@@ -672,14 +684,15 @@ function runMembers(scene: SceneDesign, start: PlacedCabinet): PlacedCabinet[] {
   const rotationDeg = start.rotationDeg
   const axis = runAxisOf(rotationDeg)
   const startFront = frontFaceCoordinate(start)
-  const startInterval = placedVerticalInterval(start)
+  const plinthMm = scene.plinth.heightMm
+  const startInterval = placedVerticalInterval(start, plinthMm)
 
   const candidates = scene.cabinets.filter(
     (cabinet) =>
       cabinet.rotationDeg === rotationDeg &&
       Math.abs(frontFaceCoordinate(cabinet) - startFront) <= FLUSH_TOLERANCE_MM &&
       (cabinet.id === start.id ||
-        intervalsOverlapMm(startInterval, placedVerticalInterval(cabinet)))
+        intervalsOverlapMm(startInterval, placedVerticalInterval(cabinet, plinthMm)))
   )
   const rects = new Map(candidates.map((cabinet) => [cabinet.id, placedCabinetRect(cabinet)]))
 
@@ -716,7 +729,8 @@ function runMembers(scene: SceneDesign, start: PlacedCabinet): PlacedCabinet[] {
 /** The run record for a set of members already known to be flush; null for none. */
 function assembleRun(
   members: readonly PlacedCabinet[],
-  rotationDeg: RotationDegrees
+  rotationDeg: RotationDegrees,
+  plinthMm: number
 ): ConnectedRun | null {
   const axis = runAxisOf(rotationDeg)
   const runRect = unionRect(members.map((cabinet) => placedCabinetRect(cabinet)))
@@ -732,7 +746,7 @@ function assembleRun(
     runRect,
     axis,
     rotationDeg,
-    bottomMm: Math.min(...members.map((cabinet) => placedVerticalInterval(cabinet).bottomMm))
+    bottomMm: Math.min(...members.map((cabinet) => placedVerticalInterval(cabinet, plinthMm).bottomMm))
   }
 }
 
@@ -748,7 +762,7 @@ export function connectedRun(scene: SceneDesign, cabinetId: string): ConnectedRu
   if (start === undefined) {
     return null
   }
-  return assembleRun(runMembers(scene, start), start.rotationDeg)
+  return assembleRun(runMembers(scene, start), start.rotationDeg, scene.plinth.heightMm)
 }
 
 /**
@@ -770,7 +784,7 @@ export function connectedRuns(scene: SceneDesign): readonly ConnectedRun[] {
     for (const member of members) {
       assigned.add(member.id)
     }
-    const run = assembleRun(members, cabinet.rotationDeg)
+    const run = assembleRun(members, cabinet.rotationDeg, scene.plinth.heightMm)
     if (run !== null) {
       runs.push(run)
     }

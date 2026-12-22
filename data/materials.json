@@ -89,6 +89,73 @@
       "pricePerUnitEur": 245.0,
       "thicknessMm": 40,
       "color": "#c49a5c"
+    },
+    {
+      "id": "front-sage-18",
+      "name": "Front saliegroen 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38.00,
+      "thicknessMm": 18,
+      "color": "#8c9a80",
+      "usage": "front",
+      "example": true
+    },
+    {
+      "id": "front-blue-18",
+      "name": "Front blauw 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38.00,
+      "thicknessMm": 18,
+      "color": "#3f566b",
+      "usage": "front",
+      "example": true
+    },
+    {
+      "id": "front-graphite-18",
+      "name": "Front grafiet 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38.00,
+      "thicknessMm": 18,
+      "color": "#45474a",
+      "usage": "front",
+      "example": true
+    },
+    {
+      "id": "front-sand-18",
+      "name": "Front zand 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38.00,
+      "thicknessMm": 18,
+      "color": "#cdbfa8",
+      "usage": "front",
+      "example": true
+    },
+    {
+      "id": "front-oak-18",
+      "name": "Front eiken 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 62.00,
+      "thicknessMm": 18,
+      "color": "#c79d68",
+      "usage": "front",
+      "example": true,
+      "texture": "wood"
+    },
+    {
+      "id": "plinth-dark-18",
+      "name": "Plint donker 18 mm (voorbeeldprijs)",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 24.00,
+      "thicknessMm": 18,
+      "color": "#3a3a38",
+      "usage": "plinth",
+      "example": true
     }
   ]
 }

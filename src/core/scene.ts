@@ -1,4 +1,5 @@
 import type { CabinetDesign } from './cabinet'
+import { createDefaultPlinthSettings, type PlinthSettings } from './plinth'
 import { createDefaultRoom, type RoomDesign } from './room'
 import { createDefaultWorktopSettings, type WorktopSettings } from './worktop'
 
@@ -23,6 +24,7 @@ export interface PlacedCabinet {
   readonly positionX: number
   readonly positionZ: number
   readonly rotationDeg: RotationDegrees
+  readonly frontMaterialId: string | null
 }
 
 /**
@@ -34,13 +36,30 @@ export interface PlacedCabinet {
 export interface SceneDesign {
   readonly room: RoomDesign
   readonly worktop: WorktopSettings
+  readonly frontMaterialId: string
+  readonly plinth: PlinthSettings
   readonly cabinets: readonly PlacedCabinet[]
 }
 
-export const EMPTY_SCENE: SceneDesign = {
-  room: createDefaultRoom(),
-  worktop: createDefaultWorktopSettings(),
-  cabinets: []
+export const DEFAULT_FRONT_MATERIAL_ID = 'melamine-white-18'
+
+export function createEmptyScene(): SceneDesign {
+  return {
+    room: createDefaultRoom(),
+    worktop: createDefaultWorktopSettings(),
+    frontMaterialId: DEFAULT_FRONT_MATERIAL_ID,
+    plinth: createDefaultPlinthSettings(),
+    cabinets: []
+  }
+}
+
+export const EMPTY_SCENE: SceneDesign = createEmptyScene()
+
+export function effectiveFrontMaterialId(
+  scene: Pick<SceneDesign, 'frontMaterialId'>,
+  placed: Pick<PlacedCabinet, 'frontMaterialId'>
+): string {
+  return placed.frontMaterialId ?? scene.frontMaterialId
 }
 
 export function findPlacedCabinet(scene: SceneDesign, id: string): PlacedCabinet | undefined {

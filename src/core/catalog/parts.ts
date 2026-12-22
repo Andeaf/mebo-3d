@@ -1,5 +1,5 @@
 import type { EdgeBanding, HardwareItem, Panel, PanelEdgeId, PanelRole } from '../panel'
-import type { Size3 } from '../units'
+import type { Box3, Size3 } from '../units'
 
 /**
  * Construction pieces shared by every cabinet kind in the catalog.
@@ -34,6 +34,14 @@ export const HINGE_MATERIAL_ID = 'hinge-standard'
 export const HANDLE_MATERIAL_ID = 'handle-standard'
 const HANDLES_PER_FRONT = 1
 
+export type ApplianceKind = 'sink' | 'tap' | 'oven' | 'hob' | 'fridge' | 'dishwasher'
+
+export interface ApplianceVisual {
+  readonly kind: ApplianceKind
+  readonly box: Box3
+  readonly on: 'carcass' | 'worktop'
+}
+
 /**
  * The generated build is the single source of truth for one cabinet:
  * the 3D view, the cutting list and the price are all derived from it.
@@ -43,6 +51,7 @@ export interface CabinetBuild {
   readonly hardware: readonly HardwareItem[]
   /** Overall bounding size including overlay fronts (mm). */
   readonly boundingSizeMm: Size3
+  readonly appliances?: readonly ApplianceVisual[]
 }
 
 /**

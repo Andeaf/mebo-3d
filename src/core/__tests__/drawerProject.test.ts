@@ -21,6 +21,7 @@ import {
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { drawer, floatingTvUnit, withPresets } from './drawerFixtures'
+import { WHITE, withoutSchema5Fields, WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // A ladekast with one shallow drawer; beside it a drawer block built as a
 // custom piece with the same three fronts; across the wall a floating TV unit
@@ -45,9 +46,9 @@ const drawerBlock: CustomPieceSpec = {
 const room = { widthMm: 5000, lengthMm: 4000, wallHeightMm: 2400 }
 
 const cabinets: readonly PlacedCabinet[] = [
-  { id: 'cab-1', design: ladekast, positionX: -1500, positionZ: -1720, rotationDeg: 0 },
-  { id: 'cab-2', design: { kind: 'custom-piece', spec: drawerBlock }, positionX: -900, positionZ: -1720, rotationDeg: 0 },
-  { id: 'cab-3', design: { kind: 'custom-piece', spec: floatingTvUnit() }, positionX: 800, positionZ: -1800, rotationDeg: 0 },
+  { id: 'cab-1', design: ladekast, positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-2', design: { kind: 'custom-piece', spec: drawerBlock }, positionX: -900, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-3', design: { kind: 'custom-piece', spec: floatingTvUnit() }, positionX: 800, positionZ: -1800, rotationDeg: 0, frontMaterialId: null },
   // Kind #5: needs nothing in the file format but its own template.
   {
     id: 'cab-4',
@@ -57,11 +58,12 @@ const cabinets: readonly PlacedCabinet[] = [
     },
     positionX: 2200,
     positionZ: -1720,
-    rotationDeg: 0
+    rotationDeg: 0,
+    frontMaterialId: null
   }
 ]
 
-const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets }
+const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
 
 const metadata: ProjectMetadata = {
   projectName: 'Keuken en woonkamer Visser',
@@ -142,7 +144,7 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 describe('drawers round-trip through the project file', () => {
   it('parses what it serialized, byte-identically on a second pass', () => {
     const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 4,\n')
+    expect(text).toContain('\n  "schemaVersion": 5,\n')
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
@@ -192,8 +194,8 @@ describe('drawers round-trip through the project file', () => {
     const design = reopened.design
     expect(design.kind === 'custom-piece' && design.spec.mountingHeightMm).toBe(450)
     expect(design.kind === 'custom-piece' && design.spec.drawers).toHaveLength(1)
-    const quote = quoteForDesign(design, fixtureDb)
-    expect(quote).toEqual(quoteForDesign(scene.cabinets[2].design, fixtureDb))
+    const quote = quoteForDesign(design, fixtureDb, WHITE)
+    expect(quote).toEqual(quoteForDesign(scene.cabinets[2].design, fixtureDb, WHITE))
     expect(quote.lines.find((line) => line.materialId === 'drawer-slide-pair')?.quantity).toBe(1)
     expect(quote.lines.find((line) => line.materialId === 'handle-standard')?.quantity).toBe(1)
   })
@@ -205,7 +207,7 @@ describe('schema 3 → 4', () => {
     room,
     worktop: createDefaultWorktopSettings(),
     cabinets: [
-      { id: 'cab-1', design: createDefaultDesign('drawer-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0 },
+      { id: 'cab-1', design: createDefaultDesign('drawer-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
       {
         id: 'cab-2',
         design: {
@@ -214,9 +216,11 @@ describe('schema 3 → 4', () => {
         },
         positionX: -800,
         positionZ: -1800,
-        rotationDeg: 0
+        rotationDeg: 0,
+        frontMaterialId: null
       }
-    ]
+    ],
+    ...WHITE_WITHOUT_PLINTH
   }
 
   /** The v3 scene's file as the Phase 9 build wrote it: no shallow-drawer params, no drawer list. */
@@ -226,6 +230,7 @@ describe('schema 3 → 4', () => {
       delete params(document, 0).shallowDrawerCount
       delete params(document, 0).shallowFrontHeightMm
       delete spec(document, 1).drawers
+      withoutSchema5Fields(document)
       edit(document)
     })
   }
@@ -241,8 +246,8 @@ describe('schema 3 → 4', () => {
     expect(loaded.params.shallowDrawerCount).toBe(0)
     const equal = drawerFrontHeightMm(loaded.params, 3)
     expect(drawerFrontLayout(loaded.params).map((slot) => slot.heightMm)).toEqual([equal, equal, equal])
-    expect(generateCabinet(loaded)).toEqual(generateDrawerCabinet(createDefaultDrawerCabinetParams()))
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 4,\n')
+    expect(generateCabinet(loaded, WHITE)).toEqual(generateDrawerCabinet(createDefaultDrawerCabinetParams()))
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 5,\n')
   })
 
   it('gives a v3 custom piece an empty drawer list', () => {
@@ -250,13 +255,13 @@ describe('schema 3 → 4', () => {
     expect(loaded.kind === 'custom-piece' && loaded.spec.drawers).toEqual([])
   })
 
-  it('walks a v1 file all the way to 4', () => {
+  it('walks a v1 file all the way to the current schema', () => {
     const document = parseProject(
       olderFile(1, (document) => {
         delete node(document, 'scene').worktop
       })
     )
-    expect(document.schemaVersion).toBe(4)
+    expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene).toEqual(v3Scene)
   })
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { poll } from '../harness.mjs'
 import {
+  addItem,
   cabinetPositions,
   expectDialogs,
   expectExit,
@@ -17,7 +18,7 @@ import {
 
 async function savedProject(world, name, width) {
   const path = world.file(`${name}.mebo`)
-  const session = await world.open({ answers: { save: [path] } })
+  const session = await world.openWithCabinet({ answers: { save: [path] } })
   await setWidth(session, width)
   await session.menu('CmdOrCtrl+S')
   await expectTitle(session, name)
@@ -29,6 +30,9 @@ async function savedProject(world, name, width) {
 
 async function crash(world, width, options) {
   const session = await world.open(options)
+  if (options?.file === undefined) {
+    await addItem(session, 'Onderkast')
+  }
   if (options?.file !== undefined) {
     await sleep(400)
     const [at] = await cabinetPositions(session)
@@ -63,7 +67,8 @@ export async function killAndDiscard(world) {
   await expectDialogs(session, 1)
   await world.recoveryExists(false, 'after discarding')
   await expectTitle(session, 'Naamloos')
-  assert.equal(await widthField(session).inputValue(), '600')
+  assert.equal(await widthField(session).count(), 0)
+  assert.ok(await undoButton(session).isDisabled())
 }
 
 export async function recoveredProjectKeepsItsFile(world) {
@@ -106,12 +111,14 @@ export async function damagedRecovery(world) {
 }
 
 export async function recoveryRemovedWhenClean(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   await setWidth(session, 950)
   await world.recoveryWidth(950)
   await undoButton(session).click()
+  await undoButton(session).click()
   await expectTitle(session, 'Naamloos')
   await world.recoveryExists(false, 'after undoing to the saved state')
+  await addItem(session, 'Onderkast')
   await setWidth(session, 900)
   await world.recoveryWidth(900)
   await session.answer('message', 1)
@@ -121,7 +128,7 @@ export async function recoveryRemovedWhenClean(world) {
 }
 
 export async function noRecoveryDuringDrag(world) {
-  const session = await world.open()
+  const session = await world.openWithCabinet()
   const { page } = session
   const [at] = await cabinetPositions(session)
   await page.mouse.click(...at)
@@ -149,7 +156,7 @@ const delayWrites = (session, ms) =>
 
 export async function editDuringSlowSave(world) {
   const path = world.file('Traag.mebo')
-  const session = await world.open({ answers: { save: [path] } })
+  const session = await world.openWithCabinet({ answers: { save: [path] } })
   await setWidth(session, 700)
   await session.menu('CmdOrCtrl+S')
   await expectTitle(session, 'Traag')

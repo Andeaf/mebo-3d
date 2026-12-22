@@ -94,7 +94,7 @@ export function calculateQuote(cuttingList: CuttingList, db: PriceDatabase): Quo
 }
 
 /** Convenience composition: design → panels → cutting list → quote. */
-export function quoteForDesign(design: CabinetDesign, db: PriceDatabase): Quote {
-  const build = generateCabinet(design)
+export function quoteForDesign(design: CabinetDesign, db: PriceDatabase, frontMaterialId: string): Quote {
+  const build = generateCabinet(design, frontMaterialId)
   return calculateQuote(buildCuttingList(build), db)
 }

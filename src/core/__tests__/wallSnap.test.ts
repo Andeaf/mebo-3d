@@ -67,7 +67,7 @@ describe('back-to-wall snapping, all four walls', () => {
         target.positionZ - normalZ * 20,
         target.rotationDeg
       )
-      const pose = resolveDragPose(start, [], room)
+      const pose = resolveDragPose(start, [], room, 0)
       expect({ id, ...pose }).toEqual({
         id,
         positionX: target.positionX,
@@ -82,7 +82,7 @@ describe('back-to-wall snapping, all four walls', () => {
     // Dragged towards the right wall while still facing +Z: it should end up
     // flush AND rotated to 270 so the back is against that wall.
     const start = makePlaced('b', 1700, 0, 0)
-    const pose = resolveDragPose(start, [], room)
+    const pose = resolveDragPose(start, [], room, 0)
     expect(pose.rotationDeg).toBe(270)
     expect(pose.positionX).toBe(1720)
     expect(pose.snapped).toBe(true)
@@ -90,19 +90,19 @@ describe('back-to-wall snapping, all four walls', () => {
 
   it('turns towards the back wall from a side-on rotation', () => {
     const start = makePlaced('b', 0, -1210, 90)
-    const pose = resolveDragPose(start, [], room)
+    const pose = resolveDragPose(start, [], room, 0)
     expect(pose.rotationDeg).toBe(0)
     expect(pose.positionZ).toBe(-1220)
   })
 
   it('leaves a cabinet in open floor alone', () => {
-    const pose = resolveDragPose(makePlaced('b', 0, 0), [], room)
+    const pose = resolveDragPose(makePlaced('b', 0, 0), [], room, 0)
     expect(pose).toEqual({ positionX: 0, positionZ: 0, rotationDeg: 0, snapped: false })
   })
 
   it('does not reach past the snap distance', () => {
     const justOut = makePlaced('b', 0, -1220 + SNAP_DISTANCE_MM + 1)
-    expect(resolveDragPose(justOut, [], room).snapped).toBe(false)
+    expect(resolveDragPose(justOut, [], room, 0).snapped).toBe(false)
   })
 })
 
@@ -110,14 +110,14 @@ describe('corner placement', () => {
   it('goes flush against both walls at once', () => {
     // Near the back-left corner, 15 mm off each wall, already facing the room.
     const start = makePlaced('b', -1705, -1205, 0)
-    const pose = resolveDragPose(start, [], room)
+    const pose = resolveDragPose(start, [], room, 0)
     expect(pose.positionX).toBe(-1700) // 600 wide against x = −2000
     expect(pose.positionZ).toBe(-1220) // 560 deep against z = −1500
     expect(pose.snapped).toBe(true)
   })
 
   it('keeps one rotation in the corner', () => {
-    const pose = resolveDragPose(makePlaced('b', 1700, -1210, 0), [], room)
+    const pose = resolveDragPose(makePlaced('b', 1700, -1210, 0), [], room, 0)
     // Both the right and the back wall are in range; the pose is a single
     // rotation with the cabinet flush on both axes for that rotation.
     const placed: PlacedCabinet = {
@@ -134,7 +134,7 @@ describe('walls versus neighbours', () => {
     // from the back wall — the neighbour is the smaller move.
     const neighbour = makePlaced('a', 0, -1220)
     const start = makePlaced('b', 610, -1195)
-    const pose = resolveDragPose(start, [neighbour], room)
+    const pose = resolveDragPose(start, [neighbour], room, 0)
     expect(pose.positionX).toBe(600)
   })
 
@@ -142,7 +142,7 @@ describe('walls versus neighbours', () => {
     const neighbour = makePlaced('a', 0, -1220)
     // b is 5 mm off the back wall and 25 mm from the neighbour's side.
     const start = makePlaced('b', 625, -1215)
-    const pose = resolveDragPose(start, [neighbour], room)
+    const pose = resolveDragPose(start, [neighbour], room, 0)
     expect(pose.positionZ).toBe(-1220)
   })
 
@@ -150,7 +150,7 @@ describe('walls versus neighbours', () => {
     const neighbour = makePlaced('a', 0, -1220)
     // 15 mm off the neighbour's side and 12 mm off the back wall: both apply.
     const start = makePlaced('b', 615, -1208)
-    const pose = resolveDragPose(start, [neighbour], room)
+    const pose = resolveDragPose(start, [neighbour], room, 0)
     expect(pose.positionX).toBe(600)
     expect(pose.positionZ).toBe(-1220)
     expect(pose.snapped).toBe(true)
@@ -158,7 +158,7 @@ describe('walls versus neighbours', () => {
 
   it('backs against the same wall as its neighbour, so the backs align', () => {
     const neighbour = makePlaced('a', 0, -1220)
-    const pose = resolveDragPose(makePlaced('b', 610, -1210), [neighbour], room)
+    const pose = resolveDragPose(makePlaced('b', 610, -1210), [neighbour], room, 0)
     const placed = makePlaced('b', pose.positionX, pose.positionZ, pose.rotationDeg)
     expect(placedCabinetRect(placed).minZ).toBe(placedCabinetRect(neighbour).minZ)
   })
@@ -169,12 +169,12 @@ describe('walls versus neighbours', () => {
     const neighbour = makePlaced('a', -1700, -1220)
     for (const dx of [-60, -30, 0, 30, 60]) {
       for (const dz of [-30, 0, 30, 60]) {
-        const pose = resolveDragPose(makePlaced('b', -1100 + dx, -1220 + dz), [neighbour], room)
+        const pose = resolveDragPose(makePlaced('b', -1100 + dx, -1220 + dz), [neighbour], room, 0)
         if (!pose.snapped) {
           continue
         }
         const placed = makePlaced('b', pose.positionX, pose.positionZ, pose.rotationDeg)
-        expect(cabinetOverlapsOthers(placed, [neighbour])).toBe(false)
+        expect(cabinetOverlapsOthers(placed, [neighbour], 0)).toBe(false)
         expect(roomContainsRect(room, placedCabinetRect(placed))).toBe(true)
       }
     }
@@ -184,7 +184,7 @@ describe('walls versus neighbours', () => {
 describe('dragging past a wall', () => {
   it('glides along the wall instead of freezing', () => {
     // Pointer well outside the room to the right, level with the middle.
-    const pose = resolveDragPose(makePlaced('b', 9000, 200, 0), [], room)
+    const pose = resolveDragPose(makePlaced('b', 9000, 200, 0), [], room, 0)
     expect(pose.positionX).toBe(1720) // rotated flush against the right wall
     expect(pose.rotationDeg).toBe(270)
     expect(pose.positionZ).toBe(200) // free to slide along it
@@ -193,12 +193,12 @@ describe('dragging past a wall', () => {
 
 describe('resolveSnapInRoom', () => {
   it('snaps to walls without ever rotating', () => {
-    const result = resolveSnapInRoom(makePlaced('b', 1700, 0, 0), [], room)
+    const result = resolveSnapInRoom(makePlaced('b', 1700, 0, 0), [], room, 0)
     expect(result).toEqual({ positionX: 1700, positionZ: 0, snapped: false })
   })
 
   it('snaps a correctly rotated cabinet flush to the wall', () => {
-    const result = resolveSnapInRoom(makePlaced('b', 1700, 0, 270), [], room)
+    const result = resolveSnapInRoom(makePlaced('b', 1700, 0, 270), [], room, 0)
     expect(result).toEqual({ positionX: 1720, positionZ: 0, snapped: true })
   })
 })
