@@ -206,6 +206,8 @@ export async function undoAfterSliderAndDropdown(world) {
   const { page } = session
   await openMore(session)
   const fromLeft = field(session, 'dim-selection.fromLeft')
+  await type(session, fromLeft, '1700')
+  await expectValue(fromLeft, '1700')
   const at = await fromLeft.inputValue()
   const material = field(session, 'carcass-material')
   const before = await material.inputValue()

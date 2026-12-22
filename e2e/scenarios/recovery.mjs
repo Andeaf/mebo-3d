@@ -151,8 +151,8 @@ export async function noRecoveryDuringDrag(world) {
   await page.mouse.up()
   const [started] = JSON.parse(before).project.scene.cabinets
   await poll(
-    async () => readJson(world.recovery).project.scene.cabinets[0].positionZ,
-    (positionZ) => positionZ > started.positionZ,
+    async () => readJson(world.recovery).project.scene.cabinets[0],
+    (landed) => landed.positionX !== started.positionX || landed.positionZ !== started.positionZ,
     'the landing place in the recovery file'
   )
   const recovered = readJson(world.recovery).project.scene

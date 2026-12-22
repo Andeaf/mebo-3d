@@ -9,8 +9,7 @@ import {
   connectedRuns,
   placeWithoutOverlap,
   resolveNonOverlapping,
-  resolveSnap,
-  spawnPlacement
+  resolveSnap
 } from '@core/snap'
 import { makePlaced } from './footprint.test'
 import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
@@ -109,46 +108,6 @@ describe('placeWithoutOverlap', () => {
     const result = placeWithoutOverlap(scene(cabA), makePlaced('new', 900, 0))
     expect(result.cabinets.map((cabinet) => cabinet.id)).toEqual(['a', 'new'])
     expect(sceneHasOverlap(result)).toBe(false)
-  })
-})
-
-describe('spawnPlacement', () => {
-  const defaultDesign = {
-    kind: 'base-cabinet' as const,
-    params: createDefaultBaseCabinetParams()
-  }
-
-  it('starts back-to-the-wall for an empty room', () => {
-    // 3000 mm room, 560 deep cabinet: back flush at z = −1500, centre at −1220.
-    expect(spawnPlacement({ room: createDefaultRoom(), worktop: createDefaultWorktopSettings(), cabinets: [], ...WHITE_WITHOUT_PLINTH }, defaultDesign)).toEqual({
-      positionX: 0,
-      positionZ: -1220,
-      rotationDeg: 0
-    })
-  })
-
-  it('spawns flush to the right of the last cabinet', () => {
-    expect(spawnPlacement(scene(cabA), defaultDesign)).toEqual({
-      positionX: 600,
-      positionZ: 0,
-      rotationDeg: 0
-    })
-  })
-
-  it('follows the last cabinet’s rotation, fronts aligned', () => {
-    const rotated = makePlaced('a', 0, 0, 90)
-    expect(spawnPlacement(scene(rotated), defaultDesign)).toEqual({
-      positionX: 0,
-      positionZ: -600,
-      rotationDeg: 90
-    })
-  })
-
-  it('aligns fronts when depths differ', () => {
-    const deep = makePlaced('a', 0, 0, 0, 600, 700) // front at z = 350
-    const result = spawnPlacement(scene(deep), defaultDesign)
-    expect(result.positionX).toBe(600)
-    expect(result.positionZ).toBe(70) // 560-deep cabinet centered so its front is also at 350
   })
 })
 

@@ -46,9 +46,10 @@ kast. Is daar geen plek, dan zoekt het programma verder langs dezelfde wand
 en daarna langs de zijwanden. Een bovenkast komt boven de eerste onderkast
 die er nog geen heeft, en wordt even breed.
 
-- Voor een nieuwe kast houdt het programma 900 mm loopruimte vrij. Is die er
-  niet, dan zegt een melding dat. Je kunt een bestaande kast er nog wel zelf
-  naartoe slepen.
+- Voor een nieuwe kast houdt het programma 900 mm loopruimte vrij. In een
+  volle of smalle keuken krijg je daarom soms de melding dat er niet genoeg
+  ruimte vóór de kasten is, ook al zie je nog een stuk vrije wand. Een
+  bestaande kast kun je er nog wel zelf naartoe slepen.
 - Past een kast niet meer in de rij, maar is er nog wel een stuk over, dan
   vraagt een melding of je hem op die maat wilt maken: "Hier is nog 400 mm
   over: 400 van maken?" Klik op **Maak 400 mm** of op **Sluiten**.
@@ -68,7 +69,8 @@ die er nog geen heeft, en wordt even breed.
 
 Maak je een kast breder, dan schuiven de kasten rechts ervan op. Lukt dat
 niet, dan schuift de rij naar links. Past het helemaal niet, dan verandert
-er niets en zegt de melding hoeveel millimeter je tekortkomt. Maak je een
+er niets en komt er een melding. Helpt het om ruimte te maken in de rij, dan
+staat erbij hoeveel millimeter je tekortkomt. Maak je een
 kast smaller, dan sluit de rij weer aan. Na verwijderen blijft het gat
 open. Bovenkasten schuiven niet mee met de onderkasten.
 

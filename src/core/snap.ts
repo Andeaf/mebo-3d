@@ -1,7 +1,6 @@
 import {
   cabinetFootprintSize,
   cabinetOverlapsOthers,
-  frontDirection,
   frontFaceCoordinate,
   intervalsOverlapMm,
   placedCabinetRect,
@@ -11,7 +10,6 @@ import {
   type FloorPosition,
   type FloorRect
 } from './footprint'
-import type { CabinetDesign } from './cabinet'
 import {
   clampCenterIntoRoom,
   roomContainsRect,
@@ -40,12 +38,6 @@ export type { FloorPosition } from './footprint'
 
 function facesAlongZ(rotationDeg: RotationDegrees): boolean {
   return rotationDeg === 0 || rotationDeg === 180
-}
-
-/** Unit vector towards the cabinet's own right-hand side (seen from above). */
-function rightDirection(rotationDeg: RotationDegrees): { x: number; z: number } {
-  const front = frontDirection(rotationDeg)
-  return { x: front.z, z: -front.x }
 }
 
 /**
@@ -623,45 +615,6 @@ export function tryPlaceWithoutOverlap(scene: SceneDesign, updated: PlacedCabine
 /** `tryPlaceWithoutOverlap`, with a refusal handing the scene back unchanged (the same reference). */
 export function placeWithoutOverlap(scene: SceneDesign, updated: PlacedCabinet): SceneDesign {
   return tryPlaceWithoutOverlap(scene, updated) ?? scene
-}
-
-export interface SpawnPlacement extends FloorPosition {
-  readonly rotationDeg: RotationDegrees
-}
-
-/**
- * Where a newly added cabinet spawns: flush against the right side of the
- * last cabinet in the scene, same rotation, fronts aligned. The first cabinet
- * in an empty room goes back-to-the-wall, centred on the back wall, which is
- * where a kitchen starts. Feed the result through placeWithoutOverlap for
- * safety — it is what keeps the spawn inside the room.
- */
-export function spawnPlacement(scene: SceneDesign, design: CabinetDesign): SpawnPlacement {
-  const last = scene.cabinets[scene.cabinets.length - 1]
-  if (last === undefined) {
-    // Rotation 0 faces +Z, so its back is against the room's back wall.
-    const interior = roomInteriorRect(scene.room)
-    const size = cabinetFootprintSize(design)
-    return { positionX: 0, positionZ: interior.minZ + size.depthMm / 2, rotationDeg: 0 }
-  }
-  const rotationDeg = last.rotationDeg
-  const right = rightDirection(rotationDeg)
-  const lastSize = rotatedFootprintSize(cabinetFootprintSize(last.design), rotationDeg)
-  const newSize = rotatedFootprintSize(cabinetFootprintSize(design), rotationDeg)
-  const lastExtent = right.x !== 0 ? lastSize.widthMm : lastSize.depthMm
-  const newExtent = right.x !== 0 ? newSize.widthMm : newSize.depthMm
-  const shift = (lastExtent + newExtent) / 2
-  let positionX = last.positionX + right.x * shift
-  let positionZ = last.positionZ + right.z * shift
-
-  // Align fronts (differing depths shift the center along the front normal).
-  const front = frontDirection(rotationDeg)
-  const spawned: PlacedCabinet = { ...last, design, positionX, positionZ }
-  const frontDelta = frontFaceCoordinate(last) - frontFaceCoordinate(spawned)
-  positionX += front.x * frontDelta
-  positionZ += front.z * frontDelta
-
-  return { positionX, positionZ, rotationDeg }
 }
 
 export interface ConnectedRun {

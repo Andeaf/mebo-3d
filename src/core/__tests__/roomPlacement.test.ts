@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultDesign } from '@core/catalog/registry'
 import { placedCabinetRect, sceneHasOverlap } from '@core/footprint'
+import { placeNew } from '@core/placement'
 import { createDefaultRoom, roomContainsRect, type RoomDesign } from '@core/room'
-import type { PlacedCabinet, RotationDegrees, SceneDesign } from '@core/scene'
+import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
-import { placeWithoutOverlap, resolveNonOverlapping, spawnPlacement, tryPlaceWithoutOverlap } from '@core/snap'
+import { placeWithoutOverlap, resolveNonOverlapping, tryPlaceWithoutOverlap } from '@core/snap'
 import { makePlaced } from './footprint.test'
 import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
@@ -105,12 +106,19 @@ describe('containment in the gate', () => {
   })
 })
 
-describe('spawning inside the room', () => {
-  const design = createDefaultDesign('base-cabinet')
+describe('adding inside the room', () => {
+  const add = (current: SceneDesign, id: string, besideId: string | null): SceneDesign => {
+    const result = placeNew(
+      current,
+      { id, design: createDefaultDesign('base-cabinet'), frontMaterialId: null },
+      { besideId, wallId: null, matchBelow: true }
+    )
+    return result.ok ? result.scene : current
+  }
 
-  it('puts the first cabinet back-to-the-wall, centred', () => {
-    expect(spawnPlacement(scene(room), design)).toEqual({
-      positionX: 0,
+  it('puts the first cabinet back-to-the-wall in the left corner', () => {
+    expect(add(scene(room), 'a', null).cabinets[0]).toMatchObject({
+      positionX: -1700,
       positionZ: -1220,
       rotationDeg: 0
     })
@@ -118,42 +126,21 @@ describe('spawning inside the room', () => {
 
   it('follows the room depth', () => {
     const deep: RoomDesign = { ...room, lengthMm: 6000 }
-    expect(spawnPlacement(scene(deep), design).positionZ).toBe(-2720)
+    expect(add(scene(deep), 'a', null).cabinets[0].positionZ).toBe(-2720)
   })
 
   it('keeps a run that would leave the room inside it', () => {
-    // Fill the back wall rightwards until the next spawn would pass x = 2000.
     let current = scene(room)
-    for (let i = 0; i < 8; i += 1) {
-      const spawn = spawnPlacement(current, design)
-      current = placeWithoutOverlap(current, {
-        id: `cab-${i + 1}`,
-        design,
-        positionX: spawn.positionX,
-        positionZ: spawn.positionZ,
-        rotationDeg: spawn.rotationDeg,
-        frontMaterialId: null
-      })
+    for (let i = 1; i <= 8; i += 1) {
+      current = add(current, `cab-${i}`, i === 1 ? null : `cab-${i - 1}`)
     }
-    expect(current.cabinets.length).toBeGreaterThan(0)
+    expect(current.cabinets).toHaveLength(8)
     expect(sceneIsLegal(current)).toBe(true)
-    for (const cabinet of current.cabinets) {
-      expect(placedCabinetRect(cabinet).maxX).toBeLessThanOrEqual(2000.5)
-    }
   })
 
-  it('spawns rotated cabinets inside the room too', () => {
-    const rotated: RotationDegrees = 90
-    const first = makePlaced('a', 1700, 0, rotated)
-    const spawn = spawnPlacement(scene(room, first), design)
-    const placed = placeWithoutOverlap(scene(room, first), {
-      id: 'b',
-      design,
-      positionX: spawn.positionX,
-      positionZ: spawn.positionZ,
-      rotationDeg: spawn.rotationDeg,
-      frontMaterialId: null
-    })
+  it('adds beside a rotated cabinet inside the room too', () => {
+    const placed = add(scene(room, makePlaced('a', 1700, 0, 90)), 'b', 'a')
+    expect(placed.cabinets[1]).toMatchObject({ positionX: 1700, positionZ: -600, rotationDeg: 90 })
     expect(sceneIsLegal(placed)).toBe(true)
   })
 })

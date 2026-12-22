@@ -124,7 +124,7 @@ export async function rowOffer(world) {
   const { page } = session
   const accept = page.getByRole('button', { name: 'Maak 400 mm' })
   await addAll(session, rowOf(7))
-  await expectNotice(session, 'Geplaatst tegen de rechterwand. Hier is nog 400 mm over: 400 van maken?')
+  await expectNotice(session, 'Geplaatst tegen de linkerwand. Hier is nog 400 mm over: 400 van maken?')
   await session.shot('row-offer')
   await accept.click()
   const accepted = await saveTo(session, world.file('Vierhonderd.mebo'), 'Vierhonderd')
@@ -133,7 +133,7 @@ export async function rowOffer(world) {
   await undoButton(session).click()
   const undone = await saveTo(session, world.file('Terug.mebo'), 'Terug')
   assert.equal(widthsOf(undone)[6], 600)
-  assert.deepEqual(placesOf(undone)[6], [1720, 260])
+  assert.deepEqual(placesOf(undone)[6], [-1720, 260])
 
   await undoButton(session).click()
   await selectFromPriceList(session, 6)
