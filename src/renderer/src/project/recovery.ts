@@ -49,7 +49,12 @@ async function removeRecovery(): Promise<boolean> {
 const autosave = createRecoveryAutosave({
   look: () => {
     const state = store.getState()
-    return { scene: state.scene, dirty: isProjectDirty(state), inGesture: state.gestureBase !== null }
+    return {
+      scene: state.scene,
+      path: state.project.path,
+      dirty: isProjectDirty(state),
+      inGesture: state.gestureBase !== null
+    }
   },
   write: writeRecovery,
   remove: removeRecovery

@@ -3,6 +3,7 @@ export const AUTOSAVE_MAX_DELAY_MS = 10_000
 
 export interface AutosaveView {
   readonly scene: object
+  readonly path: string | null
   readonly dirty: boolean
   readonly inGesture: boolean
 }
@@ -25,6 +26,7 @@ export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
   let unwrittenSince: number | null = null
   let scheduled: object | null = null
   let written: object | null = null
+  let knownPath: string | null = null
   let fileMayExist = true
 
   const cancelTimer = (): void => {
@@ -72,7 +74,12 @@ export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
     if (phase !== 'active') {
       return
     }
-    const { scene, dirty, inGesture } = io.look()
+    const { scene, path, dirty, inGesture } = io.look()
+    if (path !== knownPath) {
+      knownPath = path
+      scheduled = null
+      written = null
+    }
     if (!dirty) {
       cancelTimer()
       unwrittenSince = null

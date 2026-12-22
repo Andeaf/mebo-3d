@@ -10,6 +10,7 @@ const SAVED = { name: 'saved' }
 
 let scene: object
 let inGesture: boolean
+let path: string | null
 let log: string[]
 let writeOk: boolean
 let removeOk: boolean
@@ -38,11 +39,12 @@ beforeEach(() => {
   vi.useFakeTimers()
   scene = SAVED
   inGesture = false
+  path = null
   log = []
   writeOk = true
   removeOk = true
   autosave = createRecoveryAutosave({
-    look: () => ({ scene, dirty: scene !== SAVED, inGesture }),
+    look: () => ({ scene, path, dirty: scene !== SAVED, inGesture }),
     write: async () => {
       log.push(`write ${(scene as { name: string }).name}`)
       return writeOk
@@ -84,6 +86,19 @@ describe('recovery autosave', () => {
   it('removes a leftover file when it starts on a clean project', () => {
     autosave.start()
     expect(log).toEqual(['remove'])
+  })
+
+  it('writes the same scene again when the project gets another path', async () => {
+    started()
+    edit('a')
+    await wait(AUTOSAVE_DELAY_MS)
+    path = 'D:\\Nieuw.mebo'
+    autosave.changed()
+    await wait(AUTOSAVE_DELAY_MS)
+    expect(log).toEqual(['write a', 'write a'])
+    autosave.changed()
+    await wait(60_000)
+    expect(log).toEqual(['write a', 'write a'])
   })
 
   it('writes once, shortly after the last change', async () => {
