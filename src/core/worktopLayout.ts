@@ -8,7 +8,7 @@ import {
   stretchEndTo,
   withRange,
   type FloorRow
-} from './cornerJoint'
+} from './geometry/cornerJoint'
 import {
   frontDirection,
   intersectRects,

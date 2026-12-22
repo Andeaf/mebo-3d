@@ -12,7 +12,7 @@ import {
   type AxisDirection,
   type FloorAxis,
   type FloorRow
-} from './cornerJoint'
+} from './geometry/cornerJoint'
 import {
   placedCabinetRect,
   placedVerticalInterval,

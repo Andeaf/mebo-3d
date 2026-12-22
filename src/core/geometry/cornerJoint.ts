@@ -1,6 +1,6 @@
-import { frontDirection, rectsOverlap, type FloorRect } from './footprint'
-import type { RotationDegrees } from './scene'
-import { FLUSH_TOLERANCE_MM } from './snap'
+import { frontDirection, rectsOverlap, type FloorRect } from '../footprint'
+import type { RotationDegrees } from '../scene'
+import { FLUSH_TOLERANCE_MM } from '../snap'
 
 export type FloorAxis = 'x' | 'z'
 

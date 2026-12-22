@@ -336,13 +336,11 @@ describe('several runs', () => {
 })
 
 describe('dead corner (610 × 610) of an L-kitchen', () => {
-  /** x −2000 … 1390, 610 short of the right wall. */
   const backRow = (from = 1): readonly PlacedCabinet[] => [
     base(`cab-${from}`, -1435, -1220, 0, { widthMm: 1130 }),
     base(`cab-${from + 1}`, -305, -1220, 0, { widthMm: 1130 }),
     base(`cab-${from + 2}`, 825, -1220, 0, { widthMm: 1130 })
   ]
-  /** Against the right wall, facing −X: z −890 … 310, 610 from the corner. */
   const rightRow = (from = 4): readonly PlacedCabinet[] => [
     base(`cab-${from}`, 1720, -590, 270),
     base(`cab-${from + 1}`, 1720, 10, 270)
