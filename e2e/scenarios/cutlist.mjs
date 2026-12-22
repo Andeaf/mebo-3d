@@ -109,7 +109,8 @@ export async function cutListExport(world) {
   const whole = pages.join(' ')
   assert.ok(parts.some((row) => row[0] === `#9 ${PIECE}`) && whole.includes(`#9 ${PIECE}`))
   assert.ok(whole.includes('Afgewerkte maten, kantenband inbegrepen. Lengte = nerfrichting.'))
-  const partPages = pages.slice(0, pages.findIndex((text) => text.includes('Werkbladen')))
+  const lastPart = flat(parts.at(-1).slice(0, 6).join(' '))
+  const partPages = pages.slice(0, pages.findLastIndex((text) => text.includes(lastPart)) + 1)
   assert.ok(partPages.length > 1, 'the parts run over more than one page')
   for (const text of partPages) {
     assert.ok(text.includes('Onderdeel') && text.includes('Kantenband'), 'the header row is repeated')
