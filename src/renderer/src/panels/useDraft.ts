@@ -10,18 +10,20 @@ interface DraftInputProps {
 
 interface Draft {
   readonly inputProps: DraftInputProps
-  readonly setText: (element: HTMLInputElement, text: string) => void
+  readonly replaceText: (element: HTMLInputElement, text: string) => void
 }
 
 export function useDraft(shown: string, onCommit: (text: string) => void): Draft {
   const [draft, setDraft] = useState<string | null>(null)
   const textRef = useRef<string | null>(null)
+  const replacedRef = useRef(false)
   const fieldRef = useRef<PendingField | null>(null)
   const commitRef = useRef(onCommit)
   commitRef.current = onCommit
 
   const drop = (): void => {
     textRef.current = null
+    replacedRef.current = false
     releasePendingField(fieldRef.current)
     fieldRef.current = null
     setDraft(null)
@@ -46,6 +48,11 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
     holdPendingField(fieldRef.current)
   }
 
+  const replaceText = (element: HTMLInputElement, text: string): void => {
+    setText(element, text)
+    replacedRef.current = textRef.current !== null
+  }
+
   useEffect(
     () => () => {
       releasePendingField(fieldRef.current)
@@ -67,9 +74,15 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
         } else if (event.key === 'Escape') {
           drop()
           event.currentTarget.blur()
+        } else if (replacedRef.current && (event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
+            drop()
+          }
         }
       }
     },
-    setText
+    replaceText
   }
 }

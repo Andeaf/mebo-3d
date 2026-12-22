@@ -30,7 +30,7 @@ export function NumberInput({
   onCommit
 }: NumberInputProps): ReactElement {
   const t = useT()
-  const { inputProps, setText } = useDraft(String(value), (text) => {
+  const { inputProps, replaceText } = useDraft(String(value), (text) => {
     const parsed = parseNumberText(text)
     if (parsed !== null && parsed !== value) {
       onCommit(parsed)
@@ -50,7 +50,7 @@ export function NumberInput({
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault()
           const current = parseNumberText(event.currentTarget.value) ?? value
-          setText(event.currentTarget, String(stepNumber(current, event.key === 'ArrowUp' ? 1 : -1, min, max)))
+          replaceText(event.currentTarget, String(stepNumber(current, event.key === 'ArrowUp' ? 1 : -1, min, max)))
         } else {
           inputProps.onKeyDown(event)
         }
