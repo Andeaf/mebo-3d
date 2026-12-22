@@ -68,6 +68,7 @@ interface FrontDrawingProps {
   readonly doorsHidden: boolean
   readonly scale: PictureScale
   readonly plinthMm: number
+  readonly plinthMaterialId: string
   readonly hanging: boolean
 }
 
@@ -77,6 +78,7 @@ export function FrontDrawing({
   doorsHidden,
   scale,
   plinthMm,
+  plinthMaterialId,
   hanging
 }: FrontDrawingProps): ReactElement {
   const { pxPerMm } = scale
@@ -156,7 +158,16 @@ export function FrontDrawing({
           </pattern>
         ))}
       </defs>
-      {plinthPx > 0 && <rect className="drawing__plinth" x={0} y={height} width={width} height={plinthPx} />}
+      {plinthPx > 0 && (
+        <rect
+          className="drawing__plinth"
+          x={0}
+          y={height}
+          width={width}
+          height={plinthPx}
+          fill={finishOf(priceDb, plinthMaterialId, FALLBACK_PANEL_COLOR).color}
+        />
+      )}
       {shown.map(panelShape)}
       {geometry.rails.map((box) => (
         <rect key={box.center.x + box.center.y} {...rectOf(box, scale)} className="drawing__rail" rx={2} />

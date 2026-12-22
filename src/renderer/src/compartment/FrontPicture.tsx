@@ -108,6 +108,7 @@ export function FrontPicture({ placed, spec }: FrontPictureProps): ReactElement 
   const selected = useAppStore((state) => state.editor.selectedCompartmentIds)
   const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
   const projectPlinthMm = useAppStore((state) => state.scene.plinth.heightMm)
+  const plinthMaterialId = useAppStore((state) => state.scene.plinth.materialId)
   const priceDb = useAppStore((state) => state.priceDb)
   const doorsHidden = useAppStore((state) => state.pieceDoorsHidden)
   const selectCompartment = useAppStore((state) => state.selectCompartment)
@@ -213,6 +214,7 @@ export function FrontPicture({ placed, spec }: FrontPictureProps): ReactElement 
           doorsHidden={doorsHidden}
           scale={{ pxPerMm, heightMm: spec.heightMm }}
           plinthMm={plinthMm}
+          plinthMaterialId={plinthMaterialId}
           hanging={spec.mountingHeightMm > 0}
         />
         <svg className="front-picture__lines" width={width} height={height} aria-hidden="true">

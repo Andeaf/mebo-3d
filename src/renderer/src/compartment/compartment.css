@@ -298,7 +298,8 @@
 }
 
 .drawing__plinth {
-  fill: #6d6c66;
+  stroke: #4c4a45;
+  filter: brightness(0.88);
 }
 
 .drawing__floor {
