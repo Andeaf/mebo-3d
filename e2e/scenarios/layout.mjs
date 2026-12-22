@@ -99,7 +99,7 @@ const problems = (page) =>
     apart('.v-bar button', '.notices > *')
     apart('.v-bar button', '.bar')
     apart('.notices > *', '.bar')
-    apart('.v-label', '.v-bar button, .bar')
+    apart('.v-label, .v-total', '.v-bar button, .bar')
     apart('.more-options', '.viewport-area')
     inside('.bar__row > *', '.bar')
     noOverlap('.bar__row > *')
@@ -178,6 +178,9 @@ export async function fits1280x720(world) {
       for (let number = 1; number <= TILES.length + 1; number += 1) {
         await selectFromPriceList(session, number)
         await check(session, `${tag} bar of cabinet ${number}`)
+        await showView(session, 'front')
+        await check(session, `${tag} front view of cabinet ${number}`)
+        await showView(session, '3d')
         await openMore(session)
         await check(session, `${tag} more options of cabinet ${number}`)
         if (number === 1 || number === 2) {

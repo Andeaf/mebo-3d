@@ -665,9 +665,15 @@ p {
   padding: 0 12px;
 }
 
+.bar:has(.bar__note) {
+  bottom: 8px;
+  padding: 6px 12px;
+}
+
 .bar__note {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 13px;
+  line-height: 1.2;
   color: var(--muted);
 }
 
