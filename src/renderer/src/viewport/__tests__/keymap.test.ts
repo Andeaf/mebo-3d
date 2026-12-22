@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { controlOwnsCommand, focusedControl, keyCommand, type FocusedControl, type KeyCommand } from '../keymap'
+import { controlOwnsCommand, focusedControl, keyCommand, type FocusedControl, type KeyCommand, type KeyInput } from '../keymap'
 
 const press = (key: string, modifiers: { ctrlKey?: boolean; shiftKey?: boolean } = {}): KeyCommand => {
   const command = keyCommand({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...modifiers })
@@ -20,9 +20,24 @@ const HISTORY = [
 const NUDGES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].map((key) => press(key))
 const LETTERS = [press('r'), press('m')]
 const ESCAPE = press('Escape')
+const EDITS = [press('Delete'), press('d', { ctrlKey: true })]
 
 const owned = (control: FocusedControl, commands: readonly KeyCommand[], pending = false): boolean[] =>
   commands.map((command) => controlOwnsCommand(control, command, pending))
+
+describe('keyCommand', () => {
+  it('binds Delete and Ctrl+D, and nothing close to them', () => {
+    const key = (name: string, modifiers: Partial<KeyInput> = {}): KeyCommand | null =>
+      keyCommand({ key: name, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...modifiers })
+    expect(key('Delete')).toBe('delete')
+    expect(key('d', { ctrlKey: true })).toBe('duplicate')
+    expect(key('d')).toBeNull()
+    expect(key('Backspace')).toBeNull()
+    expect(key('Delete', { shiftKey: true })).toBeNull()
+    expect(key('Delete', { ctrlKey: true })).toBeNull()
+    expect(key('D', { ctrlKey: true, shiftKey: true })).toBeNull()
+  })
+})
 
 describe('focusedControl', () => {
   it.each<[string, string, FocusedControl]>([
@@ -69,5 +84,13 @@ describe('controlOwnsCommand', () => {
     expect(owned('text', keys)).toEqual([true, true, true])
     expect(owned('slider', keys)).toEqual([false, false, false])
     expect(owned('other', keys)).toEqual([false, false, false])
+  })
+
+  it('leaves Delete and Ctrl+D to the text field and the dropdown', () => {
+    expect(owned('text', EDITS)).toEqual([true, true])
+    expect(owned('text', EDITS, true)).toEqual([true, true])
+    expect(owned('dropdown', EDITS)).toEqual([true, true])
+    expect(owned('slider', EDITS)).toEqual([false, false])
+    expect(owned('other', EDITS)).toEqual([false, false])
   })
 })

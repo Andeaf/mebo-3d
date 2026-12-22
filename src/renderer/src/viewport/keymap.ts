@@ -4,7 +4,8 @@
  * tools: Ctrl+Z undo, Ctrl+Y and Ctrl+Shift+Z redo, Escape cancels, R
  * rotates (the toolbar label says so), M toggles the piece editor's
  * dimension chains, arrow keys nudge by 1 mm and Shift+arrow by 10 mm
- * (the universal 2D convention), PageUp/PageDown nudge up/down. Alt is
+ * (the universal 2D convention), PageUp/PageDown nudge up/down, Delete
+ * removes and Ctrl+D copies the selected cabinet. Alt is
  * not a key command: held during a gizmo drag it suppresses snapping
  * (`ElementGizmo`).
  *
@@ -22,7 +23,15 @@ export interface NudgeCommand {
   readonly coarse: boolean
 }
 
-export type KeyCommand = 'undo' | 'redo' | 'rotate' | 'escape' | 'toggle-dimensions' | NudgeCommand
+export type KeyCommand =
+  | 'undo'
+  | 'redo'
+  | 'rotate'
+  | 'escape'
+  | 'toggle-dimensions'
+  | 'delete'
+  | 'duplicate'
+  | NudgeCommand
 
 export type KeyInput = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>
 
@@ -46,6 +55,12 @@ export function keyCommand(event: KeyInput): KeyCommand | null {
   }
   if (mod && key === 'y' && !event.shiftKey) {
     return 'redo'
+  }
+  if (mod && key === 'd' && !event.shiftKey && !event.altKey) {
+    return 'duplicate'
+  }
+  if (!mod && !event.altKey && !event.shiftKey && key === 'delete') {
+    return 'delete'
   }
   if (!mod && !event.altKey && key === 'r') {
     return 'rotate'

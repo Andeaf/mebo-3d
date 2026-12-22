@@ -1,162 +1,262 @@
-import { useMemo, type ReactElement } from 'react'
-import { Edges } from '@react-three/drei'
+import { memo, useEffect, useMemo, type ReactElement } from 'react'
+import { Line } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
-import { BoxGeometry } from 'three'
+import { BoxGeometry, type BufferGeometry } from 'three'
 import { designFootprintSize, designVerticalExtent } from '@core/catalog/registry'
 import { elementIdOfPart } from '@core/customPiece'
-import { GeneratedGeometry } from '@core/geometry/GeometrySource'
+import { carcassBottomMm, placedVerticalInterval } from '@core/footprint'
 import type { PriceDatabase } from '@core/materials'
+import type { Panel } from '@core/panel'
 import type { PlacedCabinet } from '@core/scene'
-import { carcassBottomMm } from '@core/footprint'
-import { buildForPlaced } from '@state/selectors'
-import { useAppStore } from '@state/store'
-import { colorForMaterial, darken, FALLBACK_PANEL_COLOR } from './materialColor'
+import type { Vec3 } from '@core/units'
+import { buildForDesign } from '@state/selectors'
+import { cabinetParts, handleParts, panelPart, type Part } from './cabinetParts'
+import { lineGeometry, solidGeometry } from './partGeometry'
+import { surfaces } from './surfaces'
 
-export const SELECTION_COLOR = '#4f8cff'
-const PANEL_SELECTION_COLOR = '#ffb547'
-/**
- * How faded the rest of the scene is while a piece is being edited. Low on
- * purpose: a cabinet is several overlapping panels, and their alphas stack.
- */
-const DIMMED_OPACITY = 0.08
+export const SELECTION_COLOR = '#2f6df6'
+const PICKED_LINE_COLOR = '#d97a00'
+const OUTLINE_MARGIN_MM = 6
+const OUTLINE_FRONT_MM = 24
 
-interface PlacedCabinetMeshProps {
-  readonly placed: PlacedCabinet
-  readonly selected: boolean
-  readonly priceDb: PriceDatabase | null
-  /** Scene mode: starts a drag (and selects). Absent while a piece is open. */
-  readonly onPointerDown?: (event: ThreeEvent<PointerEvent>) => void
-  readonly onDoubleClick?: (event: ThreeEvent<MouseEvent>) => void
-  /**
-   * Edit mode, the open piece: its parts are pick targets and its envelope is
-   * drawn. A part picks and lights up as the element it belongs to: a panel
-   * as itself, any of a drawer's six parts as the drawer.
-   */
-  readonly editing?: boolean
-  readonly selectedElementId?: string | null
-  readonly onSelectElement?: (elementId: string) => void
-  /**
-   * True while a gizmo handle is under the pointer: the press belongs to the
-   * gizmo, so a panel behind the handle must not be (re)selected.
-   */
-  readonly pointerBlocked?: () => boolean
-  /** Edit mode, every other cabinet: faded, ignoring the pointer. */
-  readonly dimmed?: boolean
+const ignorePointer = (): null => null
+
+function useDisposed(geometry: BufferGeometry): BufferGeometry {
+  useEffect(() => () => geometry.dispose(), [geometry])
+  return geometry
 }
 
-/**
- * One placed cabinet, whatever its design family: the panel boxes the
- * GeometrySource describes, coloured by material. Kind-agnostic on purpose —
- * the envelope drawn in edit mode comes from the footprint and the vertical
- * extent, which every design answers.
- */
-export function PlacedCabinetMesh({
-  placed,
-  selected,
-  priceDb,
-  onPointerDown,
-  onDoubleClick,
-  editing = false,
-  selectedElementId = null,
-  onSelectElement,
-  pointerBlocked,
-  dimmed = false
-}: PlacedCabinetMeshProps): ReactElement {
-  const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
-  const plinthMm = useAppStore((state) => state.scene.plinth.heightMm)
-  const build = buildForPlaced({ frontMaterialId }, placed)
-  const description = useMemo(() => new GeneratedGeometry(build).describe(), [build])
+export function useSolid(parts: readonly Part[], origin: Vec3): BufferGeometry {
+  return useDisposed(useMemo(() => solidGeometry(parts, origin), [parts, origin]))
+}
+
+export function useLines(parts: readonly Part[], origin: Vec3): BufferGeometry {
+  return useDisposed(useMemo(() => lineGeometry(parts, origin), [parts, origin]))
+}
+
+function useFootprintOrigin(placed: PlacedCabinet): Vec3 {
   const { widthMm, depthMm } = designFootprintSize(placed.design)
-  // Panels are generated with y = 0 at the cabinet's own bottom; a wall
-  // cabinet (or a hanging piece) is simply lifted to its mounting height here.
+  return useMemo(() => ({ x: widthMm / 2, y: 0, z: depthMm / 2 }), [widthMm, depthMm])
+}
+
+function groupPose(
+  placed: PlacedCabinet,
+  plinthMm: number
+): { readonly position: [number, number, number]; readonly rotation: [number, number, number] } {
+  return {
+    position: [placed.positionX / 1000, carcassBottomMm(placed, plinthMm) / 1000, placed.positionZ / 1000],
+    rotation: [0, (placed.rotationDeg * Math.PI) / 180, 0]
+  }
+}
+
+interface CabinetMeshProps {
+  readonly placed: PlacedCabinet
+  readonly frontMaterialId: string
+  readonly plinthMm: number
+  readonly worktopLiftMm: number
+  readonly doorsOpen: boolean
+  readonly priceDb: PriceDatabase | null
+  readonly dimmed: boolean
+  readonly onPress: (placed: PlacedCabinet, event: ThreeEvent<PointerEvent>) => void
+  readonly onOpen: () => void
+}
+
+export const CabinetMesh = memo(function CabinetMesh({
+  placed,
+  frontMaterialId,
+  plinthMm,
+  worktopLiftMm,
+  doorsOpen,
+  priceDb,
+  dimmed,
+  onPress,
+  onOpen
+}: CabinetMeshProps): ReactElement {
+  const origin = useFootprintOrigin(placed)
+  const build = buildForDesign(placed.design, frontMaterialId)
+  const { body, fronts } = useMemo(
+    () => cabinetParts(build, priceDb, doorsOpen, worktopLiftMm),
+    [build, priceDb, doorsOpen, worktopLiftMm]
+  )
+  const all = useMemo(() => [...body, ...fronts], [body, fronts])
+  const bodyGeometry = useSolid(body, origin)
+  const frontGeometry = useSolid(fronts, origin)
+  const lines = useLines(all, origin)
+  const { solid, dimmed: faded, lines: lineMaterial } = surfaces()
+  const pointer = dimmed
+    ? {}
+    : {
+        onPointerDown: (event: ThreeEvent<PointerEvent>) => onPress(placed, event),
+        onDoubleClick: (event: ThreeEvent<MouseEvent>) => {
+          event.stopPropagation()
+          onOpen()
+        }
+      }
+  return (
+    <group {...groupPose(placed, plinthMm)} {...pointer}>
+      {[bodyGeometry, frontGeometry].map((geometry, index) => (
+        <mesh
+          key={index}
+          geometry={geometry}
+          material={dimmed ? faded : solid}
+          castShadow={!dimmed}
+          receiveShadow={!dimmed}
+          visible={geometry.index !== null && geometry.index.count > 0}
+        />
+      ))}
+      {!dimmed && <lineSegments geometry={lines} material={lineMaterial} raycast={ignorePointer} />}
+    </group>
+  )
+})
+
+interface SelectionOutlineProps {
+  readonly placed: PlacedCabinet
+  readonly plinthMm: number
+}
+
+export function SelectionOutline({ placed, plinthMm }: SelectionOutlineProps): ReactElement {
+  const { widthMm, depthMm } = designFootprintSize(placed.design)
+  const { bottomMm, topMm } = placedVerticalInterval(placed, plinthMm)
+  const points = useMemo(() => {
+    const x = (widthMm / 2 + OUTLINE_MARGIN_MM) / 1000
+    const back = -(depthMm / 2 + OUTLINE_MARGIN_MM) / 1000
+    const front = (depthMm / 2 + OUTLINE_FRONT_MM) / 1000
+    const low = bottomMm === 0 ? 0.002 : (bottomMm - OUTLINE_MARGIN_MM) / 1000
+    const high = (topMm + OUTLINE_MARGIN_MM) / 1000
+    const corners = [
+      [-x, back],
+      [x, back],
+      [x, front],
+      [-x, front]
+    ]
+    return corners.flatMap(([cornerX, cornerZ], index): [number, number, number][] => {
+      const [nextX, nextZ] = corners[(index + 1) % corners.length]
+      return [
+        [cornerX, low, cornerZ],
+        [nextX, low, nextZ],
+        [cornerX, high, cornerZ],
+        [nextX, high, nextZ],
+        [cornerX, low, cornerZ],
+        [cornerX, high, cornerZ]
+      ]
+    })
+  }, [widthMm, depthMm, bottomMm, topMm])
+  return (
+    <group
+      position={[placed.positionX / 1000, 0, placed.positionZ / 1000]}
+      rotation={[0, (placed.rotationDeg * Math.PI) / 180, 0]}
+    >
+      <Line
+        segments
+        points={points}
+        color={SELECTION_COLOR}
+        lineWidth={2.5}
+        depthTest={false}
+        transparent
+        toneMapped={false}
+        renderOrder={9}
+        raycast={ignorePointer}
+      />
+    </group>
+  )
+}
+
+interface OpenPanelProps {
+  readonly panel: Panel
+  readonly origin: Vec3
+  readonly priceDb: PriceDatabase | null
+  readonly picked: boolean
+  readonly onPick: (event: ThreeEvent<PointerEvent>) => void
+}
+
+function OpenPanel({ panel, origin, priceDb, picked, onPick }: OpenPanelProps): ReactElement {
+  const parts = useMemo(() => [panelPart(panel, priceDb)], [panel, priceDb])
+  const solid = useSolid(parts, origin)
+  const lines = useLines(parts, origin)
+  const shared = surfaces()
+  return (
+    <mesh
+      geometry={solid}
+      material={picked ? shared.picked : shared.solid}
+      castShadow
+      receiveShadow
+      onPointerDown={onPick}
+    >
+      <lineSegments geometry={lines} raycast={ignorePointer}>
+        {picked ? (
+          <lineBasicMaterial key="picked" color={PICKED_LINE_COLOR} />
+        ) : (
+          <lineBasicMaterial key="plain" vertexColors />
+        )}
+      </lineSegments>
+    </mesh>
+  )
+}
+
+interface OpenPieceProps {
+  readonly placed: PlacedCabinet
+  readonly frontMaterialId: string
+  readonly plinthMm: number
+  readonly priceDb: PriceDatabase | null
+  readonly selectedElementId: string | null
+  readonly onSelectElement: (elementId: string) => void
+  readonly pointerBlocked: () => boolean
+}
+
+export function OpenPiece({
+  placed,
+  frontMaterialId,
+  plinthMm,
+  priceDb,
+  selectedElementId,
+  onSelectElement,
+  pointerBlocked
+}: OpenPieceProps): ReactElement {
+  const origin = useFootprintOrigin(placed)
+  const build = buildForDesign(placed.design, frontMaterialId)
+  const { widthMm, depthMm } = designFootprintSize(placed.design)
   const { bottomMm, topMm } = designVerticalExtent(placed.design)
   const heightMm = topMm - bottomMm
-  const envelope = useMemo(
-    () => (editing ? new BoxGeometry(widthMm, heightMm, depthMm) : null),
-    [editing, widthMm, heightMm, depthMm]
+  const envelope = useDisposed(
+    useMemo(
+      () => new BoxGeometry(widthMm / 1000, heightMm / 1000, depthMm / 1000),
+      [widthMm, heightMm, depthMm]
+    )
   )
-
-  const ignorePointer = dimmed ? { raycast: () => null } : {}
-
+  const handles = useSolid(
+    useMemo(() => handleParts(build), [build]),
+    origin
+  )
   return (
-    // World placement: position/rotation in meters around the carcass
-    // footprint center; inside, domain mm coordinates are scaled and offset.
-    <group
-      position={[placed.positionX / 1000, carcassBottomMm(placed, plinthMm) / 1000, placed.positionZ / 1000]}
-      rotation={[0, (placed.rotationDeg * Math.PI) / 180, 0]}
-      onPointerDown={onPointerDown}
-      onDoubleClick={onDoubleClick}
-    >
-      <group scale={[0.001, 0.001, 0.001]}>
-        <group position={[-widthMm / 2, 0, -depthMm / 2]}>
-          {description.boxes.map((instance) => {
-            const color = colorForMaterial(priceDb, instance.materialId, FALLBACK_PANEL_COLOR)
-            const elementId = elementIdOfPart(instance.panelId)
-            const panelSelected = editing && elementId === selectedElementId
-            return (
-              <mesh
-                key={instance.panelId}
-                position={[instance.box.center.x, instance.box.center.y, instance.box.center.z]}
-                onPointerDown={
-                  editing && onSelectElement !== undefined
-                    ? (event) => {
-                        if (pointerBlocked?.() === true) {
-                          return // the press is the gizmo's
-                        }
-                        event.stopPropagation()
-                        if (event.button === 0) {
-                          onSelectElement(elementId)
-                        }
-                      }
-                    : undefined
-                }
-                {...ignorePointer}
-              >
-                <boxGeometry
-                  args={[instance.box.size.x, instance.box.size.y, instance.box.size.z]}
-                />
-                {/* Keyed on `dimmed`: three.js bakes OPAQUE into the shader of a
-                    material created with transparent=false, so toggling the flag
-                    on a live material never fades — a fresh material does. */}
-                <meshStandardMaterial
-                  key={dimmed ? 'dimmed' : 'solid'}
-                  color={color}
-                  roughness={0.85}
-                  metalness={0.05}
-                  emissive={panelSelected ? PANEL_SELECTION_COLOR : SELECTION_COLOR}
-                  emissiveIntensity={panelSelected ? 0.5 : selected && !editing ? 0.14 : 0}
-                  transparent={dimmed}
-                  opacity={dimmed ? DIMMED_OPACITY : 1}
-                  depthWrite={!dimmed}
-                />
-                {!dimmed && (
-                  <Edges
-                    color={panelSelected ? PANEL_SELECTION_COLOR : darken(color, 0.55)}
-                    threshold={15}
-                  />
-                )}
-              </mesh>
-            )
-          })}
-          {envelope !== null && (
-            <lineSegments position={[widthMm / 2, heightMm / 2, depthMm / 2]} raycast={() => null}>
-              <edgesGeometry args={[envelope]} />
-              <lineBasicMaterial color={SELECTION_COLOR} />
-            </lineSegments>
-          )}
-        </group>
-        {selected && !editing && (
-          <mesh rotation-x={-Math.PI / 2} position={[0, 1.5, 0]} raycast={() => null}>
-            <planeGeometry args={[widthMm + 60, depthMm + 60]} />
-            <meshBasicMaterial
-              color={SELECTION_COLOR}
-              transparent
-              opacity={0.25}
-              depthWrite={false}
-            />
-          </mesh>
-        )}
-      </group>
+    <group {...groupPose(placed, plinthMm)}>
+      {build.panels.map((panel) => {
+        const elementId = elementIdOfPart(panel.id)
+        return (
+          <OpenPanel
+            key={panel.id}
+            panel={panel}
+            origin={origin}
+            priceDb={priceDb}
+            picked={elementId === selectedElementId}
+            onPick={(event) => {
+              if (pointerBlocked()) {
+                return
+              }
+              event.stopPropagation()
+              if (event.button === 0) {
+                onSelectElement(elementId)
+              }
+            }}
+          />
+        )
+      })}
+      {handles.index !== null && handles.index.count > 0 && (
+        <mesh geometry={handles} material={surfaces().solid} raycast={ignorePointer} castShadow />
+      )}
+      <lineSegments position={[0, heightMm / 2000, 0]} raycast={ignorePointer}>
+        <edgesGeometry args={[envelope]} />
+        <lineBasicMaterial color={SELECTION_COLOR} toneMapped={false} />
+      </lineSegments>
     </group>
   )
 }
