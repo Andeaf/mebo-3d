@@ -8,8 +8,8 @@ import { useAppStore, type WorkflowStep } from '@state/store'
 import { Catalogue } from './catalogue/Catalogue'
 import { CompartmentEditor } from './compartment/CompartmentEditor'
 import { Starters } from './compartment/Starters'
+import { PriceStage, type PriceTab } from './cutlist/PriceStage'
 import { materialRepository } from './materialRepository'
-import { PricePanel } from './panels/PricePanel'
 import { PieceEditor } from './piece/PieceEditor'
 import { PiecePricePanel } from './piece/PiecePricePanel'
 import { ProjectBridge } from './project/ProjectBridge'
@@ -79,6 +79,7 @@ interface WorkspaceProps {
 
 function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
   const step = useAppStore((state) => state.step)
+  const [priceTab, setPriceTab] = useState<PriceTab>('price')
   const selected = useSelectedCabinet()
   const piece = useOpenPiece()
   const onPrice = step === 'price'
@@ -111,7 +112,7 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
           )}
         </div>
         <Notices />
-        {onPrice && <PricePanel />}
+        {onPrice && <PriceStage tab={priceTab} setTab={setPriceTab} />}
       </main>
     </div>
   )

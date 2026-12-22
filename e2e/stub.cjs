@@ -1,11 +1,16 @@
-const { app, dialog, ipcMain } = require('electron')
-const { resolve } = require('node:path')
+const { app, dialog, ipcMain, shell } = require('electron')
+const { mkdirSync } = require('node:fs')
+const { join, resolve } = require('node:path')
 
 const expected = process.env.MEBO_E2E_USER_DATA
 if (!expected || resolve(app.getPath('userData')) !== resolve(expected)) {
   console.error('e2e: refusing to run outside the temporary user-data-dir: ' + app.getPath('userData'))
   process.exit(99)
 }
+
+const temp = join(expected, 'temp')
+mkdirSync(temp, { recursive: true })
+app.setPath('temp', temp)
 
 const state = {
   answers: JSON.parse(process.env.MEBO_E2E_ANSWERS || '{}'),
@@ -51,4 +56,8 @@ dialog.showOpenDialog = async (...args) => {
 dialog.showSaveDialog = async (...args) => {
   const { value } = answer('save', args)
   return value === undefined ? { canceled: true, filePath: '' } : { canceled: false, filePath: value }
+}
+shell.openPath = async (path) => {
+  const { value } = answer('openPath', [path])
+  return value ?? ''
 }
