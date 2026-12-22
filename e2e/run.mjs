@@ -6,8 +6,11 @@ import * as recovery from './scenarios/recovery.mjs'
 import * as designs from './scenarios/designs.mjs'
 import * as drawing from './scenarios/drawing.mjs'
 import * as texts from './scenarios/texts.mjs'
+import * as layout from './scenarios/layout.mjs'
+import * as kitchen from './scenarios/kitchen.mjs'
+import * as views from './scenarios/views.mjs'
 
-const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts }
+const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views }
 const wanted = process.argv.slice(2)
 const unknown = wanted.filter((name) => !(name in scenarios))
 if (unknown.length > 0) {

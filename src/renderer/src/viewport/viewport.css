@@ -37,10 +37,6 @@
   max-width: calc(100% - 24px);
 }
 
-.viewport-area:has(> .toolbar) .v-bar {
-  top: 60px;
-}
-
 .v-bar__group {
   display: flex;
   gap: 6px;
@@ -178,13 +174,8 @@
   line-height: 1.4;
 }
 
-.v-msg--below,
-.toolbar ~ .v-msg {
+.v-msg--below {
   top: 68px;
-}
-
-.toolbar ~ .v-msg--below {
-  top: 116px;
 }
 
 .v-msg p {

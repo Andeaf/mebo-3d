@@ -8,6 +8,7 @@ import {
   expectExit,
   expectTitle,
   field,
+  openMore,
   readJson,
   setWidth,
   sleep,
@@ -135,18 +136,31 @@ export async function noRecoveryDuringDrag(world) {
   await setWidth(session, 650)
   await world.recoveryWidth(650)
   const before = readFileSync(world.recovery)
-  const x = field(session, 'position-x')
-  const from = await x.inputValue()
+  const fromLeft = field(session, 'dim-selection.fromLeft')
+  await openMore(session)
+  const from = await fromLeft.inputValue()
+  await page.keyboard.press('Escape')
   await page.mouse.move(...at)
   await page.mouse.down()
   await page.mouse.move(at[0] + 120, at[1] + 60, { steps: 10 })
   await sleep(1800)
-  assert.notEqual(await x.inputValue(), from)
+  await openMore(session)
+  await field(session, 'dim-params.height').waitFor()
+  assert.notEqual((await fromLeft.count()) === 0 ? null : await fromLeft.inputValue(), from)
   assert.deepEqual(readFileSync(world.recovery), before)
   await page.mouse.up()
-  const landed = Number(await x.inputValue())
-  await sleep(1500)
-  assert.equal(readJson(world.recovery).project.scene.cabinets[0].positionX, landed)
+  const [started] = JSON.parse(before).project.scene.cabinets
+  await poll(
+    async () => readJson(world.recovery).project.scene.cabinets[0],
+    (landed) => landed.positionX !== started.positionX || landed.positionZ !== started.positionZ,
+    'the landing place in the recovery file'
+  )
+  const recovered = readJson(world.recovery).project.scene
+  const path = world.file('Geland.mebo')
+  await session.answer('save', path)
+  await session.menu('CmdOrCtrl+S')
+  await expectTitle(session, 'Geland')
+  assert.deepEqual(readJson(path).scene, recovered)
 }
 
 const delayWrites = (session, ms) =>

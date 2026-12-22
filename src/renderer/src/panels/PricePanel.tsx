@@ -2,11 +2,11 @@ import type { ReactElement } from 'react'
 import { designFootprintSize } from '@core/catalog/registry'
 import type { MaterialCategory, PriceUnit } from '@core/materials'
 import type { QuoteLine } from '@core/pricing'
-import type { SceneQuote, WorktopQuoteLine } from '@core/scenePricing'
-import { useSceneQuote } from '@state/selectors'
-import { useAppStore, type MaterialsError } from '@state/store'
+import type { PlinthQuoteLine, SceneQuote, WorktopQuoteLine } from '@core/scenePricing'
+import { useAppStore } from '@state/store'
 import { formatEur, formatQuantity } from '../format'
-import { useT, type Translate, type TranslationKey } from '../i18n'
+import { useT, type TranslationKey } from '../i18n'
+import { useSharedSceneQuote } from '../shell/SceneQuoteContext'
 
 /** The cabinet material blocks; the worktop category has a block of its own (slabs + any worktop-material line). */
 const CABINET_CATEGORIES: readonly MaterialCategory[] = ['board', 'edgeband', 'hardware']
@@ -79,8 +79,13 @@ function CategoryBlock({
   )
 }
 
-/** One worktop slab: the material, the slab size under it, the quantity in the material's unit. */
-function WorktopLineRow({ line }: { line: WorktopQuoteLine }): ReactElement {
+function SizedLineRow({
+  line,
+  size
+}: {
+  readonly line: QuoteLine
+  readonly size: readonly [number, number]
+}): ReactElement {
   const t = useT()
   const unitLabel = t(UNIT_LABEL_KEYS[line.unit])
   return (
@@ -88,8 +93,7 @@ function WorktopLineRow({ line }: { line: WorktopQuoteLine }): ReactElement {
       <td>
         <span className="quote__description">{line.description}</span>
         <span className="quote__unit-price">
-          {Math.round(line.lengthMm)} × {Math.round(line.depthMm)} {t('unit.mm')} ·{' '}
-          {formatEur(line.unitPriceEur)}/{unitLabel}
+          {size.map(Math.round).join(' × ')} {t('unit.mm')} · {formatEur(line.unitPriceEur)}/{unitLabel}
         </span>
       </td>
       <td className="quote__qty">
@@ -124,7 +128,7 @@ function WorktopBlock({
         <th colSpan={3}>{t(CATEGORY_LABEL_KEYS.worktop)}</th>
       </tr>
       {worktops.map((line) => (
-        <WorktopLineRow key={line.slabId} line={line} />
+        <SizedLineRow key={line.slabId} line={line} size={[line.lengthMm, line.depthMm]} />
       ))}
       {materialLines.map((line) => (
         <QuoteLineRow key={line.materialId} line={line} />
@@ -137,15 +141,43 @@ function WorktopBlock({
   )
 }
 
+function PlinthBlock({
+  lines,
+  subtotalEur
+}: {
+  readonly lines: readonly PlinthQuoteLine[]
+  readonly subtotalEur: number
+}): ReactElement | null {
+  const t = useT()
+  return lines.length === 0 ? null : (
+    <tbody>
+      <tr className="quote__category-row">
+        <th colSpan={3}>{t('price.plinth')}</th>
+      </tr>
+      {lines.map((line) => (
+        <SizedLineRow key={line.stripId} line={line} size={[line.lengthMm, line.heightMm]} />
+      ))}
+      <tr className="quote__subtotal-row">
+        <td colSpan={2}>{t('price.subtotal')}</td>
+        <td className="quote__amount">{formatEur(subtotalEur)}</td>
+      </tr>
+    </tbody>
+  )
+}
+
 /** Per-category material lines, total and the missing-materials warning; shared by the scene and the piece price. */
 export function QuoteTable({
   quote,
   worktops = [],
+  plinths = [],
+  plinthSubtotalEur = 0,
   children
 }: {
   readonly quote: QuoteView
   /** The scene's slab lines; a single-cabinet quote has none. */
   readonly worktops?: readonly WorktopQuoteLine[]
+  readonly plinths?: readonly PlinthQuoteLine[]
+  readonly plinthSubtotalEur?: number
   /** Rendered between the lines and the total (the scene's cabinet list). */
   readonly children?: ReactElement | null
 }): ReactElement {
@@ -157,6 +189,7 @@ export function QuoteTable({
           <CategoryBlock key={category} category={category} quote={quote} />
         ))}
         <WorktopBlock quote={quote} worktops={worktops} />
+        <PlinthBlock lines={plinths} subtotalEur={plinthSubtotalEur} />
       </table>
       {children}
       <div className="quote__total-row">
@@ -164,7 +197,7 @@ export function QuoteTable({
         <span className="quote__total-amount">{formatEur(quote.totalEur)}</span>
       </div>
       {quote.missingMaterialIds.length > 0 && (
-        <p className="panel__error">
+        <p className="error">
           {t('price.missing')} {quote.missingMaterialIds.join(', ')}
         </p>
       )}
@@ -175,7 +208,7 @@ export function QuoteTable({
 function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement | null {
   const t = useT()
   const scene = useAppStore((state) => state.scene)
-  const selectedCabinetId = useAppStore((state) => state.selectedCabinetId)
+  const setStep = useAppStore((state) => state.setStep)
   const selectCabinet = useAppStore((state) => state.selectCabinet)
 
   if (sceneQuote.cabinets.length === 0) {
@@ -183,7 +216,7 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
   }
   return (
     <div className="cabinet-list">
-      <h3 className="panel__subtitle">{t('price.cabinets')}</h3>
+      <h3 className="breakdown__subtitle">{t('price.cabinets')}</h3>
       {sceneQuote.cabinets.map((entry) => {
         const placed = scene.cabinets.find((cabinet) => cabinet.id === entry.cabinetId)
         if (placed === undefined) {
@@ -193,12 +226,11 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
           <button
             key={entry.cabinetId}
             type="button"
-            className={
-              entry.cabinetId === selectedCabinetId
-                ? 'cabinet-list__row cabinet-list__row--active'
-                : 'cabinet-list__row'
-            }
-            onClick={() => selectCabinet(entry.cabinetId)}
+            className="cabinet-list__row"
+            onClick={() => {
+              setStep('cabinets')
+              selectCabinet(entry.cabinetId)
+            }}
           >
             <span className="cabinet-list__number">#{entry.cabinetId.replace('cab-', '')}</span>
             <span className="cabinet-list__kind">
@@ -217,50 +249,23 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
   )
 }
 
-function materialsErrorText(t: Translate, error: MaterialsError): string {
-  switch (error.kind) {
-    case 'decimal-comma':
-      return t('price.loadError.decimalComma')
-        .replace('{line}', String(error.line))
-        .replace('{suggestion}', error.suggestion)
-        .replace('{found}', error.found)
-    case 'invalid-json':
-      return t('price.loadError.invalidJson')
-    case 'other':
-      return error.detail
-  }
-}
-
-/** Materials status (loading / failed), shared by the scene and the piece price. */
-export function MaterialsStatus(): ReactElement | null {
-  const t = useT()
-  const materialsState = useAppStore((state) => state.materialsState)
-  const materialsError = useAppStore((state) => state.materialsError)
-  if (materialsState === 'loading') {
-    return <p className="panel__note">{t('price.loading')}</p>
-  }
-  if (materialsState === 'error') {
-    return (
-      <p className="panel__error">
-        {t('price.loadError')} {materialsError !== null && materialsErrorText(t, materialsError)}
-      </p>
-    )
-  }
-  return null
-}
-
 export function PricePanel(): ReactElement {
   const t = useT()
-  const sceneQuote = useSceneQuote()
+  const sceneQuote = useSharedSceneQuote()
 
   return (
-    <section className="panel panel--price">
-      <h2 className="panel__title">{t('price.title')}</h2>
-      <MaterialsStatus />
-      {sceneQuote !== null && (
+    <section className="breakdown" aria-labelledby="breakdown-title">
+      <h2 id="breakdown-title" className="breakdown__title">
+        {t('price.title')}
+      </h2>
+      {sceneQuote === null || sceneQuote.cabinets.length === 0 ? (
+        <p className="note">{t(sceneQuote === null ? 'price.none' : 'price.empty')}</p>
+      ) : (
         <QuoteTable
           quote={{ ...sceneQuote, lines: sceneQuote.materialTotals }}
           worktops={sceneQuote.worktops}
+          plinths={sceneQuote.plinths}
+          plinthSubtotalEur={sceneQuote.plinthSubtotalEur}
         >
           <CabinetList sceneQuote={sceneQuote} />
         </QuoteTable>

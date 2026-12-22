@@ -7,8 +7,10 @@ import {
   expectExit,
   expectTitle,
   field,
+  openMore,
   readJson,
   sleep,
+  undoButton,
   widthField,
   widthsOf
 } from '../world.mjs'
@@ -45,7 +47,7 @@ export async function typedValueStaysWithItsCabinet(world) {
 export async function typedValueStaysWithItsPanel(world) {
   const session = await world.open()
   const { page } = session
-  await addItem(session, 'Maatwerk…')
+  await addItem(session, 'Maatwerkstuk')
   for (const preset of ['+ Zijkant', '+ Tussenschot', '+ Lade']) {
     await page.getByRole('button', { name: preset, exact: true }).click()
   }
@@ -68,12 +70,12 @@ export async function typedValueStaysWithItsPanel(world) {
   await type(session, left, '222', 'Escape')
   await expectValue(left, before)
   await page.getByText('Maatwerk bewerken').waitFor()
-  await page.locator('.panel__head .button--primary').click()
+  await page.locator('.bar').getByRole('button', { name: 'Klaar (Esc)' }).click()
   await page.getByRole('button', { name: 'Panelen bewerken' }).click()
   await row('Lade 1')
   const front = field(session, 'dim-drawer.frontHeight')
   await front.fill('180')
-  await page.locator('.toolbar').getByRole('button', { name: 'Klaar (Esc)' }).click()
+  await page.locator('.bar').getByRole('button', { name: 'Klaar (Esc)' }).click()
   await page.getByRole('button', { name: 'Panelen bewerken' }).click()
   await row('Lade 1')
   await expectValue(front, '180')
@@ -136,7 +138,14 @@ export async function invalidTextChangesNothing(world) {
   await session.answer('save', world.file('Leeg.mebo'))
   await session.menu('CmdOrCtrl+S')
   await expectTitle(session, 'Leeg')
-  for (const id of ['dim-params.width', 'dim-params.height', 'dim-params.depth', 'position-x', 'position-z']) {
+  await openMore(session)
+  for (const id of [
+    'dim-params.width',
+    'dim-params.height',
+    'dim-params.depth',
+    'dim-selection.fromLeft',
+    'dim-selection.fromRight'
+  ]) {
     const input = field(session, id)
     const before = await input.inputValue()
     for (const text of ['', 'abc', '1e3', '12,34,5']) {
@@ -146,8 +155,8 @@ export async function invalidTextChangesNothing(world) {
   }
   await sleep(150)
   assert.equal(await isDirty(session), false)
-  await page.locator('.toolbar__button--icon').first().click()
-  assert.ok(await page.locator('.toolbar__button--icon').first().isDisabled())
+  await undoButton(session).click()
+  assert.ok(await undoButton(session).isDisabled())
 }
 
 export async function numbersReadTheSameEverywhere(world) {
@@ -195,39 +204,39 @@ export async function enterCommitsEscapeCancels(world) {
 export async function undoAfterSliderAndDropdown(world) {
   const session = await world.openWithCabinet()
   const { page } = session
-  const width = widthField(session)
-  const x = field(session, 'position-x')
-  const z = field(session, 'position-z')
-  await x.fill('0')
-  await x.press('Enter')
-  await expectValue(x, '0')
-  await z.fill('0')
-  await z.press('Enter')
-  await expectValue(z, '0')
-  const at = await x.inputValue()
-  await page.locator('.field__slider[aria-label="Breedte"]').focus()
-  await page.keyboard.press('ArrowRight')
-  await expectValue(width, '610')
-  await expectValue(x, at)
-  await page.keyboard.press('Control+z')
-  await expectValue(width, '600')
-  await page.keyboard.press('Control+y')
-  await expectValue(width, '610')
-  await page.keyboard.press('Control+z')
-  const material = page.locator('.panel select').first()
+  await openMore(session)
+  const fromLeft = field(session, 'dim-selection.fromLeft')
+  await type(session, fromLeft, '1700')
+  await expectValue(fromLeft, '1700')
+  const at = await fromLeft.inputValue()
+  const material = field(session, 'carcass-material')
   const before = await material.inputValue()
   const values = await material.locator('option').evaluateAll((all) => all.map((option) => option.value))
   await material.focus()
   await material.selectOption(values.find((value) => value !== before))
   await page.keyboard.press('Control+z')
   await expectValue(material, before)
-  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
   await sleep(200)
-  await expectValue(z, '0')
+  await expectValue(fromLeft, at)
   assert.equal(await activeTag(session), 'SELECT')
   await page.evaluate(() => document.activeElement.blur())
-  await page.keyboard.press('ArrowDown')
-  await expectValue(z, '1')
+  await page.keyboard.press('ArrowRight')
+  await expectValue(fromLeft, String(Number(at) + 1))
+
+  await addItem(session, 'Maatwerkstuk')
+  await page.getByRole('button', { name: '+ Tussenschot', exact: true }).click()
+  const left = field(session, 'dim-panel.originX')
+  const start = Number(await left.inputValue())
+  const slider = page.locator('.field__slider[aria-label="Vanaf links"]')
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  const moved = await poll(async () => Number(await left.inputValue()), (value) => value !== start, 'the slider to move')
+  assert.equal(String(moved), await slider.inputValue())
+  await page.keyboard.press('Control+z')
+  await expectValue(left, String(start))
+  await page.keyboard.press('Control+y')
+  await expectValue(left, String(moved))
 }
 
 export async function typedTextKeepsItsOwnUndo(world) {

@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react'
 import { drawerBoxSideHeightMm, drawerSlideLengthMm } from '@core/catalog/drawer'
-import { CARCASS_THICKNESS_MM, DOOR_THICKNESS_MM } from '@core/catalog/parts'
 import {
   drawerNumberOf,
   drawerRanges,
@@ -13,6 +12,7 @@ import {
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
+import { isCarcassBoard, isFrontBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
 
 interface DrawerFieldsProps {
@@ -50,7 +50,7 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
 
   return (
     <>
-      <h3 className="panel__subtitle">
+      <h3 className="piece__subtitle">
         {t('drawer.name')} {drawerNumberOf(drawer.id)}
       </h3>
       <p className="field__hint">{t('drawer.moveHint')}</p>
@@ -70,7 +70,7 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
         onChange={(heightMm) => burst({ heightMm })}
       />
 
-      <h3 className="panel__subtitle">{t('panel.position')}</h3>
+      <h3 className="piece__subtitle">{t('panel.position')}</h3>
       <DimensionField
         labelKey="panel.originX"
         value={drawer.originMm.x}
@@ -90,23 +90,21 @@ export function DrawerFields({ spec, drawer, onSpec }: DrawerFieldsProps): React
       <MaterialSelect
         id="drawer-front-material"
         labelKey="drawer.frontMaterial"
-        category="board"
-        thicknessMm={DOOR_THICKNESS_MM}
+        accepts={isFrontBoard}
         value={drawer.frontMaterialId}
         onChange={(frontMaterialId) => patch({ frontMaterialId })}
       />
       <MaterialSelect
         id="drawer-box-material"
         labelKey="drawer.boxMaterial"
-        category="board"
-        thicknessMm={CARCASS_THICKNESS_MM}
+        accepts={isCarcassBoard}
         value={drawer.boxMaterialId}
         onChange={(boxMaterialId) => patch({ boxMaterialId })}
       />
       <div className="field">
         <div className="field__head">
           <span className="field__label">{t('drawer.box')}</span>
-          <span className="field__value-badge">
+          <span className="field__value">
             {drawerSlideLengthMm(spec.depthMm)} × {drawerBoxSideHeightMm(drawer.heightMm)} {t('unit.mm')}
           </span>
         </div>

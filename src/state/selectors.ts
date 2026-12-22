@@ -6,7 +6,6 @@ import type { CabinetBuild } from '@core/catalog/parts'
 import { generateCabinet } from '@core/catalog/registry'
 import { effectiveFrontMaterialId, type PlacedCabinet, type SceneDesign } from '@core/scene'
 import { quoteForScene, type SceneQuote } from '@core/scenePricing'
-import { connectedRun, type ConnectedRun } from '@core/snap'
 import { computeWorktops, type WorktopSlab } from '@core/worktopLayout'
 import { worktopThicknessMm } from '@core/worktop'
 import { useAppStore } from './store'
@@ -67,22 +66,12 @@ export function useSceneQuote(): SceneQuote | null {
   )
 }
 
-/** The worktop slabs derived from the scene (its settings included); recomputed with the scene, like the run. */
+/** The worktop slabs derived from the scene (its settings included); recomputed with the scene. */
 export function useWorktops(): readonly WorktopSlab[] {
   const scene = useAppStore((state) => state.scene)
   const priceDb = useAppStore((state) => state.priceDb)
   return useMemo(
     () => computeWorktops(scene, worktopThicknessMm(priceDb, scene.worktop.materialId)),
     [scene, priceDb]
-  )
-}
-
-/** The flush run the selected cabinet belongs to (for the measure line). */
-export function useSelectedRun(): ConnectedRun | null {
-  const scene = useAppStore((state) => state.scene)
-  const selectedCabinetId = useAppStore((state) => state.selectedCabinetId)
-  return useMemo(
-    () => (selectedCabinetId === null ? null : connectedRun(scene, selectedCabinetId)),
-    [scene, selectedCabinetId]
   )
 }

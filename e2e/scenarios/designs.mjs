@@ -4,8 +4,11 @@ import {
   addItem,
   expectExit,
   expectTitle,
-  readJson,
+  openMore,
   redoButton,
+  saveTo,
+  setRoom,
+  selectedName,
   setWidth,
   total,
   undoButton,
@@ -17,15 +20,12 @@ const KINDS = [
   ['Bovenkast', 'wall-cabinet'],
   ['Kolomkast', 'tall-cabinet'],
   ['Ladekast', 'drawer-cabinet'],
-  ['Onderkast met lade', 'drawer-door-cabinet']
+  ['Onderkast met lade', 'drawer-door-cabinet'],
+  ['Spoelkast', 'sink-cabinet'],
+  ['Oven en kookplaat', 'oven-hob-cabinet'],
+  ['Koelkastkolom', 'fridge-column'],
+  ['Vaatwasser', 'dishwasher-space']
 ]
-
-async function saveTo(session, path, name) {
-  await session.answer('save', path)
-  await session.menu('CmdOrCtrl+Shift+S')
-  await expectTitle(session, name)
-  return readJson(path)
-}
 
 async function stepsUntilDisabled(button) {
   let steps = 0
@@ -40,17 +40,13 @@ async function stepsUntilDisabled(button) {
 async function addEveryKind(session) {
   for (const [label] of KINDS) {
     await addItem(session, label)
-    await poll(
-      () => session.page.locator('.readout__row').last().innerText(),
-      (text) => text.split('\n').includes(label),
-      `${label} selected`
-    )
+    await poll(() => selectedName(session), (name) => name === label, `${label} selected`)
   }
 }
 
 async function buildPiece(session) {
   const { page } = session
-  await addItem(session, 'Maatwerk…')
+  await addItem(session, 'Maatwerkstuk')
   await page.getByText('Maatwerk bewerken').waitFor()
   for (const preset of ['Zijkant', 'Zijkant', 'Bodem', 'Bovenblad', 'Achterwand', 'Tussenschot', 'Tussenschot']) {
     await page.getByRole('button', { name: `+ ${preset}`, exact: true }).click()
@@ -81,7 +77,7 @@ export async function customPiece(world) {
   await page.locator('.panel-list__select', { hasText: 'Tussenschot' }).first().click()
   await session.shot('custom-piece-editor')
   await page.keyboard.press('Escape')
-  await page.getByText('Prijsopbouw').waitFor()
+  await page.locator('.catalogue').waitFor()
   await session.shot('custom-piece-scene')
   const { spec } = (await saveTo(session, world.file('Stuk.mebo'), 'Stuk')).scene.cabinets[0].design
   assert.equal(spec.panels.filter((panel) => panel.role === 'divider').length, 2)
@@ -90,7 +86,9 @@ export async function customPiece(world) {
 }
 
 export async function saveAndReopen(world) {
-  let session = await world.openWithCabinet()
+  let session = await world.open()
+  await setRoom(session, 6000, 5000)
+  await addItem(session, 'Onderkast')
   await setWidth(session, 850)
   await addEveryKind(session)
   await buildPiece(session)
@@ -120,14 +118,15 @@ export async function undoToStart(world) {
   await addItem(session, 'Onderkast')
   await setWidth(session, 900)
   await addEveryKind(session)
-  await page.getByRole('button', { name: 'Draaien (R)' }).click()
+  await openMore(session)
+  await page.getByRole('button', { name: 'Kwartslag draaien (R)' }).click()
   await buildPiece(session)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Verwijderen', exact: true }).click()
   await expectTitle(session, '● Naamloos')
   const end = await total(session)
   const undone = await stepsUntilDisabled(undoButton(session))
-  assert.equal(undone, 18)
+  assert.equal(undone, 22)
   await expectTitle(session, 'Naamloos')
   assert.equal(await total(session), start)
   const base = await saveTo(session, world.file('Begin.mebo'), 'Begin')
