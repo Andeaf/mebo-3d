@@ -1,4 +1,4 @@
-import { designWorktopEligible } from './design'
+import { designMustHangOnWall, designWorktopEligible } from './design'
 import { cabinetFootprintSize, cabinetOverlapsOthers, placedCabinetRect } from './footprint'
 import { roomContainsRect, roomWallSegments, type WallId } from './room'
 import {
@@ -34,6 +34,7 @@ import {
 import { cornerMm, type Stretch } from './rowSpace'
 import { findPlacedCabinet, type PlacedCabinet, type SceneDesign } from './scene'
 import { resolveDragPose, SNAP_DISTANCE_MM } from './snap'
+import { hangNearest } from './wallHang'
 
 export const OTHER_WALL_CLOSER_MM = 300
 export const LEAVES_WALL_MM = 500
@@ -290,14 +291,17 @@ export function dragCabinet(base: SceneDesign, id: string, pointer: Pointer): Sc
     return base
   }
   const own = frameOfCabinet(base.room, dragged)
+  const mustHang = designMustHangOnWall(dragged.design)
   if (own === null) {
-    return dragFreely(base, dragged, pointer)
+    return mustHang
+      ? hangNearest(base, { ...dragged, ...pointer })
+      : dragFreely(base, dragged, pointer)
   }
   const target = targetFrame(base, own, cabinetFootprintSize(dragged.design).depthMm, pointer)
-  if (target === null) {
+  if (target === null && !mustHang) {
     return dragFreely(base, dragged, pointer)
   }
-  if (target.wall.id !== own.wall.id) {
+  if (target !== null && target.wall.id !== own.wall.id) {
     const moved = dragAlong(base, target, dragged, pointer, false)
     if (moved !== null) {
       return moved
