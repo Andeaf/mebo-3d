@@ -2,7 +2,7 @@
  * The keyboard map, as a pure function over the event so the bindings live
  * in one place and read like a table. Conventions follow the established
  * tools: Ctrl+Z undo, Ctrl+Y and Ctrl+Shift+Z redo, Escape cancels, R
- * rotates (the button says so), M toggles the piece editor's
+ * rotates (the toolbar label says so), M toggles the piece editor's
  * dimension chains, arrow keys nudge by 1 mm and Shift+arrow by 10 mm
  * (the universal 2D convention), PageUp/PageDown nudge up/down, Delete
  * removes and Ctrl+D copies the selected cabinet. Alt is

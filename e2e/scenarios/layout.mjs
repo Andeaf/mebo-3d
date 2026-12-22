@@ -9,6 +9,7 @@ import {
   goToStep,
   openMore,
   selectFromPriceList,
+  setPlinth,
   STEPS,
   total
 } from '../world.mjs'
@@ -129,6 +130,7 @@ export async function noticesStayClear(world) {
   await session.answer('open', world.file('Weg.mebo'))
   await session.menu('CmdOrCtrl+O')
   await page.locator('.notice__text').waitFor()
+  await setPlinth(session, 100)
   for (let count = 0; count < 7; count += 1) {
     await addItem(session, 'Onderkast')
   }

@@ -104,6 +104,12 @@ export async function setRoom(session, width, length) {
   }
 }
 
+export async function setPlinth(session, mm) {
+  await goToStep(session, 'finishes')
+  await field(session, 'dim-finishes.plinthHeight').fill(String(mm))
+  await field(session, 'dim-finishes.plinthHeight').press('Enter')
+}
+
 export async function openMore(session) {
   const more = session.page.locator('.bar .button--disclosure')
   if ((await more.getAttribute('aria-expanded')) === 'false') {

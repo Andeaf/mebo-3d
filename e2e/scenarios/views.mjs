@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { poll } from '../harness.mjs'
-import { addItem, expectTitle, saveTo, selectedId, sleep, undoButton, widthsOf } from '../world.mjs'
+import {
+  addItem,
+  expectTitle,
+  saveTo,
+  selectedId,
+  selectFromPriceList,
+  setPlinth,
+  sleep,
+  undoButton,
+  widthsOf
+} from '../world.mjs'
 
 const showView = (session, name) => session.page.getByRole('button', { name, exact: true }).click()
 const placesOf = (document) => document.scene.cabinets.map(({ positionX }) => positionX)
@@ -41,6 +51,7 @@ async function dragBy(session, id, mm, pixelsPerMm, release) {
 
 async function threeInARow(world) {
   const session = await world.open()
+  await setPlinth(session, 100)
   for (const name of ['Onderkast', 'Spoelkast', 'Onderkast']) {
     await addItem(session, name)
   }
@@ -67,6 +78,31 @@ export async function reorderByDragging(world) {
     })
     assert.deepEqual(placesOf(await save(`${view}-esc`)), [-1700, -1000, -300], 'Escape puts everything back')
   }
+}
+
+export async function reorderIn3d(world) {
+  const session = await threeInARow(world)
+  const { page } = session
+  const save = (name) => saveTo(session, world.file(`${name}.mebo`), name)
+  await page.getByRole('button', { name: 'Alles in beeld' }).click()
+  const labels = []
+  for (const number of [3, 1]) {
+    await selectFromPriceList(session, number)
+    await sleep(200)
+    const box = await page.locator(`[data-width="cab-${number}"]`).boundingBox()
+    labels.push([box.x + box.width / 2, box.y])
+  }
+  const [last, first] = labels
+  const [x, y] = [first[0], first[1] - 120]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + (last[0] - first[0]) * 0.7, y + (last[1] - first[1]) * 0.7, { steps: 12 })
+  await sleep(100)
+  await page.mouse.up()
+  assert.equal(await selectedId(session), 'cab-1')
+  assert.deepEqual(placesOf(await save('Heen')), [-900, -1600, -300])
+  await undoButton(session).click()
+  assert.deepEqual(placesOf(await save('Terug')), [-1700, -1000, -300])
 }
 
 export async function deleteAndDuplicateKeys(world) {
