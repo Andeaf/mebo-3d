@@ -128,7 +128,7 @@ export function LabelProjector({
           ? clamp(box.y, SAFE.top + box.height / 2, size.height - SAFE.bottom - box.height / 2)
           : box.y
       element.style.transform = `translate(${Math.round(x - box.width / 2)}px, ${Math.round(y - box.height / 2)}px)`
-      element.style.visibility = behind ? 'hidden' : 'visible'
+      element.style.visibility = behind ? 'hidden' : 'inherit'
     })
     for (const { element, total, from, to, height } of totals) {
       const left = Math.min(from.x, to.x)
@@ -141,7 +141,7 @@ export function LabelProjector({
         : Math.max(from.y, ...beside.map((box) => box.y + box.height / 2)) + TOTAL_GAP_PX
       element.style.width = `${Math.round(right - left)}px`
       element.style.transform = `translate(${Math.round(left)}px, ${Math.round(y)}px)`
-      element.style.visibility = 'visible'
+      element.style.visibility = 'inherit'
     }
   })
 

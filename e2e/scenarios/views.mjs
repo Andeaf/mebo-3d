@@ -3,6 +3,7 @@ import { poll } from '../harness.mjs'
 import {
   addItem,
   expectTitle,
+  goToStep,
   saveTo,
   selectedId,
   selectFromPriceList,
@@ -159,4 +160,26 @@ export async function openDoors(world) {
     await poll(async () => (await picture()).equals(closed), Boolean, `the doors to close in ${view}`)
   }
   await expectTitle(session, 'Deuren')
+}
+
+const shownLabels = (session) =>
+  session.page.evaluate(() =>
+    [...document.querySelectorAll('.v-label, .v-total')]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .map((element) => element.dataset.width ?? element.dataset.total)
+  )
+
+export async function priceStepHidesTheDrawing(world) {
+  const session = await threeInARow(world)
+  for (const [view, wanted] of [['Vooraanzicht', 4], ['Bovenaanzicht', 3]]) {
+    await showView(session, view)
+    const shown = await poll(() => shownLabels(session), (labels) => labels.length >= wanted, `the labels in ${view}`)
+    await goToStep(session, 'price')
+    await session.page.locator('.cabinet-list__row').first().waitFor()
+    await redrawn(session)
+    await session.shot(`price-from-${view.toLowerCase()}`)
+    assert.deepEqual(await shownLabels(session), [], `${view} is still drawn over the price`)
+    await goToStep(session, 'cabinets')
+    await poll(() => shownLabels(session), (labels) => labels.length === shown.length, `the labels back in ${view}`)
+  }
 }
