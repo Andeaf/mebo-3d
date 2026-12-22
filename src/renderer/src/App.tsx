@@ -7,6 +7,8 @@ import { useSelectedCabinet } from '@state/selectors'
 import { useAppStore, type WorkflowStep } from '@state/store'
 import { Catalogue } from './catalogue/Catalogue'
 import { CompartmentEditor } from './compartment/CompartmentEditor'
+import { FrontPicture } from './compartment/FrontPicture'
+import { PieceToolbar } from './compartment/PieceToolbar'
 import { Starters } from './compartment/Starters'
 import { PriceStage, type PriceTab } from './cutlist/PriceStage'
 import { materialRepository } from './materialRepository'
@@ -44,20 +46,19 @@ function useOpenPiece(): PlacedPiece | null {
   return selected !== null && selected.id === editingPieceId && holdsPiece(selected) ? selected : null
 }
 
-function PieceColumn({ piece }: { readonly piece: PlacedPiece }): ReactElement {
-  if (isCompartmentPieceDesign(piece.design)) {
-    return (
-      <aside className="column">
-        <CompartmentEditor key={piece.id} spec={piece.design.spec} />
-      </aside>
-    )
-  }
+function PanelPieceColumn({
+  piece,
+  design
+}: {
+  readonly piece: PlacedCabinet
+  readonly design: CustomPieceDesign
+}): ReactElement {
   return (
     <aside className="column column--piece">
       <div className="column__scroll">
-        <PieceEditor key={piece.id} placed={piece} spec={piece.design.spec} />
+        <PieceEditor key={piece.id} placed={piece} spec={design.spec} />
       </div>
-      <PiecePricePanel design={piece.design} />
+      <PiecePricePanel design={design} />
     </aside>
   )
 }
@@ -82,38 +83,56 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
   const [priceTab, setPriceTab] = useState<PriceTab>('price')
   const selected = useSelectedCabinet()
   const piece = useOpenPiece()
+  const pieceView = useAppStore((state) => state.pieceView)
   const onPrice = step === 'price'
+  const design = piece?.design ?? null
+  const divided = design !== null && isCompartmentPieceDesign(design) ? design : null
+  const drawn = divided !== null && pieceView === 'front'
   const canShowMore = selected !== null && piece === null && !onPrice
   useEffect(() => {
     if (more && !canShowMore) {
       setMore(false)
     }
   }, [more, canShowMore, setMore])
+  const stageClass = onPrice
+    ? 'stage stage--price'
+    : divided === null
+      ? 'stage'
+      : drawn
+        ? 'stage stage--piece stage--drawn'
+        : 'stage stage--piece'
   return (
     <div className="workspace">
-      {piece !== null ? (
-        <PieceColumn piece={piece} />
-      ) : more && canShowMore ? (
+      {piece !== null && design !== null && isCustomPieceDesign(design) ? (
+        <PanelPieceColumn piece={piece} design={design} />
+      ) : divided !== null ? null : more && canShowMore ? (
         <aside className="column">
           <MoreOptions key={selected.id} placed={selected} onClose={() => setMore(false)} />
         </aside>
       ) : (
         <StepColumn step={step} />
       )}
-      <main className={onPrice ? 'stage stage--price' : 'stage'}>
-        <div className="viewport-area" inert={onPrice}>
+      <main className={stageClass}>
+        {piece !== null && divided !== null && <PieceToolbar spec={divided.spec} />}
+        <div key="viewport" className="viewport-area" inert={onPrice || drawn}>
           <div className="viewport-layer">
             <Viewport />
           </div>
           {piece === null ? (
             <SelectionBar more={more} setMore={setMore} />
           ) : (
-            isCustomPieceDesign(piece.design) && <PieceBar spec={piece.design.spec} />
+            design !== null && isCustomPieceDesign(design) && <PieceBar spec={design.spec} />
           )}
         </div>
+        {piece !== null && divided !== null && drawn && <FrontPicture placed={piece} spec={divided.spec} />}
         <Notices />
         {onPrice && <PriceStage tab={priceTab} setTab={setPriceTab} />}
       </main>
+      {piece !== null && divided !== null && (
+        <aside className="column column--parts">
+          <CompartmentEditor key={piece.id} placed={piece} spec={divided.spec} />
+        </aside>
+      )}
     </div>
   )
 }

@@ -231,7 +231,7 @@ describe('the distance from the wall', () => {
 
   it('stays out of the dead corner', () => {
     const scene = sceneOf([...backRow(-10, 600, 800), onSide(unit('side'), 'right', -890, 600)])
-    expect(refusal(setDistanceFromWall(scene, 'cab-2', 'right', 609)).missingMm).toBeNull()
+    expect(refusal(setDistanceFromWall(scene, 'cab-2', 'right', 609))).toMatchObject({ reason: 'corner', missingMm: 1, wallId: 'right' })
     expect(placed(setDistanceFromWall(scene, 'cab-2', 'right', 700)).ok).toBe(true)
   })
 })

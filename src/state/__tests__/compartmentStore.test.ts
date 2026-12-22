@@ -68,6 +68,18 @@ describe('a compartment piece in the store', () => {
     state().setSelectedFront('front-oak-18')
     expect(state().scene.cabinets[0].frontMaterialId).toBe('front-oak-18')
   })
+
+  it('shows a refused choice as a notice while the editor is open, and changes nothing else', () => {
+    const problem = { code: 'door-wide', ownerId: 'part-1', maxMm: 600, hasMm: 1196 } as const
+    state().refusePiece(problem)
+    expect(state().gateNotice).toBeNull()
+    state().addCompartmentPiece('empty', '')
+    const { scene, history } = state()
+    state().refusePiece(problem)
+    expect(state().gateNotice).toMatchObject({ reason: 'piece', problem })
+    expect(state().scene).toBe(scene)
+    expect(state().history).toBe(history)
+  })
 })
 
 describe('converting the open piece', () => {

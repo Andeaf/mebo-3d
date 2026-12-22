@@ -11,8 +11,20 @@ import {
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { BackSide, NoToneMapping, Plane, Raycaster, Vector2, Vector3 } from 'three'
-import { designMountingHeightMm, designWithMountingHeightMm, isCustomPieceDesign } from '@core/design'
-import { elementAnchor, nudgeElement, CUSTOM_PIECE_KIND } from '@core/customPiece'
+import {
+  designMountingHeightMm,
+  designWithMountingHeightMm,
+  isCompartmentPieceDesign,
+  isCustomPieceDesign
+} from '@core/design'
+import {
+  elementAnchor,
+  nudgeElement,
+  pieceElementKind,
+  removeDrawer,
+  removePanel,
+  CUSTOM_PIECE_KIND
+} from '@core/customPiece'
 import { commitPieceEdit } from '@core/customPieceFit'
 import { worktopLiftMm } from '@core/geometry/appliances'
 import { carcassBottomMm, frontDirection, placedCabinetRect } from '@core/footprint'
@@ -20,6 +32,7 @@ import { wallOf } from '@core/placement'
 import { effectiveFrontMaterialId, findPlacedCabinet, type PlacedCabinet } from '@core/scene'
 import { usePlinths, useWorktops } from '@state/selectors'
 import { useAppStore } from '@state/store'
+import { PieceIn3D } from '../compartment/PieceIn3D'
 import { useT } from '../i18n'
 import { isFieldPending } from '../panels/pendingField'
 import { CameraRig } from './CameraRig'
@@ -98,6 +111,9 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const redo = useAppStore((state) => state.redo)
   const deleteSelected = useAppStore((state) => state.deleteSelected)
   const duplicateSelected = useAppStore((state) => state.duplicateSelected)
+  const selectedCompartmentIds = useAppStore((state) => state.editor.selectedCompartmentIds)
+  const pieceDoorsHidden = useAppStore((state) => state.pieceDoorsHidden)
+  const selectCompartment = useAppStore((state) => state.selectCompartment)
   const view = useAppStore((state) => state.view)
   const frontWall = useAppStore((state) => state.frontWall)
   const doorsOpen = useAppStore((state) => state.doorsOpen)
@@ -138,7 +154,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
 
   useLayoutEffect(() => {
     gl.shadowMap.needsUpdate = true
-  }, [gl, scene, visible, slabs, plinths, priceDb, doorsOpen, view, frontWall, editingPieceId])
+  }, [gl, scene, visible, slabs, plinths, priceDb, doorsOpen, view, frontWall, editingPieceId, pieceDoorsHidden])
 
   useLayoutEffect(() => invalidate())
 
@@ -336,22 +352,38 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
         case 'delete':
         case 'duplicate': {
           event.preventDefault()
-          const { editor, gestureBase } = useAppStore.getState()
-          if (!event.repeat && editor.editingPieceId === null && gestureBase === null) {
+          const { scene: current, editor, gestureBase } = useAppStore.getState()
+          if (event.repeat || gestureBase !== null) {
+            break
+          }
+          if (editor.editingPieceId === null) {
             if (command === 'delete') {
               deleteSelected()
             } else {
               duplicateSelected()
             }
+            break
+          }
+          const design = findPlacedCabinet(current, editor.editingPieceId)?.design
+          const elementId = editor.selectedElementId
+          if (command === 'delete' && elementId !== null && design !== undefined && isCustomPieceDesign(design)) {
+            const { spec } = design
+            const rest = pieceElementKind(elementId) === 'drawer' ? removeDrawer(spec, elementId) : removePanel(spec, elementId)
+            updateSelectedDesign({ kind: CUSTOM_PIECE_KIND, spec: commitPieceEdit(spec, rest) })
           }
           break
         }
         case 'rotate':
           rotateSelected() // a no-op while a piece is open
           break
-        case 'toggle-dimensions':
-          toggleDimensions()
+        case 'toggle-dimensions': {
+          const { scene: current, editor } = useAppStore.getState()
+          const piece = editor.editingPieceId === null ? undefined : findPlacedCabinet(current, editor.editingPieceId)
+          if (piece === undefined || isCustomPieceDesign(piece.design)) {
+            toggleDimensions()
+          }
           break
+        }
         case 'escape':
           // Whatever is being dragged goes back first; only then does
           // Escape mean "leave the editor".
@@ -359,6 +391,8 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
             gizmoRef.current?.cancel()
           } else if (dragRef.current !== null) {
             cancelDrag()
+          } else if (useAppStore.getState().editor.selectedCompartmentIds.length > 0) {
+            selectCompartment(null)
           } else {
             exitPieceEditor()
           }
@@ -373,6 +407,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
     rotateSelected,
     toggleDimensions,
     exitPieceEditor,
+    selectCompartment,
     cancelDrag,
     updateSelectedDesign,
     nudgeSelected,
@@ -404,6 +439,11 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
     () => plinths.filter((strip) => strip.memberIds.some((id) => visibleIds.has(id))),
     [plinths, visibleIds]
   )
+  const [ownPlinths, otherPlinths] = useMemo(() => {
+    const isOwn = ({ memberIds }: (typeof shownPlinths)[number]): boolean =>
+      editingPieceId !== null && memberIds.includes(editingPieceId)
+    return [shownPlinths.filter(isOwn), shownPlinths.filter((strip) => !isOwn(strip))]
+  }, [shownPlinths, editingPieceId])
 
   const missPressRef = useRef<{ readonly x: number; readonly y: number } | null>(null)
   useEffect(() => {
@@ -415,13 +455,14 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       }
       if (useAppStore.getState().editor.editingPieceId !== null) {
         selectElement(null)
+        selectCompartment(null)
       } else {
         selectCabinet(null)
       }
     }
     window.addEventListener('pointerup', onPointerUp)
     return () => window.removeEventListener('pointerup', onPointerUp)
-  }, [selectCabinet, selectElement])
+  }, [selectCabinet, selectElement, selectCompartment])
 
   return (
     <>
@@ -431,7 +472,19 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       <LabelProjector labels={labels} layerRef={labelLayerRef} view={view} />
 
       {visible.map((placed) =>
-        placed.id === editingPieceId ? (
+        placed.id === editingPieceId && isCompartmentPieceDesign(placed.design) ? (
+          <PieceIn3D
+            key={placed.id}
+            placed={placed}
+            spec={placed.design.spec}
+            frontMaterialId={effectiveFrontMaterialId(scene, placed)}
+            plinthMm={scene.plinth.heightMm}
+            priceDb={priceDb}
+            doorsHidden={pieceDoorsHidden}
+            selectedIds={selectedCompartmentIds}
+            onSelect={selectCompartment}
+          />
+        ) : placed.id === editingPieceId ? (
           <OpenPiece
             key={placed.id}
             placed={placed}
@@ -499,7 +552,8 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       )}
 
       {/* Derived from the scene, never picked: a click on a slab reaches the cabinet under it. */}
-      <RowPartsView slabs={shownSlabs} plinths={shownPlinths} priceDb={priceDb} dimmed={editing} />
+      <RowPartsView slabs={shownSlabs} plinths={otherPlinths} priceDb={priceDb} dimmed={editing} />
+      {ownPlinths.length > 0 && <RowPartsView slabs={[]} plinths={ownPlinths} priceDb={priceDb} dimmed={false} />}
 
       <RoomView room={scene.room} view={view} frontWall={frontWall} />
 
@@ -526,6 +580,7 @@ export function Viewport(): ReactElement {
   const frontWall = useAppStore((state) => state.frontWall)
   const selectedId = useAppStore((state) => state.selectedCabinetId)
   const editing = useAppStore((state) => state.editor.editingPieceId !== null)
+  const startersOpen = useAppStore((state) => state.startersOpen)
   const labelLayerRef = useRef<HTMLDivElement | null>(null)
   const visible = useMemo(
     () => (view === 'front' ? visibleOnWall(scene, frontWall, wallOf) : scene.cabinets),
@@ -539,7 +594,7 @@ export function Viewport(): ReactElement {
       </Canvas>
       <WidthLabels labels={labels} layerRef={labelLayerRef} />
       {!editing && <ViewBar />}
-      {step === 'cabinets' && scene.cabinets.length === 0 && <p className="v-empty">{t('view.empty')}</p>}
+      {step === 'cabinets' && !startersOpen && scene.cabinets.length === 0 && <p className="v-empty">{t('view.empty')}</p>}
     </div>
   )
 }
