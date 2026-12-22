@@ -9,11 +9,11 @@ const DETAILED_NOTICE_MS = 7000
 
 function offerText(t: Translate, offer: PendingOffer): string {
   const mm = String(offer.row.widthMm)
-  return offer.placedOn === null
-    ? t('gate.offerNoRoom')
-        .replaceAll('{mm}', mm)
-        .replace('{width}', String(designFootprintSize(offer.design).widthMm))
-    : t('gate.offerPlaced').replaceAll('{mm}', mm).replace('{wall}', t(`wall.${offer.placedOn}`))
+  const text =
+    offer.placedOn === null
+      ? t('gate.offerNoRoom').replace('{width}', String(designFootprintSize(offer.design).widthMm))
+      : t('gate.offerPlaced').replace('{wall}', t(`wall.${offer.placedOn}`))
+  return text.replaceAll('{mm}', mm).replace('{row}', t(`wall.${offer.row.wallId}`))
 }
 
 function refusalText(t: Translate, notice: GateNoticeData): string {
