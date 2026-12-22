@@ -111,7 +111,7 @@ openen** laat de binnenkant zien en **Alles in beeld** zet het beeld goed.
 
 - **Fronten**: klik op een kleur en alle kasten krijgen dat front. Hebben
   sommige kasten een eigen front, dan staat eronder hoeveel het er zijn. Met
-  **Projectfront overal gebruiken** worden ze weer gelijk.
+  **Overal gelijk** worden ze weer gelijk.
 - **Werkblad**: klik op een materiaal. Het werkblad volgt vanzelf de
   onderkasten en krijgt de dikte van het gekozen materiaal.
 - **Plinthoogte**: typ de hoogte. 0 is geen plint. De onderkasten en het

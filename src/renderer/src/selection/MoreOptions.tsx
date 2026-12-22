@@ -28,7 +28,7 @@ import { useSelectedWallDistance } from '@state/selectors'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
-import { isCarcassBoard, isFrontBoard } from '../panels/materialChoices'
+import { isCarcassBoard, isFrontBoard, shortMaterialName } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
 import { Segmented } from '../panels/Segmented'
 import { Stepper } from '../panels/Stepper'
@@ -331,7 +331,8 @@ function OwnFront({ placed }: { readonly placed: PlacedCabinet }): ReactElement 
         )}
         {options.map((material) => (
           <option key={material.id} value={material.id}>
-            {material.name}
+            {shortMaterialName(material)}
+            {material.example === true && ` (${t('finishes.example')})`}
           </option>
         ))}
       </select>

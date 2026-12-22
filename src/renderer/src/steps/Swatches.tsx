@@ -8,17 +8,18 @@ const DRAWN_AS_WOOD: readonly string[] = ['worktop-oak-40']
 interface SwatchesProps {
   readonly label: string
   readonly accepts: MaterialFilter
+  readonly columns?: 2 | 3
   readonly value: string | null
   readonly onChange: (materialId: string) => void
 }
 
-export function Swatches({ label, accepts, value, onChange }: SwatchesProps): ReactElement {
+export function Swatches({ label, accepts, columns = 3, value, onChange }: SwatchesProps): ReactElement {
   const priceDb = useAppStore((state) => state.priceDb)
   const offered = priceDb?.materials.filter(accepts) ?? []
   const current = priceDb === null || value === null ? undefined : findMaterial(priceDb, value)
   const materials = current === undefined || offered.includes(current) ? offered : [current, ...offered]
   return (
-    <div className="swatches" role="group" aria-label={label}>
+    <div className={`swatches swatches--${columns}`} role="group" aria-label={label}>
       {materials.map((material) => (
         <button
           key={material.id}

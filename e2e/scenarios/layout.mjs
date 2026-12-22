@@ -5,6 +5,7 @@ import { copyApp, poll, root } from '../harness.mjs'
 import {
   addItem,
   expectTitle,
+  field,
   goToStep,
   openMore,
   selectFromPriceList,
@@ -88,6 +89,8 @@ export async function fits1280x720(world) {
   for (const tile of TILES) {
     await addItem(session, tile)
   }
+  await openMore(session)
+  await field(session, 'own-front').selectOption('front-blue-18')
   await addItem(session, 'Maatwerkstuk')
   await page.keyboard.press('Escape')
   for (const [name, [width, height]] of Object.entries(WINDOWS)) {

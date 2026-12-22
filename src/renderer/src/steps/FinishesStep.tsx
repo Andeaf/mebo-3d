@@ -85,6 +85,7 @@ export function FinishesStep(): ReactElement {
       <Swatches
         label={t('finishes.worktop')}
         accepts={isWorktop}
+        columns={2}
         value={worktop.enabled ? worktop.materialId : null}
         onChange={(materialId) => updateWorktop({ ...worktop, enabled: true, materialId })}
       />
