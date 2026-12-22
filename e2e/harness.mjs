@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -15,15 +15,22 @@ export function tempDir() {
   return mkdtempSync(join(tmpdir(), 'mebo-e2e-'))
 }
 
-export function removeDir(dir) {
-  try {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-  } catch (error) {
-    console.warn(`could not remove ${dir}: ${error.message}`)
+export async function removeDir(dir) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rm(dir, { recursive: true, force: true })
+      return
+    } catch (error) {
+      if (attempt === 20) {
+        console.warn(`could not remove ${dir}: ${error.message}`)
+        return
+      }
+      await new Promise((done) => setTimeout(done, 250))
+    }
   }
 }
 
-export async function poll(read, accept, what, timeoutMs = 8000) {
+export async function poll(read, accept, what, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const value = await read()
@@ -37,7 +44,18 @@ export async function poll(read, accept, what, timeoutMs = 8000) {
   }
 }
 
-export async function launch({ userData, file, answers = {}, extraArgs = [] }) {
+function released(userData) {
+  return poll(async () => existsSync(join(userData, 'lockfile')), (held) => !held, 'the user-data-dir to be released')
+}
+
+export function copyApp(target) {
+  for (const part of ['out', 'data', 'package.json']) {
+    cpSync(join(root, part), join(target, part), { recursive: true })
+  }
+  return target
+}
+
+export async function launch({ userData, file, answers = {}, extraArgs = [], appDir = root }) {
   if (!existsSync(join(root, 'out', 'main', 'index.js'))) {
     throw new Error('out/main/index.js is missing; run npx electron-vite build first')
   }
@@ -48,10 +66,15 @@ export async function launch({ userData, file, answers = {}, extraArgs = [] }) {
     executablePath: electronPath,
     args: [
       ...extraArgs,
+      ...(process.platform === 'linux' ? ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
+      '--disable-features=CalculateNativeWinOcclusion',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-background-timer-throttling',
       '-r',
       join(here, 'stub.cjs'),
       `--user-data-dir=${userData}`,
-      root,
+      appDir,
       ...(file === undefined ? [] : [file])
     ],
     env,
@@ -70,12 +93,18 @@ export async function launch({ userData, file, answers = {}, extraArgs = [] }) {
   app.windows().forEach(watch)
   const page = await app.firstWindow()
   await page.waitForSelector('canvas')
-  const pid = app.process().pid
-  const exited = new Promise((done) => app.process().once('exit', done))
+  await poll(
+    async () => (await page.locator('canvas').boundingBox())?.width ?? 0,
+    (width) => width > 500,
+    'the 3D view to take its size'
+  )
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))))
+  )
+  const exited = new Promise((done) => app.process().once('exit', done)).then(() => released(userData))
   const session = {
     app,
     page,
-    pid,
     errors,
     exited,
     answer: (kind, ...values) =>
@@ -99,10 +128,16 @@ export async function launch({ userData, file, answers = {}, extraArgs = [] }) {
       await page.screenshot({ path: join(screenshotDir, `${name}.png`) })
     },
     kill: async () => {
-      if (process.platform === 'win32') {
-        spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'])
-      } else {
-        app.process().kill('SIGKILL')
+      const helpers = await app
+        .evaluate((electron) => electron.app.getAppMetrics().map((metric) => metric.pid))
+        .catch(() => [])
+      app.process().kill('SIGKILL')
+      for (const pid of helpers) {
+        try {
+          process.kill(pid, 'SIGKILL')
+        } catch {
+          continue
+        }
       }
       await exited
     }
