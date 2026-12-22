@@ -22,6 +22,8 @@ extraResources:
     to: data
     filter:
       - '**/*'
+  - from: src/renderer/src/assets/fonts/OFL.txt
+    to: licenses/HankenGrotesk-OFL.txt
 asar: true
 # No update feed: auto-updates are out of scope (this also stops app-update.yml / latest.yml).
 publish: null

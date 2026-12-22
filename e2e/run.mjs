@@ -4,9 +4,10 @@ import { createWorld } from './world.mjs'
 import * as fields from './scenarios/fields.mjs'
 import * as recovery from './scenarios/recovery.mjs'
 import * as designs from './scenarios/designs.mjs'
+import * as drawing from './scenarios/drawing.mjs'
 import * as texts from './scenarios/texts.mjs'
 
-const scenarios = { ...fields, ...recovery, ...designs, ...texts }
+const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts }
 const wanted = process.argv.slice(2)
 const unknown = wanted.filter((name) => !(name in scenarios))
 if (unknown.length > 0) {

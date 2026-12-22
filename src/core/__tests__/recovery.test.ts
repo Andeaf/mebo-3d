@@ -6,6 +6,7 @@ import { parseRecovery, serializeRecovery } from '@core/recovery'
 import { createDefaultRoom } from '@core/room'
 import type { SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
+import schema4 from './fixtures/schema4.json'
 import { WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 const METADATA: ProjectMetadata = {
@@ -48,6 +49,15 @@ function altered(change: (record: Record<string, unknown>) => void): string {
 }
 
 describe('recovery file', () => {
+  it('opens work that an older version left behind', () => {
+    const recovered = parseRecovery(
+      JSON.stringify({ recoveryVersion: 1, savedAt: SAVED_AT, path: PATH, project: schema4.file })
+    )
+    expect(recovered.document.schemaVersion).toBe(5)
+    expect(recovered.document.scene.frontMaterialId).toBe('mdf-18')
+    expect(recovered.document.scene.cabinets).toHaveLength(7)
+  })
+
   it('returns the scene, the path, the time and the creation stamp it was written with', () => {
     const scene = sceneWithPiece()
     const file = parseRecovery(serializeRecovery(scene, METADATA, PATH, SAVED_AT))

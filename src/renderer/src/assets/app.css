@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('./fonts/HankenGrotesk-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+
 :root {
   --bg: #16181d;
   --bg-raised: #1f2229;
@@ -26,7 +33,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Hanken Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
   overflow: hidden;
   user-select: none;
 }

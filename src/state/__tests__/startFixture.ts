@@ -5,6 +5,7 @@ import { useAppStore } from '@state/store'
 export function startWithBaseCabinet(): void {
   const scene: SceneDesign = {
     ...createEmptyScene(),
+    plinth: { heightMm: 0, materialId: 'melamine-white-18' },
     cabinets: [
       {
         id: 'cab-1',

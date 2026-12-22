@@ -1,0 +1,6 @@
+Hanken Grotesk (variable, weight axis)
+File: fonts/HankenGrotesk-wght.woff2
+Source: https://github.com/marcologous/hanken-grotesk, fonts/webfonts/HankenGrotesk[wght].woff2
+Version: 2.001, commit eff37d18946b018ad239cf5fd3992db5d19b82a0 (2026-09-02)
+SHA-256: 170db667e22d3d138440de92431b2a4c7695ad06bef89354e59b25b4114dd7eb
+Licence: SIL Open Font License 1.1, see fonts/OFL.txt (ships with the app as resources/licenses/HankenGrotesk-OFL.txt)
