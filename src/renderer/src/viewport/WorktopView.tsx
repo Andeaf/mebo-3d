@@ -9,6 +9,7 @@ import { useLines, useSolid } from './PlacedCabinetMesh'
 import { surfaces } from './surfaces'
 
 const WORLD_ORIGIN = { x: 0, y: 0, z: 0 }
+const OUTLINE_CLEARANCE_MM = 1
 const ignorePointer = (): null => null
 
 function slabPart(
@@ -27,6 +28,21 @@ function slabPart(
     grain: axis,
     outlined: true,
     motion: null
+  }
+}
+
+function grown(part: Part): Part {
+  const { center, size } = part.box
+  return {
+    ...part,
+    box: {
+      center,
+      size: {
+        x: size.x + OUTLINE_CLEARANCE_MM,
+        y: size.y + OUTLINE_CLEARANCE_MM,
+        z: size.z + OUTLINE_CLEARANCE_MM
+      }
+    }
   }
 }
 
@@ -56,7 +72,8 @@ export function RowPartsView({ slabs, plinths, priceDb, dimmed }: RowPartsViewPr
     [slabs, plinths, priceDb]
   )
   const solid = useSolid(parts, WORLD_ORIGIN)
-  const lines = useLines(parts, WORLD_ORIGIN)
+  const outlines = useMemo(() => parts.map(grown), [parts])
+  const lines = useLines(outlines, WORLD_ORIGIN)
   const shared = surfaces()
   if (parts.length === 0) {
     return null
