@@ -117,9 +117,9 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
       />
 
       {selectedPanel !== undefined ? (
-        <PanelFields spec={spec} panel={selectedPanel} onSpec={onSpec} />
+        <PanelFields key={selectedPanel.id} spec={spec} panel={selectedPanel} onSpec={onSpec} />
       ) : selectedDrawer !== undefined ? (
-        <DrawerFields spec={spec} drawer={selectedDrawer} onSpec={onSpec} />
+        <DrawerFields key={selectedDrawer.id} spec={spec} drawer={selectedDrawer} onSpec={onSpec} />
       ) : (
         spec.panels.length + spec.drawers.length > 0 && (
           <p className="field__hint">{t('panel.noSelection')}</p>

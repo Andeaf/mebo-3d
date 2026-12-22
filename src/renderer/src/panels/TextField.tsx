@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { useT, type TranslationKey } from '../i18n'
+import { useDraft } from './useDraft'
 
 interface TextFieldProps {
   readonly id: string
@@ -20,17 +21,12 @@ export function TextField({
   onChange
 }: TextFieldProps): ReactElement {
   const t = useT()
-  const [draft, setDraft] = useState<string | null>(null)
-
-  const commit = (): void => {
-    if (draft !== null) {
-      const trimmed = draft.trim()
-      if (trimmed !== value) {
-        onChange(trimmed)
-      }
-      setDraft(null)
+  const { inputProps } = useDraft(value, (text) => {
+    const trimmed = text.trim()
+    if (trimmed !== value) {
+      onChange(trimmed)
     }
-  }
+  })
 
   return (
     <div className="field">
@@ -40,19 +36,12 @@ export function TextField({
         </label>
       </div>
       <input
+        {...inputProps}
         id={id}
         className="field__text"
         type="text"
         maxLength={maxLength}
         placeholder={t(placeholderKey)}
-        value={draft ?? value}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            commit()
-          }
-        }}
       />
     </div>
   )

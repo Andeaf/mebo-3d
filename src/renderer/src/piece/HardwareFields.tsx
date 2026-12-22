@@ -3,10 +3,11 @@ import { CUSTOM_PIECE_LIMITS } from '@core/customPiece'
 import type { HardwareItem } from '@core/panel'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
+import { NumberInput } from '../panels/NumberInput'
 
 interface HardwareFieldsProps {
   readonly hardware: readonly HardwareItem[]
-  /** The key names the row whose quantity spinner is running, so the burst is one undo entry. */
+  /** The key names the row whose quantity changed, so quick successive edits are one undo entry. */
   readonly onChange: (hardware: readonly HardwareItem[], coalesceKey?: string) => void
 }
 
@@ -69,20 +70,13 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
                 </option>
               ))}
             </select>
-            <input
-              className="field__number"
-              type="number"
-              aria-label={t('hardware.quantity')}
+            <NumberInput
+              ariaLabel={t('hardware.quantity')}
+              value={item.quantity}
               min={min}
               max={max}
-              step={1}
-              value={item.quantity}
-              onChange={(event) => {
-                const quantity = Number(event.target.value)
-                if (Number.isFinite(quantity)) {
-                  replace(index, { ...item, quantity }, `hardware:${item.materialId}`)
-                }
-              }}
+              showUnit={false}
+              onCommit={(quantity) => replace(index, { ...item, quantity }, `hardware:${item.materialId}`)}
             />
             <button
               type="button"

@@ -29,7 +29,7 @@ function SidebarPanels(): ReactElement {
   ) {
     return (
       <>
-        <PieceEditor placed={selected} spec={selected.design.spec} />
+        <PieceEditor key={selected.id} placed={selected} spec={selected.design.spec} />
         <PiecePricePanel design={selected.design} />
       </>
     )

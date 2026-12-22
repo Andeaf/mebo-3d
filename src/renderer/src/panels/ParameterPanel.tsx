@@ -616,8 +616,8 @@ export function ParameterPanel(): ReactElement {
     <section className="panel">
       <h2 className="panel__title">{t('params.title')}</h2>
       <h3 className="panel__kind">{t(`kind.${selected.design.kind}`)}</h3>
-      <KindFields design={selected.design} />
-      <PositionFields placed={selected} />
+      <KindFields key={`fields-${selected.id}`} design={selected.design} />
+      <PositionFields key={`position-${selected.id}`} placed={selected} />
     </section>
   )
 }
