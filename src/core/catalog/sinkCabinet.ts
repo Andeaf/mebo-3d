@@ -8,12 +8,14 @@ import {
   backPanel,
   bottomPanel,
   boundingSizeWithFronts,
+  boxBetween,
   doorHardware,
   hingesPerDoor,
   overlayDoorPanels,
   sidePanels,
   stretcherPanels,
   FRONT_REVEAL_MM,
+  type ApplianceVisual,
   type CabinetBuild
 } from './parts'
 
@@ -23,6 +25,15 @@ export const SINK_CABINET_LIMITS = {
   heightMm: { min: 400, max: 1000 },
   depthMm: { min: 500, max: 700 }
 } as const
+const SINK_MAX_WIDTH_MM = 560
+const SINK_SIDE_MARGIN_MM = 60
+const SINK_DEPTH_MM = 380
+const SINK_FRONT_MARGIN_MM = 60
+const SINK_RIM_HEIGHT_MM = 6
+const TAP_BEHIND_SINK_MM = 30
+const TAP_THICKNESS_MM = 24
+const TAP_HEIGHT_MM = 280
+const TAP_SPOUT_LENGTH_MM = 180
 
 export type SinkDoorCount = 1 | 2
 
@@ -75,6 +86,47 @@ export function validateSinkCabinetParams(params: SinkCabinetParams): string[] {
   return [...errors, ...validateDoorCountForWidth(params.widthMm, params.doorCount)]
 }
 
+function sinkAndTap(params: SinkCabinetParams): ApplianceVisual[] {
+  const centerX = params.widthMm / 2
+  const top = params.heightMm
+  const halfSink = Math.min(SINK_MAX_WIDTH_MM, params.widthMm - 2 * SINK_SIDE_MARGIN_MM) / 2
+  const sinkFrontZ = params.depthMm - SINK_FRONT_MARGIN_MM
+  const sinkRearZ = sinkFrontZ - SINK_DEPTH_MM
+  const halfTap = TAP_THICKNESS_MM / 2
+  const tapZ = sinkRearZ - TAP_BEHIND_SINK_MM
+  const spoutBottom = top + TAP_HEIGHT_MM - TAP_THICKNESS_MM
+  return [
+    {
+      kind: 'sink',
+      on: 'worktop',
+      box: boxBetween(
+        { x: centerX - halfSink, y: top, z: sinkRearZ },
+        { x: centerX + halfSink, y: top + SINK_RIM_HEIGHT_MM, z: sinkFrontZ }
+      )
+    },
+    {
+      kind: 'tap',
+      on: 'worktop',
+      box: boxBetween(
+        { x: centerX - halfTap, y: top, z: tapZ - halfTap },
+        { x: centerX + halfTap, y: spoutBottom, z: tapZ + halfTap }
+      )
+    },
+    {
+      kind: 'tap',
+      on: 'worktop',
+      box: boxBetween(
+        { x: centerX - halfTap, y: spoutBottom, z: tapZ - halfTap },
+        {
+          x: centerX + halfTap,
+          y: top + TAP_HEIGHT_MM,
+          z: tapZ - halfTap + TAP_SPOUT_LENGTH_MM
+        }
+      )
+    }
+  ]
+}
+
 export function generateSinkCabinet(params: SinkCabinetParams): CabinetBuild {
   const errors = validateSinkCabinetParams(params)
   if (errors.length > 0) {
@@ -89,6 +141,7 @@ export function generateSinkCabinet(params: SinkCabinetParams): CabinetBuild {
       ...overlayDoorPanels(params, params.doorCount)
     ],
     hardware: doorHardware(params.doorCount, hingesPerDoor(params.heightMm - 2 * FRONT_REVEAL_MM)),
-    boundingSizeMm: boundingSizeWithFronts(params, true)
+    boundingSizeMm: boundingSizeWithFronts(params, true),
+    appliances: sinkAndTap(params)
   }
 }

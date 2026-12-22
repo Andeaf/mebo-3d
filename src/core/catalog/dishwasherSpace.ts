@@ -3,6 +3,8 @@ import {
   limitViolations
 } from '../cabinet'
 import {
+  boxBetween,
+  plainFrontPanel,
   DOOR_THICKNESS_MM,
   FRONT_REVEAL_MM,
   HANDLE_MATERIAL_ID,
@@ -15,6 +17,11 @@ export const DISHWASHER_SPACE_LIMITS = {
   heightMm: { min: 700, max: 1000 },
   depthMm: { min: 550, max: 700 }
 } as const
+const DISHWASHER_DEPTH_MM = 545
+const DISHWASHER_SIDE_CLEARANCE_MM = 1
+const DISHWASHER_TOP_CLEARANCE_MM = 5
+
+const FRONT_MATERIAL_ID = 'melamine-white-18'
 
 export interface DishwasherSpaceParams {
   readonly widthMm: number
@@ -57,32 +64,29 @@ export function generateDishwasherSpace(params: DishwasherSpaceParams): CabinetB
   if (errors.length > 0) {
     throw new Error(`invalid dishwasher space params: ${errors.join('; ')}`)
   }
-  const lengthMm = params.heightMm - 2 * FRONT_REVEAL_MM
-  const widthMm = params.widthMm - 2 * FRONT_REVEAL_MM
   return {
     panels: [
-      {
-        id: 'front-1',
-        role: 'front',
-        materialId: 'melamine-white-18',
-        lengthMm,
-        widthMm,
-        thicknessMm: DOOR_THICKNESS_MM,
-        edgeBanding: {
-          materialId: params.edgeBandMaterialId,
-          edges: ['length-1', 'length-2', 'width-1', 'width-2']
-        },
-        box: {
-          center: {
-            x: params.widthMm / 2,
-            y: params.heightMm / 2,
-            z: params.depthMm + DOOR_THICKNESS_MM / 2
-          },
-          size: { x: widthMm, y: lengthMm, z: DOOR_THICKNESS_MM }
-        }
-      }
+      plainFrontPanel(
+        { ...params, frontMaterialId: FRONT_MATERIAL_ID },
+        FRONT_REVEAL_MM,
+        params.heightMm - 2 * FRONT_REVEAL_MM
+      )
     ],
     hardware: [{ materialId: HANDLE_MATERIAL_ID, quantity: 1 }],
-    boundingSizeMm: { x: params.widthMm, y: params.heightMm, z: params.depthMm + DOOR_THICKNESS_MM }
+    boundingSizeMm: { x: params.widthMm, y: params.heightMm, z: params.depthMm + DOOR_THICKNESS_MM },
+    appliances: [
+      {
+        kind: 'dishwasher',
+        on: 'carcass',
+        box: boxBetween(
+          { x: DISHWASHER_SIDE_CLEARANCE_MM, y: 0, z: params.depthMm - DISHWASHER_DEPTH_MM },
+          {
+            x: params.widthMm - DISHWASHER_SIDE_CLEARANCE_MM,
+            y: params.heightMm - DISHWASHER_TOP_CLEARANCE_MM,
+            z: params.depthMm
+          }
+        )
+      }
+    ]
   }
 }
