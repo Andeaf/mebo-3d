@@ -27,7 +27,6 @@ export function GateNotice(): ReactElement | null {
   const t = useT()
   const notice = useAppStore((state) => state.gateNotice)
   const dismiss = useAppStore((state) => state.dismissGateNotice)
-  const belowBar = useAppStore((state) => state.view === 'front')
   const acceptRowOffer = useAppStore((state) => state.acceptRowOffer)
 
   useEffect(() => {
@@ -47,7 +46,7 @@ export function GateNotice(): ReactElement | null {
   }
   const { offer, nonce } = notice
   return (
-    <div className={`v-msg${belowBar ? ' v-msg--below' : ''}`} role="status">
+    <div className="v-msg" role="status">
       <div>
         <p>{offer === null ? refusalText(t, notice) : offerText(t, offer)}</p>
         {offer !== null && (

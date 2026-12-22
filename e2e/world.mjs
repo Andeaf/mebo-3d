@@ -89,6 +89,10 @@ export async function goToStep(session, step) {
 
 export async function addItem(session, name) {
   await goToStep(session, 'cabinets')
+  const close = session.page.locator('.more-options__head button')
+  if ((await close.count()) > 0) {
+    await close.click()
+  }
   await session.page.locator('.catalogue').getByRole('button', { name, exact: true }).click()
 }
 

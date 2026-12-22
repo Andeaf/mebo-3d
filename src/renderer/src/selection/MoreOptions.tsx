@@ -32,7 +32,7 @@ import { isCarcassBoard, isFrontBoard, shortMaterialName } from '../panels/mater
 import { MaterialSelect } from '../panels/MaterialSelect'
 import { Segmented } from '../panels/Segmented'
 import { Stepper } from '../panels/Stepper'
-import { RotateIcon } from '../shell/icons'
+import { CloseIcon, RotateIcon } from '../shell/icons'
 
 const burstKey = (next: object): string => Object.keys(next).join('+')
 
@@ -345,13 +345,13 @@ function DistanceFields(): ReactElement {
   const distance = useSelectedWallDistance()
   const setSelectedDistance = useAppStore((state) => state.setSelectedDistance)
   if (distance === null) {
-    return <p className="note more-options__wide">{t('selection.freeStanding')}</p>
+    return <p className="note">{t('selection.freeStanding')}</p>
   }
   const fromLeft = Math.round(distance.fromLeftMm)
   const fromRight = Math.round(distance.fromRightMm)
   const free = fromLeft + fromRight
   return (
-    <>
+    <div className="more-options__distances">
       <DimensionField
         labelKey="selection.fromLeft"
         slider={false}
@@ -368,29 +368,46 @@ function DistanceFields(): ReactElement {
         max={Math.max(free, 1)}
         onChange={(mm) => setSelectedDistance('right', mm)}
       />
-    </>
+    </div>
   )
 }
 
-export function MoreOptions({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
+interface MoreOptionsProps {
+  readonly placed: PlacedCabinet
+  readonly onClose: () => void
+}
+
+export function MoreOptions({ placed, onClose }: MoreOptionsProps): ReactElement {
   const t = useT()
   const rotateSelected = useAppStore((state) => state.rotateSelected)
   const design = placed.design
   return (
-    <div id="more-options" className="more-options" role="group" aria-label={t('selection.more')}>
+    <section id="more-options" className="step more-options" aria-labelledby="more-title">
+      <div className="more-options__head">
+        <h2 id="more-title" className="step__title">
+          {t(`kind.${design.kind}`)}
+        </h2>
+        <button
+          type="button"
+          className="button button--square"
+          title={t('project.dismiss')}
+          aria-label={t('project.dismiss')}
+          onClick={onClose}
+        >
+          <CloseIcon />
+        </button>
+      </div>
       {design.kind !== 'custom-piece' && (
         <>
           <KindFields design={design} />
           <OwnFront placed={placed} />
         </>
       )}
-      <div className="more-options__placement">
-        <DistanceFields />
-        <button type="button" className="button" onClick={rotateSelected}>
-          <RotateIcon />
-          {t('toolbar.rotate')}
-        </button>
-      </div>
-    </div>
+      <DistanceFields />
+      <button type="button" className="button button--wide" onClick={rotateSelected}>
+        <RotateIcon />
+        {t('toolbar.rotate')}
+      </button>
+    </section>
   )
 }

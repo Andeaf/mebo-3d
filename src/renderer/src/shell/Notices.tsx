@@ -26,8 +26,9 @@ function MissingMaterialsNotice(): ReactElement | null {
 }
 
 export function Notices(): ReactElement {
+  const frontView = useAppStore((state) => state.view === 'front')
   return (
-    <div className="notices">
+    <div className={frontView ? 'notices notices--below-bar' : 'notices'}>
       <ProjectNotice />
       <PriceListNotice />
       <MissingMaterialsNotice />

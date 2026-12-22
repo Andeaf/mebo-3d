@@ -16,8 +16,15 @@ export const DuplicateIcon = (): ReactElement => <Icon path="M9 9h11v11H9zM5 15H
 
 export const DeleteIcon = (): ReactElement => <Icon path="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
 
-export const ChevronIcon = ({ up }: { readonly up: boolean }): ReactElement => (
-  <Icon path={up ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
-)
+const CHEVRONS = {
+  up: 'm6 15 6-6 6 6',
+  down: 'm6 9 6 6 6-6',
+  left: 'm15 6-6 6 6 6',
+  right: 'm9 6 6 6-6 6'
+}
+
+export const ChevronIcon = ({ to }: { readonly to: keyof typeof CHEVRONS }): ReactElement => <Icon path={CHEVRONS[to]} />
+
+export const CloseIcon = (): ReactElement => <Icon path="m6 6 12 12M18 6 6 18" />
 
 export const RotateIcon = (): ReactElement => <Icon path="M20 5v5h-5M20 10a8 8 0 1 0 .5 5" />

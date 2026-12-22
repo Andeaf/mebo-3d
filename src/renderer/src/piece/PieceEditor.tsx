@@ -135,7 +135,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
             </span>
           )}
         </span>
-        <ChevronIcon up={envelopeOpen} />
+        <ChevronIcon to={envelopeOpen ? 'up' : 'down'} />
       </button>
       {envelopeOpen && (
         <div>

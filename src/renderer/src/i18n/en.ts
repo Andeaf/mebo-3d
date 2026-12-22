@@ -94,8 +94,6 @@ export const en: Record<TranslationKey, string> = {
   'hardware.none': 'No hardware.',
 
   'piecePrice.title': 'Price of this piece',
-  'viewport.editing': 'Editing',
-  'viewport.element': 'Element',
 
   'toolbar.duplicate': 'Duplicate',
   'toolbar.delete': 'Delete',
@@ -125,8 +123,6 @@ export const en: Record<TranslationKey, string> = {
   'params.material': 'Cabinet material',
   'params.singleDoorLimit': 'Wider than 600 mm: always two doors.',
 
-  'viewport.selected': 'Selection',
-  'viewport.mountedAt': 'Mounted at',
 
   'unit.mm': 'mm',
   'unit.m2': 'm²',

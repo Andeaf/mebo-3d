@@ -10,7 +10,7 @@ import { useGoToStep } from './useGoToStep'
 
 const STEPS: readonly WorkflowStep[] = ['room', 'cabinets', 'finishes', 'price']
 
-function Steps(): ReactElement {
+function Steps({ onStep }: { readonly onStep: () => void }): ReactElement {
   const t = useT()
   const current = useAppStore((state) => state.step)
   const goToStep = useGoToStep()
@@ -22,7 +22,10 @@ function Steps(): ReactElement {
           type="button"
           className="steps__step"
           aria-current={step === current ? 'step' : undefined}
-          onClick={() => goToStep(step)}
+          onClick={() => {
+            goToStep(step)
+            onStep()
+          }}
         >
           {index + 1}. {t(`steps.${step}`)}
         </button>
@@ -74,12 +77,12 @@ function Total(): ReactElement {
   )
 }
 
-export function Header(): ReactElement {
+export function Header({ onStep }: { readonly onStep: () => void }): ReactElement {
   const t = useT()
   return (
     <header className="header">
       <h1 className="header__name">{t('app.title')}</h1>
-      <Steps />
+      <Steps onStep={onStep} />
       <HistoryButtons />
       <LanguageSwitcher />
       <Total />

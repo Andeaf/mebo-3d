@@ -93,8 +93,6 @@ export const ro: Record<TranslationKey, string> = {
   'hardware.none': 'Fără feronerie.',
 
   'piecePrice.title': 'Prețul acestei piese',
-  'viewport.editing': 'Editare',
-  'viewport.element': 'Element',
 
   'toolbar.duplicate': 'Duplică',
   'toolbar.delete': 'Șterge',
@@ -124,8 +122,6 @@ export const ro: Record<TranslationKey, string> = {
   'params.material': 'Material corp',
   'params.singleDoorLimit': 'Peste 600 mm lățime: întotdeauna două uși.',
 
-  'viewport.selected': 'Selecție',
-  'viewport.mountedAt': 'Montat la',
 
   'unit.mm': 'mm',
   'unit.m2': 'm²',
@@ -198,8 +194,8 @@ export const ro: Record<TranslationKey, string> = {
   'selection.fixedWidth': 'Lățime fixă',
   'selection.front': 'Frontul acestui corp',
   'selection.frontDefault': 'La fel ca proiectul',
-  'selection.fromLeft': 'Distanță perete stânga',
-  'selection.fromRight': 'Distanță perete dreapta',
+  'selection.fromLeft': 'Perete stânga',
+  'selection.fromRight': 'Perete dreapta',
   'selection.applianceNotIncluded': 'Electrocasnicul nu este inclus în preț',
   'finishes.fronts': 'Fronturi',
   'finishes.worktop': 'Blat',

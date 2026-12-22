@@ -96,8 +96,6 @@ export const nl = {
   'hardware.none': 'Geen beslag.',
 
   'piecePrice.title': 'Prijs van dit stuk',
-  'viewport.editing': 'Bewerken',
-  'viewport.element': 'Element',
 
   'toolbar.duplicate': 'Dupliceren',
   'toolbar.delete': 'Verwijderen',
@@ -127,8 +125,6 @@ export const nl = {
   'params.material': 'Materiaal kast',
   'params.singleDoorLimit': 'Breder dan 600 mm: altijd twee deuren.',
 
-  'viewport.selected': 'Selectie',
-  'viewport.mountedAt': 'Ophanghoogte',
 
   'unit.mm': 'mm',
   'unit.m2': 'm²',

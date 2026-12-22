@@ -33,7 +33,7 @@ export function PiecePricePanel({ design }: { readonly design: CabinetDesign }):
       >
         <span>{t('piecePrice.title')}</span>
         <strong>{quote === null ? '–' : formatEur(quote.totalEur)}</strong>
-        <ChevronIcon up={!open} />
+        <ChevronIcon to={open ? 'down' : 'up'} />
       </button>
     </section>
   )

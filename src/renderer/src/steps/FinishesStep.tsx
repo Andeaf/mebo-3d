@@ -104,7 +104,7 @@ export function FinishesStep(): ReactElement {
         onClick={() => setMore((open) => !open)}
       >
         {t('finishes.more')}
-        <ChevronIcon up={more} />
+        <ChevronIcon to={more ? 'up' : 'down'} />
       </button>
       {more && (
         <div className="step__more">

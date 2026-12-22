@@ -25,6 +25,11 @@ const TILES = [
   'Bovenkast'
 ]
 
+const VIEWS = ['3d', 'front', 'top']
+
+const showView = (session, view) =>
+  session.page.locator('.v-bar__group').last().locator('button').nth(VIEWS.indexOf(view)).click()
+
 const WINDOWS = { '1280x720': [1266, 657], minimum: [1086, 637] }
 
 const problems = (page) =>
@@ -72,7 +77,30 @@ const problems = (page) =>
     oneLine('.steps__step, .bar__row > .button')
     holdsItsContent('.column, .bar__name, .tile, .swatch, .total, .more-options')
     inside('.column button, .column input', '.column')
+    const apart = (selector, others) => {
+      for (const element of all(selector)) {
+        const box = element.getBoundingClientRect()
+        for (const other of all(others)) {
+          const against = other.getBoundingClientRect()
+          if (
+            box.left < against.right - 0.5 &&
+            against.left < box.right - 0.5 &&
+            box.top < against.bottom - 0.5 &&
+            against.top < box.bottom - 0.5
+          ) {
+            found.push(`${selector} "${element.textContent.slice(0, 30)}" covers "${other.textContent.slice(0, 30)}"`)
+          }
+        }
+      }
+    }
     inside('.bar', '.viewport-area')
+    inside('.v-bar button', '.viewport-area')
+    inside('.notices > *', '.stage')
+    apart('.v-bar button', '.notices > *')
+    apart('.v-bar button', '.bar')
+    apart('.notices > *', '.bar')
+    apart('.v-label', '.v-bar button, .bar')
+    apart('.more-options', '.viewport-area')
     inside('.bar__row > *', '.bar')
     noOverlap('.bar__row > *')
     return found
@@ -81,6 +109,43 @@ const problems = (page) =>
 async function check(session, what) {
   await session.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   assert.deepEqual(await problems(session.page), [], what)
+}
+
+async function setContentSize(session, [width, height]) {
+  await session.app.evaluate(
+    ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size),
+    [width, height]
+  )
+  await poll(
+    () => session.page.evaluate(() => [window.innerWidth, window.innerHeight]),
+    ([w, h]) => Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2,
+    `the window to be ${width} x ${height}`
+  )
+}
+
+export async function noticesStayClear(world) {
+  const session = await world.open()
+  const { page } = session
+  await session.answer('open', world.file('Weg.mebo'))
+  await session.menu('CmdOrCtrl+O')
+  await page.locator('.notice__text').waitFor()
+  for (let count = 0; count < 7; count += 1) {
+    await addItem(session, 'Onderkast')
+  }
+  await page.locator('.v-msg').waitFor()
+  for (const [name, size] of Object.entries(WINDOWS)) {
+    await setContentSize(session, size)
+    for (const language of ['EN', 'RO', 'NL']) {
+      await page.getByRole('button', { name: language, exact: true }).click()
+      for (const view of VIEWS) {
+        await showView(session, view)
+        assert.equal(await page.locator('.notices > *').count(), 2)
+        const tag = `${name}-${language.toLowerCase()}-notices-${view}`
+        await session.shot(tag)
+        await check(session, tag)
+      }
+    }
+  }
 }
 
 export async function fits1280x720(world) {
@@ -94,15 +159,7 @@ export async function fits1280x720(world) {
   await addItem(session, 'Maatwerkstuk')
   await page.keyboard.press('Escape')
   for (const [name, [width, height]] of Object.entries(WINDOWS)) {
-    await session.app.evaluate(
-      ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(...size),
-      [width, height]
-    )
-    await poll(
-      () => page.evaluate(() => [window.innerWidth, window.innerHeight]),
-      ([w, h]) => Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2,
-      `the window to be ${width} x ${height}`
-    )
+    await setContentSize(session, [width, height])
     for (const language of ['EN', 'RO', 'NL']) {
       await page.getByRole('button', { name: language, exact: true }).click()
       const tag = `${name}-${language.toLowerCase()}`
@@ -112,6 +169,11 @@ export async function fits1280x720(world) {
         if (name !== 'minimum') {
           await session.shot(`${tag}-${step}`)
         }
+      }
+      await selectFromPriceList(session, 1)
+      for (const view of [...VIEWS, '3d']) {
+        await showView(session, view)
+        await check(session, `${tag} ${view}`)
       }
       for (let number = 1; number <= TILES.length + 1; number += 1) {
         await selectFromPriceList(session, number)

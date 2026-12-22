@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, type ReactElement } from 'react'
 import {
   DOOR_COUNTS,
   MAX_SINGLE_DOOR_CABINET_WIDTH_MM,
@@ -22,9 +22,13 @@ import { useT } from '../i18n'
 import { NumberInput } from '../panels/NumberInput'
 import { Segmented } from '../panels/Segmented'
 import { ChevronIcon, DeleteIcon, DuplicateIcon } from '../shell/icons'
-import { MoreOptions } from './MoreOptions'
 
 const WIDTH_STEP_MM = 100
+
+interface SelectionBarProps {
+  readonly more: boolean
+  readonly setMore: (open: boolean) => void
+}
 
 function WidthControl({
   id,
@@ -237,12 +241,11 @@ function NameAndSize({ placed }: { readonly placed: PlacedCabinet }): ReactEleme
   )
 }
 
-function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
+function Bar({ placed, more, setMore }: SelectionBarProps & { readonly placed: PlacedCabinet }): ReactElement {
   const t = useT()
   const duplicateSelected = useAppStore((state) => state.duplicateSelected)
   const deleteSelected = useAppStore((state) => state.deleteSelected)
   const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
-  const [more, setMore] = useState(false)
   const { design } = placed
   const limits = designWidthLimits(design)
   const canEditWidth = limits !== null && limits.min < limits.max
@@ -269,11 +272,10 @@ function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [more])
+  }, [more, setMore])
 
   return (
     <section className="bar" aria-label={t('selection.label')} data-cabinet-id={placed.id}>
-      {more && <MoreOptions key={`more-${placed.id}`} placed={placed} />}
       <div className="bar__row">
         <NameAndSize placed={placed} />
         {limits !== null &&
@@ -314,10 +316,10 @@ function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
           className="button button--disclosure"
           aria-expanded={more}
           aria-controls="more-options"
-          onClick={() => setMore((open) => !open)}
+          onClick={() => setMore(!more)}
         >
           {t('selection.more')}
-          <ChevronIcon up={!more} />
+          <ChevronIcon to={more ? 'right' : 'left'} />
         </button>
       </div>
       {hasAppliance && <p className="bar__note">{t('selection.applianceNotIncluded')}</p>}
@@ -325,7 +327,7 @@ function Bar({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
   )
 }
 
-export function SelectionBar(): ReactElement | null {
+export function SelectionBar(props: SelectionBarProps): ReactElement | null {
   const placed = useSelectedCabinet()
-  return placed === null ? null : <Bar placed={placed} />
+  return placed === null ? null : <Bar placed={placed} {...props} />
 }

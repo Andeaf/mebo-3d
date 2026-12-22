@@ -14,7 +14,7 @@ import {
   widthsOf
 } from '../world.mjs'
 
-const notice = (session) => session.page.locator('.gate-notice')
+const notice = (session) => session.page.locator('.v-msg')
 const placesOf = (document) => document.scene.cabinets.map(({ positionX, positionZ }) => [positionX, positionZ])
 
 async function expectNotice(session, text) {
@@ -38,7 +38,15 @@ export async function kitchenOf8(world) {
   const { page } = session
   await page.evaluate(() => {
     window.__presses = 0
-    window.addEventListener('pointerdown', () => (window.__presses += 1), true)
+    window.__pressed = []
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        window.__presses += 1
+        window.__pressed.push(event.target.closest('button')?.innerText.replace(/\s+/g, ' ') ?? event.target.id)
+      },
+      true
+    )
   })
   await field(session, 'dim-room.width').click()
   await page.keyboard.type('4200')
@@ -65,7 +73,8 @@ export async function kitchenOf8(world) {
   await goToStep(session, 'price')
   await session.shot('kitchen-price')
   const presses = await page.evaluate(() => window.__presses)
-  console.log(`     kitchen of 8: ${presses} presses`)
+  const pressed = await page.evaluate(() => window.__pressed)
+  console.log(`     kitchen of 8: ${presses} presses: ${pressed.join(' | ')}`)
   assert.ok(presses <= 20, `${presses} presses`)
   assert.equal(await page.locator('.quote__total-amount').innerText(), await total(session))
 
@@ -117,7 +126,7 @@ export async function rowOffer(world) {
   const { page } = session
   const accept = page.getByRole('button', { name: 'Maak 400 mm' })
   await addAll(session, rowOf(7))
-  await expectNotice(session, 'Geplaatst tegen de linkerwand. Hier is nog 400 mm over: 400 van maken?')
+  await expectNotice(session, 'Geplaatst tegen de linkerwand. Langs de achterwand is nog 400 mm over: 400 van maken?')
   await session.shot('row-offer')
   await accept.click()
   const accepted = await saveTo(session, world.file('Vierhonderd.mebo'), 'Vierhonderd')
@@ -139,7 +148,7 @@ export async function rowOffer(world) {
   await page.locator('.steps__step[aria-current="step"]', { hasText: 'Ruimte' }).waitFor()
   await setRoom(session, 4000, 2000)
   await addAll(session, rowOf(7))
-  await expectNotice(session, 'Geen plek voor 600 mm. Hier is nog 400 mm over: 400 van maken?')
+  await expectNotice(session, 'Geen plek voor 600 mm. Langs de achterwand is nog 400 mm over: 400 van maken?')
   await accept.click()
   assert.deepEqual(widthsOf(await saveTo(session, world.file('Kort.mebo'), 'Kort')), [600, 600, 600, 600, 600, 600, 400])
   await undoButton(session).click()
