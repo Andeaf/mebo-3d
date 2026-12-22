@@ -24,7 +24,9 @@ import { commitPieceEdit, fitInteriorPanels, interiorFitPending } from '@core/cu
 import type { PlacedCabinet } from '@core/scene'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
+import { ChevronIcon } from '../shell/icons'
 import { DimensionField } from '../panels/DimensionField'
+import { Segmented } from '../panels/Segmented'
 import { TextField } from '../panels/TextField'
 import { DrawerFields } from './DrawerFields'
 import { HardwareFields } from './HardwareFields'
@@ -36,7 +38,7 @@ interface PieceEditorProps {
 }
 
 /**
- * The sidebar while a custom piece is open. Order (Phase 12): the selected
+ * The left column while a custom piece is open. Order (Phase 12): the selected
  * element's own section FIRST, titled with its name, so the size a user
  * reaches for with "Lade 2" selected is the drawer's; then the piece's
  * outer size and placement under a collapsible "Buitenmaten" heading —
@@ -48,7 +50,6 @@ interface PieceEditorProps {
 export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
   const t = useT()
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
-  const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const selectElement = useAppStore((state) => state.selectElement)
   const selectedElementId = useAppStore((state) => state.editor.selectedElementId)
   const limits = CUSTOM_PIECE_LIMITS
@@ -96,16 +97,10 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
   const envelopeOpen = envelopeFold.open
 
   return (
-    <section className="panel">
-      <div className="panel__head">
-        <h2 className="panel__title">
-          {t('piece.title')}{' '}
-          <span className="field__value-badge">#{placed.id.replace('cab-', '')}</span>
-        </h2>
-        <button type="button" className="button button--primary" onClick={exitPieceEditor}>
-          {t('piece.done')}
-        </button>
-      </div>
+    <section className="piece">
+      <h2 className="piece__title">
+        {t('piece.title')} <span className="field__value">#{placed.id.replace('cab-', '')}</span>
+      </h2>
 
       <TextField
         id="piece-name"
@@ -128,22 +123,19 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
 
       <button
         type="button"
-        className="panel__collapse panel__collapse--sub"
+        className="piece__fold"
         aria-expanded={envelopeOpen}
         onClick={() => setEnvelopeFold({ open: !envelopeOpen, forElement: hasElement })}
       >
-        <span className="panel__subtitle panel__subtitle--inline">
+        <span className="piece__fold-title">
           {t('piece.envelope')}
           {!envelopeOpen && (
-            <span className="panel__collapse-value">
-              {' '}
+            <span className="piece__fold-value">
               {spec.widthMm} × {spec.heightMm} × {spec.depthMm} {t('unit.mm')}
             </span>
           )}
         </span>
-        <span className="panel__collapse-mark" aria-hidden="true">
-          {envelopeOpen ? '−' : '+'}
-        </span>
+        <ChevronIcon up={envelopeOpen} />
       </button>
       {envelopeOpen && (
         <div>
@@ -173,26 +165,21 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
             <div className="field__head">
               <span className="field__label">{t('piece.mounting')}</span>
             </div>
-            <div className="segmented" role="group" aria-label={t('piece.mounting')}>
-              <button
-                type="button"
-                className={!onWall ? 'segmented__option segmented__option--active' : 'segmented__option'}
-                onClick={() => onSpec({ ...spec, mountingHeightMm: 0 })}
-              >
-                {t('piece.mounting.floor')}
-              </button>
-              <button
-                type="button"
-                className={onWall ? 'segmented__option segmented__option--active' : 'segmented__option'}
-                onClick={() => {
-                  if (!onWall) {
-                    onSpec({ ...spec, mountingHeightMm: DEFAULT_WALL_MOUNTING_HEIGHT_MM })
-                  }
-                }}
-              >
-                {t('piece.mounting.wall')}
-              </button>
-            </div>
+            <Segmented
+              label={t('piece.mounting')}
+              options={[
+                { value: 'floor', label: t('piece.mounting.floor') },
+                { value: 'wall', label: t('piece.mounting.wall') }
+              ]}
+              value={onWall ? 'wall' : 'floor'}
+              onChange={(mounting) => {
+                if (mounting === 'floor') {
+                  onSpec({ ...spec, mountingHeightMm: 0 })
+                } else if (!onWall) {
+                  onSpec({ ...spec, mountingHeightMm: DEFAULT_WALL_MOUNTING_HEIGHT_MM })
+                }
+              }}
+            />
           </div>
           {onWall && (
             <DimensionField
@@ -262,11 +249,11 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
         )}
       </div>
 
-      <h3 className="panel__subtitle">
+      <h3 className="piece__subtitle">
         {t('piece.panels')} ({spec.panels.length})
       </h3>
       {spec.panels.length === 0 ? (
-        <p className="panel__note">{t('piece.noPanels')}</p>
+        <p className="note">{t('piece.noPanels')}</p>
       ) : (
         <div className="panel-list">
           {spec.panels.map((panel) => {
@@ -301,7 +288,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
 
       {spec.drawers.length > 0 && (
         <>
-          <h3 className="panel__subtitle">
+          <h3 className="piece__subtitle">
             {t('piece.drawers')} ({spec.drawers.length})
           </h3>
           <div className="panel-list">

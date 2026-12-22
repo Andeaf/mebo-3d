@@ -19,7 +19,9 @@ import { PANEL_EDGE_IDS, type PanelEdgeId } from '@core/panel'
 import { useAppStore } from '@state/store'
 import { useT, type TranslationKey } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
+import { isEdgeBand, isPanelBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
+import { Segmented } from '../panels/Segmented'
 
 interface PanelFieldsProps {
   readonly spec: CustomPieceSpec
@@ -90,7 +92,7 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
 
   return (
     <>
-      <h3 className="panel__subtitle">
+      <h3 className="piece__subtitle">
         {t('panel.name')} {panelNumberOf(panel.id)} — {t(`role.${panel.role}`)}
       </h3>
       <p className="field__hint">{t('panel.moveHint')}</p>
@@ -132,13 +134,13 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
       <div className="field">
         <div className="field__head">
           <span className="field__label">{t('panel.cutSize')}</span>
-          <span className="field__value-badge">
+          <span className="field__value">
             {panel.lengthMm} × {panel.widthMm} × {panel.thicknessMm} {t('unit.mm')}
           </span>
         </div>
       </div>
 
-      <h3 className="panel__subtitle">{t('panel.position')}</h3>
+      <h3 className="piece__subtitle">{t('panel.position')}</h3>
       <DimensionField
         labelKey="panel.originX"
         value={panel.originMm.x}
@@ -161,7 +163,7 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
         onChange={(z) => burst({ originMm: { ...panel.originMm, z } }, 'originMm.z')}
       />
 
-      <h3 className="panel__subtitle">{t('panel.construction')}</h3>
+      <h3 className="piece__subtitle">{t('panel.construction')}</h3>
       <div className="field">
         <div className="field__head">
           <label className="field__label" htmlFor="panel-role">
@@ -190,7 +192,7 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
       <MaterialSelect
         id="panel-material"
         labelKey="panel.material"
-        category="board"
+        accepts={isPanelBoard}
         value={panel.materialId}
         onChange={chooseMaterial}
       />
@@ -199,22 +201,15 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
         <div className="field__head">
           <span className="field__label">{t('panel.orientation')}</span>
         </div>
-        <div className="segmented" role="group" aria-label={t('panel.orientation')}>
-          {PANEL_ORIENTATIONS.map((orientation) => (
-            <button
-              key={orientation}
-              type="button"
-              className={
-                panel.orientation === orientation
-                  ? 'segmented__option segmented__option--active'
-                  : 'segmented__option'
-              }
-              onClick={() => patch({ orientation })}
-            >
-              {t(`panel.orientation.${orientation}`)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t('panel.orientation')}
+          options={PANEL_ORIENTATIONS.map((orientation) => ({
+            value: orientation,
+            label: t(`panel.orientation.${orientation}`)
+          }))}
+          value={panel.orientation}
+          onChange={(orientation) => patch({ orientation })}
+        />
       </div>
 
       <div className="field">
@@ -238,7 +233,7 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
         <MaterialSelect
           id="panel-band-material"
           labelKey="panel.bandMaterial"
-          category="edgeband"
+          accepts={isEdgeBand}
           value={panel.edgeBanding.materialId}
           onChange={(materialId) =>
             patch({ edgeBanding: { materialId, edges: bandedEdges } })

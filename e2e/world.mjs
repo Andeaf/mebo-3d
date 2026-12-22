@@ -56,9 +56,9 @@ export function createWorld(name) {
 
 export const field = (session, id) => session.page.locator(`[id="${id}"]`)
 export const widthField = (session) => field(session, 'dim-params.width')
-export const total = (session) => session.page.locator('.panel--price .quote__total-amount').last().innerText()
-export const undoButton = (session) => session.page.locator('.toolbar__button--icon').nth(0)
-export const redoButton = (session) => session.page.locator('.toolbar__button--icon').nth(1)
+export const total = (session) => session.page.locator('.total__amount').innerText()
+export const undoButton = (session) => session.page.locator('.header__history button').nth(0)
+export const redoButton = (session) => session.page.locator('.header__history button').nth(1)
 
 export async function setWidth(session, value) {
   await widthField(session).fill(String(value))
@@ -78,12 +78,43 @@ export async function expectExit(session) {
   ])
 }
 
-export async function addItem(session, name) {
-  await session.page.locator('.toolbar button[aria-haspopup]').click()
-  await session.page.getByRole('menuitem', { name, exact: true }).click()
+export const STEPS = ['room', 'cabinets', 'finishes', 'price']
+
+export async function goToStep(session, step) {
+  const button = session.page.locator('.steps__step').nth(STEPS.indexOf(step))
+  if ((await button.getAttribute('aria-current')) !== 'step') {
+    await button.click()
+  }
 }
 
-const isSelected = async (session) => (await field(session, 'position-x').count()) > 0
+export async function addItem(session, name) {
+  await goToStep(session, 'cabinets')
+  await session.page.locator('.catalogue').getByRole('button', { name, exact: true }).click()
+}
+
+export async function openMore(session) {
+  const more = session.page.locator('.bar .button--disclosure')
+  if ((await more.getAttribute('aria-expanded')) === 'false') {
+    await more.evaluate((button) => button.click())
+  }
+}
+
+export async function selectFromPriceList(session, number) {
+  await goToStep(session, 'price')
+  await session.page.locator('.cabinet-list__row').nth(number - 1).click()
+}
+
+export async function saveTo(session, path, name) {
+  await session.answer('save', path)
+  await session.menu('CmdOrCtrl+Shift+S')
+  await expectTitle(session, name)
+  return readJson(path)
+}
+
+const selectionBar = (session) => session.page.locator('.bar[data-cabinet-id]')
+const isSelected = async (session) => (await selectionBar(session).count()) > 0
+export const selectedId = (session) => selectionBar(session).getAttribute('data-cabinet-id')
+export const selectedName = (session) => session.page.locator('.bar__name strong').innerText()
 
 async function emptyFloor(session, box) {
   for (const gy of [0.8, 0.76, 0.84, 0.72]) {
@@ -106,15 +137,15 @@ async function scanForCabinets(session, box, empty) {
       const at = [box.x + box.width * gx, box.y + box.height * gy]
       await page.mouse.click(...at)
       if (await isSelected(session)) {
-        const x = Number(await field(session, 'position-x').inputValue())
-        if (!hits.has(x)) {
-          hits.set(x, at)
+        const id = await selectedId(session)
+        if (!hits.has(id)) {
+          hits.set(id, at)
         }
         await page.mouse.click(...empty)
       }
     }
   }
-  return [...hits.entries()].sort(([a], [b]) => a - b).map(([, at]) => at)
+  return [...hits.values()]
 }
 
 export async function cabinetPositions(session, count = 1) {

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { copyApp, poll } from '../harness.mjs'
-import { expectTitle, total } from '../world.mjs'
+import { expectTitle, goToStep, total } from '../world.mjs'
 
 const LANGUAGES = {
-  EN: { width: 'Width', total: 'Total (excl. VAT)', add: '+ Add cabinet', file: 'File', title: 'Untitled' },
-  RO: { width: 'Lățime', total: 'Total (fără TVA)', add: '+ Adaugă corp', file: 'Fișier', title: 'Fără titlu' },
-  NL: { width: 'Breedte', total: 'Totaal (excl. btw)', add: '+ Kast toevoegen', file: 'Bestand', title: 'Naamloos' }
+  EN: { width: 'Width', total: 'Total (excl. VAT)', add: 'Add a cabinet', file: 'File', title: 'Untitled' },
+  RO: { width: 'Lățime', total: 'Total (fără TVA)', add: 'Adaugă un corp', file: 'Fișier', title: 'Fără titlu' },
+  NL: { width: 'Breedte', total: 'Totaal (excl. btw)', add: 'Kast toevoegen', file: 'Bestand', title: 'Naamloos' }
 }
 
 const choose = (session, name) => session.page.getByRole('button', { name, exact: true }).click()
@@ -18,13 +18,20 @@ export async function languages(world) {
   const amount = await total(session)
   for (const [name, words] of Object.entries(LANGUAGES)) {
     await choose(session, name)
-    await session.page.locator('.field__label', { hasText: words.width }).first().waitFor()
+    await goToStep(session, 'cabinets')
+    await session.page.getByRole('heading', { name: words.add, exact: true }).waitFor()
+    await session.shot(`language-${name.toLowerCase()}-cabinets`)
+    await goToStep(session, 'finishes')
+    await session.shot(`language-${name.toLowerCase()}-finishes`)
+    await goToStep(session, 'price')
     await session.page.getByText(words.total, { exact: true }).waitFor()
-    await session.page.getByRole('button', { name: words.add, exact: true }).waitFor()
+    await session.shot(`language-${name.toLowerCase()}-price`)
+    await goToStep(session, 'room')
+    await session.page.locator('.field__label', { hasText: words.width }).first().waitFor()
     await poll(() => firstMenu(session), (label) => label === words.file, `menu ${words.file}`)
     await expectTitle(session, `● ${words.title}`)
     assert.equal(await total(session), amount)
-    await session.shot(`language-${name.toLowerCase()}`)
+    await session.shot(`language-${name.toLowerCase()}-room`)
   }
   await choose(session, 'RO')
   await session.answer('message', 1)
@@ -43,7 +50,7 @@ export async function priceListComma(world) {
   const line = good.slice(0, price.exec(good).index).split('\n').length
   writeFileSync(file, bad)
   const session = await world.open({ appDir })
-  const error = session.page.locator('.panel--price .panel__error')
+  const error = session.page.locator('.notice__text')
   const reload = () =>
     session.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items[2].submenu.items[1].click())
   await error.waitFor()
@@ -54,7 +61,6 @@ export async function priceListComma(world) {
   })) {
     await choose(session, name)
     assert.ok((await error.innerText()).includes(words), await error.innerText())
-    await error.scrollIntoViewIfNeeded()
     await session.shot(`price-comma-${name.toLowerCase()}`)
   }
   assert.equal(readFileSync(file, 'utf-8'), bad)

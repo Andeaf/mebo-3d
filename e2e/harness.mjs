@@ -145,8 +145,3 @@ export async function launch({ userData, file, answers = {}, extraArgs = [], app
   return session
 }
 
-export async function selectedCabinet(page) {
-  const readout = page.locator('.readout__row').last()
-  return (await readout.count()) === 0 ? null : readout.innerText()
-}
-
