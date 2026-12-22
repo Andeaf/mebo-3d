@@ -96,6 +96,13 @@ export async function addItem(session, name) {
   await session.page.locator('.catalogue').getByRole('button', { name, exact: true }).click()
 }
 
+export async function addPanelPiece(session) {
+  await addItem(session, 'Maatwerkstuk')
+  const starters = session.page.locator('.column')
+  await starters.getByRole('button', { name: 'Meer', exact: true }).click()
+  await starters.getByRole('button', { name: 'Paneel voor paneel bouwen', exact: true }).click()
+}
+
 export async function setRoom(session, width, length) {
   await goToStep(session, 'room')
   for (const [id, value] of [['dim-room.width', width], ['dim-room.length', length]]) {

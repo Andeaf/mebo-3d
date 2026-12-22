@@ -12,16 +12,21 @@
 export interface PieceEditorState {
   readonly editingPieceId: string | null
   readonly selectedElementId: string | null
+  readonly selectedCompartmentIds: readonly string[]
 }
 
-export const NO_EDITOR: PieceEditorState = { editingPieceId: null, selectedElementId: null }
+export const NO_EDITOR: PieceEditorState = {
+  editingPieceId: null,
+  selectedElementId: null,
+  selectedCompartmentIds: []
+}
 
 export function isEditing(state: PieceEditorState): boolean {
   return state.editingPieceId !== null
 }
 
 export function enterEditor(pieceId: string): PieceEditorState {
-  return { editingPieceId: pieceId, selectedElementId: null }
+  return { ...NO_EDITOR, editingPieceId: pieceId }
 }
 
 /** Ignored outside the editor: there is nothing to select an element of. */
@@ -41,6 +46,26 @@ export function reconcileElements(
     return state
   }
   return { ...state, selectedElementId: null }
+}
+
+export function selectCompartments(state: PieceEditorState, ids: readonly string[]): PieceEditorState {
+  const current = state.selectedCompartmentIds
+  const same = ids.length === current.length && ids.every((id, index) => id === current[index])
+  return !isEditing(state) || same ? state : { ...state, selectedCompartmentIds: ids }
+}
+
+export function pickCompartment(state: PieceEditorState, id: string | null, add: boolean): PieceEditorState {
+  if (id === null) {
+    return selectCompartments(state, [])
+  }
+  const current = state.selectedCompartmentIds
+  if (!add) {
+    return selectCompartments(state, [id])
+  }
+  return selectCompartments(
+    state,
+    current.includes(id) ? current.filter((selected) => selected !== id) : [...current, id]
+  )
 }
 
 /** After a cabinet leaves the scene: the editor closes if it was that piece. */

@@ -33,7 +33,8 @@ const DRAWINGS: Readonly<Record<DesignKind, ReactElement>> = {
       <path d="M17 38c0-8 18-8 18 0M14 41h24M22 29l2 3M30 29l-2 3" />
     </>
   ),
-  'custom-piece': <path d="M6 4h40v44H6zM19 4v44M32 4v44M6 20h13M6 33h13M32 26h14M32 37h14" />
+  'custom-piece': <path d="M6 4h40v44H6zM19 4v44M32 4v44M6 20h13M6 33h13M32 26h14M32 37h14" />,
+  'compartment-piece': <path d="M6 4h40v44H6zM19 4v44M32 4v44M6 20h13M6 33h13M32 26h14M32 37h14" />
 }
 
 export function KindDrawing({ kind }: { readonly kind: DesignKind }): ReactElement {

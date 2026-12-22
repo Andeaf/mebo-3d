@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { designFootprintSize } from '@core/design'
 import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
+import { problemText } from '../compartment/problemText'
 import { useT, type Translate } from '../i18n'
 import './viewport.css'
 
@@ -17,12 +18,19 @@ function offerText(t: Translate, offer: PendingOffer): string {
 }
 
 function refusalText(t: Translate, notice: GateNoticeData): string {
+  if (notice.problem !== null) {
+    return problemText(t, notice.problem)
+  }
   if (notice.missingMm !== null) {
     return t('gate.missing').replace('{mm}', String(notice.missingMm))
   }
   switch (notice.reason) {
     case 'offer':
       return t('gate.add')
+    case 'piece':
+    case 'line-up':
+    case 'corner':
+      return t('gate.change')
     case 'placed-back':
       return t('gate.placed').replace('{wall}', t('wall.back'))
     case 'placed-left':
@@ -46,7 +54,7 @@ export function GateNotice(): ReactElement | null {
     if (notice === null || notice.offer !== null) {
       return undefined
     }
-    const detailed = notice.missingMm !== null || notice.reason === 'front-zone' || notice.reason.startsWith('placed-')
+    const detailed = notice.missingMm !== null || notice.problem !== null || notice.reason === 'front-zone' || notice.reason.startsWith('placed-')
     const timer = window.setTimeout(
       () => dismiss(notice.nonce),
       detailed ? DETAILED_NOTICE_MS : GATE_NOTICE_MS

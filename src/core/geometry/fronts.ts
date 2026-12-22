@@ -74,6 +74,9 @@ function doorHandle(panel: Panel, motion: 'hinge-left' | 'hinge-right', hangs: b
 }
 
 function doorMotion(door: Panel, doors: readonly Panel[]): 'hinge-left' | 'hinge-right' {
+  if (door.hinge !== undefined) {
+    return door.hinge === 'left' ? 'hinge-left' : 'hinge-right'
+  }
   const hasLeftNeighbour = doors.some(
     (other) =>
       other.box.center.x < door.box.center.x && overlaps(spanOf(other, 'y'), spanOf(door, 'y'))
@@ -93,11 +96,11 @@ export function describeFronts(build: CabinetBuild): readonly FrontVisual[] {
   const priced = build.hardware
     .filter((item) => item.materialId === HANDLE_MATERIAL_ID)
     .reduce((total, item) => total + item.quantity, 0)
-  let forPlainFronts = priced - fronts.filter((panel) => panel.role !== 'front').length
+  let forPlainFronts = priced - fronts.filter((panel) => panel.role !== 'front' && panel.noHandle !== true).length
 
   return fronts.map((panel): FrontVisual => {
     if (panel.role === 'drawer-front') {
-      return { panelId: panel.id, motion: 'slide', handle: horizontalHandle(panel) }
+      return { panelId: panel.id, motion: 'slide', handle: panel.noHandle === true ? null : horizontalHandle(panel) }
     }
     if (panel.role === 'door') {
       const motion = doorMotion(panel, doors)

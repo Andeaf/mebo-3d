@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { designFootprintSize } from '@core/design'
+import { designFootprintSize, designOwnName } from '@core/design'
 import type { MaterialCategory, PriceUnit } from '@core/materials'
 import type { QuoteLine } from '@core/pricing'
 import type { PlinthQuoteLine, SceneQuote, WorktopQuoteLine } from '@core/scenePricing'
@@ -234,9 +234,7 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
           >
             <span className="cabinet-list__number">#{entry.cabinetId.replace('cab-', '')}</span>
             <span className="cabinet-list__kind">
-              {placed.design.kind === 'custom-piece' && placed.design.spec.name !== ''
-                ? placed.design.spec.name
-                : t(`kind.${placed.design.kind}`)}
+              {designOwnName(placed.design) ?? t(`kind.${placed.design.kind}`)}
             </span>
             <span className="cabinet-list__width">
               {designFootprintSize(placed.design).widthMm} {t('unit.mm')}

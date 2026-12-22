@@ -25,8 +25,11 @@ import {
 // the registry, so a value import here would close a runtime cycle.
 import type { FootprintSize, VerticalExtentMm } from './footprint'
 import {
+  turnGrain,
+  withGrainAlong,
   PANEL_EDGE_IDS,
   type EdgeBanding,
+  type FrontGrain,
   type HardwareItem,
   type Panel,
   type PanelRole
@@ -77,7 +80,16 @@ export const PANEL_ORIENTATIONS: readonly PanelOrientation[] = ['yz', 'xz', 'xy'
 /** The roles the editor can label; a file with any other role on a custom panel is refused. */
 export type CustomPanelRole = Extract<
   PanelRole,
-  'side-left' | 'side-right' | 'top' | 'bottom' | 'shelf' | 'divider' | 'back' | 'front'
+  | 'side-left'
+  | 'side-right'
+  | 'top'
+  | 'bottom'
+  | 'shelf'
+  | 'fixed-shelf'
+  | 'divider'
+  | 'back'
+  | 'front'
+  | 'door'
 >
 export const CUSTOM_PANEL_ROLES: readonly CustomPanelRole[] = [
   'side-left',
@@ -85,10 +97,21 @@ export const CUSTOM_PANEL_ROLES: readonly CustomPanelRole[] = [
   'top',
   'bottom',
   'shelf',
+  'fixed-shelf',
   'divider',
   'back',
-  'front'
+  'front',
+  'door'
 ]
+
+export type PanelGrain = 'length' | 'width'
+export const PANEL_GRAINS: readonly PanelGrain[] = ['length', 'width']
+
+export interface CustomHardwareRow {
+  readonly materialId: string
+  readonly quantity: number
+  readonly lengthMm: number | null
+}
 
 export interface CustomPanelSpec {
   /** `panel-<n>`, unique within the piece. */
@@ -99,6 +122,7 @@ export interface CustomPanelSpec {
   readonly widthMm: number
   readonly thicknessMm: number
   readonly edgeBanding: EdgeBanding | null
+  readonly grain: PanelGrain
   readonly orientation: PanelOrientation
   /** Left/bottom/rear corner of the panel in piece space (mm). */
   readonly originMm: Vec3
@@ -119,6 +143,9 @@ export interface CustomDrawerSpec {
   /** The front's width and height. */
   readonly widthMm: number
   readonly heightMm: number
+  readonly insetMm: number
+  readonly roundSizes: boolean
+  readonly frontGrain: FrontGrain
   readonly frontMaterialId: string
   /** Box sides, box front and box back. */
   readonly boxMaterialId: string
@@ -136,7 +163,7 @@ export interface CustomPieceSpec {
   readonly mountingHeightMm: number
   readonly panels: readonly CustomPanelSpec[]
   readonly drawers: readonly CustomDrawerSpec[]
-  readonly hardware: readonly HardwareItem[]
+  readonly hardware: readonly CustomHardwareRow[]
 }
 
 export interface CustomPieceDesign {
@@ -505,6 +532,10 @@ function validatePanel(
   return errors
 }
 
+export function hardwareRowKey(item: Pick<CustomHardwareRow, 'materialId' | 'lengthMm'>): string {
+  return item.lengthMm === null ? item.materialId : `${item.materialId}:${item.lengthMm}`
+}
+
 /** Returns a list of violations (empty when the spec is valid). Messages are relative to the spec. */
 export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
   const limits = CUSTOM_PIECE_LIMITS
@@ -546,10 +577,16 @@ export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
     const path = `hardware[${index}]`
     if (item.materialId.length === 0) {
       errors.push(`${path}.materialId must not be empty`)
-    } else if (seenHardware.has(item.materialId)) {
+    } else if (seenHardware.has(hardwareRowKey(item))) {
       errors.push(`${path}.materialId is a duplicate (${item.materialId})`)
     }
-    seenHardware.add(item.materialId)
+    seenHardware.add(hardwareRowKey(item))
+    const { panelSizeMm } = limits
+    if (item.lengthMm !== null && !(item.lengthMm >= panelSizeMm.min && item.lengthMm <= panelSizeMm.max)) {
+      errors.push(
+        `${path}.lengthMm must be null or between ${panelSizeMm.min} and ${panelSizeMm.max} (got ${item.lengthMm})`
+      )
+    }
     const { min, max } = limits.hardwareQuantity
     if (!Number.isInteger(item.quantity) || item.quantity < min || item.quantity > max) {
       errors.push(`${path}.quantity must be an integer between ${min} and ${max} (got ${item.quantity})`)
@@ -638,7 +675,8 @@ export function clampCustomPieceSpec(spec: CustomPieceSpec): CustomPieceSpec {
     drawers: spec.drawers.map((drawer) => clampDrawerInto(envelope, drawer)),
     hardware: spec.hardware.map((item) => ({
       materialId: item.materialId,
-      quantity: clampToLimit(item.quantity, limits.hardwareQuantity)
+      quantity: clampToLimit(item.quantity, limits.hardwareQuantity),
+      lengthMm: item.lengthMm
     }))
   }
 }
@@ -875,6 +913,21 @@ function drawerOpening(spec: CustomPieceSpec, drawer: CustomDrawerSpec, number: 
   }
 }
 
+function cutPanel(panel: CustomPanelSpec): Panel {
+  const axes = axesOf(panel.orientation)
+  const cut: Panel = {
+    id: panel.id,
+    role: panel.role,
+    materialId: panel.materialId,
+    lengthMm: panel.lengthMm,
+    widthMm: panel.widthMm,
+    thicknessMm: panel.thicknessMm,
+    edgeBanding: panel.edgeBanding,
+    box: panelBox(panel)
+  }
+  return panel.grain === 'width' ? turnGrain(cut, axes.width) : withGrainAlong(cut, axes.length)
+}
+
 /**
  * spec → panels + hardware. The panels are the spec's own, with their boxes
  * derived; then every drawer's front and box parts. The hardware is the
@@ -885,16 +938,7 @@ export function generateCustomPiece(spec: CustomPieceSpec): CabinetBuild {
   if (errors.length > 0) {
     throw new Error(`invalid custom piece: ${errors.join('; ')}`)
   }
-  const panels: Panel[] = spec.panels.map((panel) => ({
-    id: panel.id,
-    role: panel.role,
-    materialId: panel.materialId,
-    lengthMm: panel.lengthMm,
-    widthMm: panel.widthMm,
-    thicknessMm: panel.thicknessMm,
-    edgeBanding: panel.edgeBanding,
-    box: panelBox(panel)
-  }))
+  const panels: Panel[] = spec.panels.map(cutPanel)
   const drawerHardware: HardwareItem[] = []
   for (const drawer of spec.drawers) {
     // Validated above, so the id always carries its number.
@@ -910,7 +954,9 @@ export function generateCustomPiece(spec: CustomPieceSpec): CabinetBuild {
   return {
     panels,
     hardware: [
-      ...spec.hardware.map((item) => ({ materialId: item.materialId, quantity: item.quantity })),
+      ...spec.hardware.map(({ materialId, quantity, lengthMm }) =>
+        lengthMm === null ? { materialId, quantity } : { materialId, quantity, lengthMm }
+      ),
       ...mergeHardware(drawerHardware)
     ],
     boundingSizeMm: { x: spec.widthMm, y: spec.heightMm, z: frontMostZ }
@@ -1008,6 +1054,7 @@ function carcassPanel(
     widthMm,
     thicknessMm: CARCASS_THICKNESS_MM,
     edgeBanding: bandOf(['length-1']),
+    grain: 'length',
     orientation,
     originMm
   }
@@ -1041,6 +1088,7 @@ function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): Cu
         widthMm: w - 2 * t + 2 * overlap,
         thicknessMm: BACK_THICKNESS_MM,
         edgeBanding: null,
+        grain: 'length',
         orientation: 'xy',
         originMm: { x: t - overlap, y: t - overlap, z: BACK_RECESS_MM }
       }
@@ -1108,6 +1156,7 @@ function presetPanel(spec: CustomPieceSpec, preset: PanelPreset, id: string): Cu
         widthMm: right - left,
         thicknessMm: DOOR_THICKNESS_MM,
         edgeBanding: bandOf(['length-1', 'length-2', 'width-1', 'width-2']),
+        grain: 'length',
         orientation: 'xy',
         originMm: { x: left, y: reveal, z: d }
       }
@@ -1275,6 +1324,9 @@ export function addDrawer(spec: CustomPieceSpec): DrawerChange | null {
     originMm: { x: reveal, y: (fits ? top : faceTop) - heightMm },
     widthMm: Math.min(spec.widthMm - 2 * reveal, CUSTOM_DRAWER_LIMITS.widthMm.max),
     heightMm,
+    insetMm: 0,
+    roundSizes: false,
+    frontGrain: 'vertical',
     frontMaterialId: CUSTOM_PIECE_DEFAULT_MATERIALS.board,
     boxMaterialId: CUSTOM_PIECE_DEFAULT_MATERIALS.board,
     bottomMaterialId: CUSTOM_PIECE_DEFAULT_MATERIALS.back,

@@ -2,7 +2,6 @@ import {
   isRecord,
   visitDesign,
   CABINET_REGISTRY,
-  type CabinetKind,
   type CatalogDesign
 } from './catalog/registry'
 import type { NumericLimit } from './cabinet'
@@ -16,23 +15,54 @@ import {
   CUSTOM_PIECE_KIND,
   type CustomPieceDesign
 } from './customPiece'
+import { resizePiece } from './compartment/edit'
+import { smallestPieceMm, validateCompartmentPieceSpec } from './compartment/check'
+import {
+  compartmentPieceFootprintSize,
+  compartmentPieceVerticalExtent,
+  generateCompartmentPiece
+} from './compartment/generate'
+import {
+  COMPARTMENT_PIECE_KIND,
+  COMPARTMENT_PIECE_LIMITS,
+  type CompartmentPieceDesign,
+  type CompartmentPieceSpec
+} from './compartment/spec'
 import type { FootprintSize, VerticalExtentMm } from './footprint'
 import { FRONT_ROLES } from './geometry/fronts'
 
-/** Any design the scene can hold: a catalog kind or a custom piece. */
-export type CabinetDesign = CatalogDesign | CustomPieceDesign
+export type CabinetDesign = CatalogDesign | CustomPieceDesign | CompartmentPieceDesign
 
-/** Every `design.kind` value, catalog kinds and the custom piece (for labels). */
-export type DesignKind = CabinetKind | typeof CUSTOM_PIECE_KIND
+export type DesignKind = CabinetDesign['kind']
 
 export function isCustomPieceDesign(design: CabinetDesign): design is CustomPieceDesign {
   return design.kind === CUSTOM_PIECE_KIND
+}
+
+export function isCompartmentPieceDesign(design: CabinetDesign): design is CompartmentPieceDesign {
+  return design.kind === COMPARTMENT_PIECE_KIND
+}
+
+export function compartmentPieceOf(spec: CompartmentPieceSpec): CompartmentPieceDesign {
+  return { kind: COMPARTMENT_PIECE_KIND, spec }
+}
+
+export function designOwnName(design: CabinetDesign): string | null {
+  const named = isCustomPieceDesign(design) || isCompartmentPieceDesign(design)
+  return named && design.spec.name !== '' ? design.spec.name : null
+}
+
+export function designMustHangOnWall(design: CabinetDesign): boolean {
+  return isCompartmentPieceDesign(design) && design.spec.mountingHeightMm > 0
 }
 
 /** design → panels + hardware. The single source of truth for one cabinet. */
 export function generateCabinet(design: CabinetDesign, frontMaterialId: string): CabinetBuild {
   if (isCustomPieceDesign(design)) {
     return generateCustomPiece(design.spec)
+  }
+  if (isCompartmentPieceDesign(design)) {
+    return generateCompartmentPiece(design.spec, frontMaterialId)
   }
   const build = visitDesign(design, (definition, params) => definition.generate(params))
   return {
@@ -86,6 +116,9 @@ export function clampDesign(design: CabinetDesign): CabinetDesign {
   if (isCustomPieceDesign(design)) {
     return { kind: CUSTOM_PIECE_KIND, spec: clampCustomPieceSpec(design.spec) }
   }
+  if (isCompartmentPieceDesign(design)) {
+    return design
+  }
   return visitDesign(design, (definition, params) =>
     definition.designOf(definition.clampParams(params))
   )
@@ -96,6 +129,9 @@ export function validateDesign(design: CabinetDesign): string[] {
   if (isCustomPieceDesign(design)) {
     return validateCustomPieceSpec(design.spec)
   }
+  if (isCompartmentPieceDesign(design)) {
+    return validateCompartmentPieceSpec(design.spec)
+  }
   return visitDesign(design, (definition, params) => definition.validateParams(params))
 }
 
@@ -103,6 +139,9 @@ export function validateDesign(design: CabinetDesign): string[] {
 export function designFootprintSize(design: CabinetDesign): FootprintSize {
   if (isCustomPieceDesign(design)) {
     return customPieceFootprintSize(design.spec)
+  }
+  if (isCompartmentPieceDesign(design)) {
+    return compartmentPieceFootprintSize(design.spec)
   }
   return visitDesign(design, (definition, params) => definition.footprintSize(params))
 }
@@ -112,6 +151,9 @@ export function designVerticalExtent(design: CabinetDesign): VerticalExtentMm {
   if (isCustomPieceDesign(design)) {
     return customPieceVerticalExtent(design.spec)
   }
+  if (isCompartmentPieceDesign(design)) {
+    return compartmentPieceVerticalExtent(design.spec)
+  }
   return visitDesign(design, (definition, params) => definition.verticalExtent(params))
 }
 
@@ -120,7 +162,7 @@ export function designVerticalExtent(design: CabinetDesign): VerticalExtentMm {
  * custom piece gets none in Phase 7 (no params to consult, so no visit).
  */
 export function designWorktopEligible(design: CabinetDesign): boolean {
-  if (isCustomPieceDesign(design)) {
+  if (isCustomPieceDesign(design) || isCompartmentPieceDesign(design)) {
     return false
   }
   return CABINET_REGISTRY[design.kind].worktopEligible
@@ -133,7 +175,7 @@ export function designWorktopEligible(design: CabinetDesign): boolean {
  * not null.
  */
 export function designMountingHeightMm(design: CabinetDesign): number | null {
-  if (isCustomPieceDesign(design)) {
+  if (isCustomPieceDesign(design) || isCompartmentPieceDesign(design)) {
     return design.spec.mountingHeightMm > 0 ? design.spec.mountingHeightMm : null
   }
   return visitDesign(design, (definition, params) =>
@@ -154,6 +196,15 @@ export function designWithMountingHeightMm(
       ? { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, mountingHeightMm } }
       : null
   }
+  if (isCompartmentPieceDesign(design)) {
+    const { max } = COMPARTMENT_PIECE_LIMITS.mountingHeightMm
+    return design.spec.mountingHeightMm > 0
+      ? compartmentPieceOf({
+          ...design.spec,
+          mountingHeightMm: Math.min(max, Math.max(1, Math.round(mountingHeightMm)))
+        })
+      : null
+  }
   return visitDesign(design, (definition, params) =>
     definition.mounting === null
       ? null
@@ -162,10 +213,16 @@ export function designWithMountingHeightMm(
 }
 
 export function designStandsOnPlinth(design: CabinetDesign): boolean {
+  if (isCompartmentPieceDesign(design)) {
+    return design.spec.onPlinth && design.spec.mountingHeightMm === 0
+  }
   return !isCustomPieceDesign(design) && CABINET_REGISTRY[design.kind].onPlinth
 }
 
 export function designWidthLimits(design: CabinetDesign): NumericLimit | null {
+  if (isCompartmentPieceDesign(design)) {
+    return { min: smallestPieceMm(design.spec, 'widthMm'), max: COMPARTMENT_PIECE_LIMITS.widthMm.max }
+  }
   return isCustomPieceDesign(design) ? null : CABINET_REGISTRY[design.kind].widthLimits
 }
 
@@ -174,6 +231,9 @@ export function designWithWidthMm(design: CabinetDesign, widthMm: number): Cabin
 export function designWithWidthMm(design: CabinetDesign, widthMm: number): CabinetDesign {
   if (isCustomPieceDesign(design)) {
     return { kind: CUSTOM_PIECE_KIND, spec: { ...design.spec, widthMm } }
+  }
+  if (isCompartmentPieceDesign(design)) {
+    return compartmentPieceOf(resizePiece(design.spec, { widthMm }))
   }
   return visitDesign(design, (definition, params) => definition.designOf({ ...params, widthMm }))
 }

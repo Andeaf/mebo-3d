@@ -1,7 +1,12 @@
+import { compartmentEn } from './compartment'
+import { cutlistEn } from './cutlist'
 import type { TranslationKey } from './nl'
 
 /** English dictionary; must cover every TranslationKey (compile-time checked). */
 export const en: Record<TranslationKey, string> = {
+  ...compartmentEn,
+  ...cutlistEn,
+
   'app.title': 'Mebo 3D',
   'app.language': 'Language',
 
@@ -162,6 +167,11 @@ export const en: Record<TranslationKey, string> = {
   'gate.placed': 'Placed on {wall}: there was no room in the intended spot.',
   'gate.offerAccept': 'Make it {mm} mm',
   'gate.dismiss': 'Close',
+  'gate.corner': 'Not enough room: {mm} mm short. The corner with {wall} stays free by {clear} mm, so that doors and drawers there can open.',
+  'gate.no-wall': 'No wall has room for this piece at this height.',
+  'gate.lineUp': '{count} × wall cabinet no longer lines up with the units below.',
+  'gate.lineUpAccept': 'Line up',
+  'gate.lineUpBlocked': '{count} × wall cabinet no longer lines up with the units below. Lining up is not possible here: something is in the way or the width does not fit.',
   'wall.back': 'the back wall',
   'wall.right': 'the right wall',
   'wall.front': 'the front wall',

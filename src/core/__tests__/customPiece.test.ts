@@ -53,6 +53,7 @@ function panel(overrides: Partial<CustomPanelSpec> = {}): CustomPanelSpec {
     widthMm: 300,
     thicknessMm: 18,
     edgeBanding: { materialId: 'abs-edge', edges: ['length-1'] },
+    grain: 'length',
     orientation: 'xz',
     originMm: { x: 100, y: 200, z: 50 },
     ...overrides
@@ -323,9 +324,9 @@ describe('validation', () => {
     const spec: CustomPieceSpec = {
       ...envelope,
       hardware: [
-        { materialId: 'hinge-standard', quantity: 4 },
-        { materialId: 'hinge-standard', quantity: 2.5 },
-        { materialId: '', quantity: 0 }
+        { materialId: 'hinge-standard', quantity: 4, lengthMm: null },
+        { materialId: 'hinge-standard', quantity: 2.5, lengthMm: null },
+        { materialId: '', quantity: 0, lengthMm: null }
       ]
     }
     expect(validateCustomPieceSpec(spec)).toEqual([
@@ -354,13 +355,13 @@ describe('clamping', () => {
       widthMm: 9000,
       heightMm: 10,
       mountingHeightMm: 3000,
-      hardware: [{ materialId: 'hinge-standard', quantity: 0 }]
+      hardware: [{ materialId: 'hinge-standard', quantity: 0, lengthMm: null }]
     })
     expect(clamped.name).toHaveLength(MAX_PIECE_NAME_LENGTH)
     expect(clamped.widthMm).toBe(CUSTOM_PIECE_LIMITS.widthMm.max)
     expect(clamped.heightMm).toBe(CUSTOM_PIECE_LIMITS.heightMm.min)
     expect(clamped.mountingHeightMm).toBe(CUSTOM_PIECE_LIMITS.mountingHeightMm.max)
-    expect(clamped.hardware).toEqual([{ materialId: 'hinge-standard', quantity: 1 }])
+    expect(clamped.hardware).toEqual([{ materialId: 'hinge-standard', quantity: 1, lengthMm: null }])
   })
 
   it('never lets a panel stick out of a smaller envelope', () => {
@@ -467,7 +468,7 @@ describe('generateCustomPiece', () => {
   it('hands the panels through verbatim with their boxes, and the hardware verbatim', () => {
     const spec: CustomPieceSpec = {
       ...built('side', 'side', 'shelf'),
-      hardware: [{ materialId: 'hinge-standard', quantity: 4 }]
+      hardware: [{ materialId: 'hinge-standard', quantity: 4, lengthMm: null }]
     }
     const build = generateCustomPiece(spec)
     expect(build.panels).toHaveLength(3)

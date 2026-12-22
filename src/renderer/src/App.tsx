@@ -1,10 +1,13 @@
 import { useEffect, useState, type ReactElement } from 'react'
-import { isCustomPieceDesign, type CabinetDesign } from '@core/design'
+import type { CompartmentPieceDesign } from '@core/compartment/spec'
+import { isCompartmentPieceDesign, isCustomPieceDesign, type CabinetDesign } from '@core/design'
 import type { CustomPieceDesign } from '@core/customPiece'
 import type { PlacedCabinet } from '@core/scene'
 import { useSelectedCabinet } from '@state/selectors'
 import { useAppStore, type WorkflowStep } from '@state/store'
 import { Catalogue } from './catalogue/Catalogue'
+import { CompartmentEditor } from './compartment/CompartmentEditor'
+import { Starters } from './compartment/Starters'
 import { materialRepository } from './materialRepository'
 import { PricePanel } from './panels/PricePanel'
 import { PieceEditor } from './piece/PieceEditor'
@@ -28,11 +31,11 @@ const STEP_COLUMNS: Readonly<Record<WorkflowStep, () => ReactElement>> = {
   price: PriceStep
 }
 
-type PlacedPiece = PlacedCabinet & { readonly design: CustomPieceDesign }
+type PlacedPiece = PlacedCabinet & { readonly design: CustomPieceDesign | CompartmentPieceDesign }
 
 function holdsPiece(placed: PlacedCabinet): placed is PlacedPiece {
   const design: CabinetDesign = placed.design
-  return isCustomPieceDesign(design)
+  return isCustomPieceDesign(design) || isCompartmentPieceDesign(design)
 }
 
 function useOpenPiece(): PlacedPiece | null {
@@ -42,6 +45,13 @@ function useOpenPiece(): PlacedPiece | null {
 }
 
 function PieceColumn({ piece }: { readonly piece: PlacedPiece }): ReactElement {
+  if (isCompartmentPieceDesign(piece.design)) {
+    return (
+      <aside className="column">
+        <CompartmentEditor key={piece.id} spec={piece.design.spec} />
+      </aside>
+    )
+  }
   return (
     <aside className="column column--piece">
       <div className="column__scroll">
@@ -53,7 +63,8 @@ function PieceColumn({ piece }: { readonly piece: PlacedPiece }): ReactElement {
 }
 
 function StepColumn({ step }: { readonly step: WorkflowStep }): ReactElement {
-  const Step = STEP_COLUMNS[step]
+  const startersOpen = useAppStore((state) => state.startersOpen)
+  const Step = startersOpen && step === 'cabinets' ? Starters : STEP_COLUMNS[step]
   return (
     <aside className="column">
       <Step />
@@ -93,7 +104,11 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
           <div className="viewport-layer">
             <Viewport />
           </div>
-          {piece === null ? <SelectionBar more={more} setMore={setMore} /> : <PieceBar spec={piece.design.spec} />}
+          {piece === null ? (
+            <SelectionBar more={more} setMore={setMore} />
+          ) : (
+            isCustomPieceDesign(piece.design) && <PieceBar spec={piece.design.spec} />
+          )}
         </div>
         <Notices />
         {onPrice && <PricePanel />}

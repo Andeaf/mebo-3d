@@ -9,10 +9,10 @@ import { DRAWER_CABINET_LIMITS } from '@core/catalog/drawerCabinet'
 import type { DesignOfKind } from '@core/catalog/registry'
 import {
   designFootprintSize,
+  designOwnName,
   designVerticalExtent,
   designWidthLimits,
-  designWithWidthMm,
-  isCustomPieceDesign
+  designWithWidthMm
 } from '@core/design'
 import { SINK_DOOR_COUNTS } from '@core/catalog/sinkCabinet'
 import type { PlacedCabinet } from '@core/scene'
@@ -212,9 +212,10 @@ function MainChoice({ design }: { readonly design: CabinetDesign }): ReactElemen
     case 'drawer-cabinet':
       return <DrawerChoice design={design} />
     case 'custom-piece':
+    case 'compartment-piece':
       return (
         <button type="button" className="button button--primary" onClick={enterPieceEditor}>
-          {t('piece.edit')}
+          {t(design.kind === 'custom-piece' ? 'piece.edit' : 'compartment.edit')}
         </button>
       )
     case 'oven-hob-cabinet':
@@ -229,8 +230,7 @@ function NameAndSize({ placed }: { readonly placed: PlacedCabinet }): ReactEleme
   const { design } = placed
   const { widthMm, depthMm } = designFootprintSize(design)
   const { bottomMm, topMm } = designVerticalExtent(design)
-  const kindName = t(`kind.${design.kind}`)
-  const name = isCustomPieceDesign(design) && design.spec.name !== '' ? design.spec.name : kindName
+  const name = designOwnName(design) ?? t(`kind.${design.kind}`)
   return (
     <div className="bar__name">
       <strong title={name}>{name}</strong>

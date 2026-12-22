@@ -1,9 +1,15 @@
+import { compartmentNl } from './compartment'
+import { cutlistNl } from './cutlist'
+
 /**
  * Dutch is the reference dictionary: its keys define the TranslationKey set
  * that en.ts and ro.ts must satisfy completely (compile-time checked).
  * Every user-visible string in the renderer comes from a dictionary.
  */
 export const nl = {
+  ...compartmentNl,
+  ...cutlistNl,
+
   'app.title': 'Mebo 3D',
   'app.language': 'Taal',
 
@@ -164,6 +170,11 @@ export const nl = {
   'gate.placed': 'Geplaatst tegen {wall}: op de bedoelde plek was geen ruimte.',
   'gate.offerAccept': 'Maak {mm} mm',
   'gate.dismiss': 'Sluiten',
+  'gate.corner': 'Niet genoeg ruimte: er is {mm} mm te weinig. De hoek met {wall} blijft {clear} mm vrij, zodat deuren en lades daar open kunnen.',
+  'gate.no-wall': 'Aan geen enkele wand is plaats voor dit stuk op deze hoogte.',
+  'gate.lineUp': '{count} × bovenkast loopt niet meer gelijk met de kasten eronder.',
+  'gate.lineUpAccept': 'Gelijk zetten',
+  'gate.lineUpBlocked': '{count} × bovenkast loopt niet meer gelijk met de kasten eronder. Gelijk zetten kan hier niet: er staat iets in de weg of de breedte past niet.',
   'wall.back': 'de achterwand',
   'wall.right': 'de rechterwand',
   'wall.front': 'de voorwand',

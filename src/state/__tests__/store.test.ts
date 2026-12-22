@@ -84,6 +84,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const NO_DETAIL = { wallId: null, problem: null, lineUp: null }
+
 describe('one entry per discrete mutation', () => {
   it('add, duplicate, rotate and delete each record one entry; undo walks them back', () => {
     state().addCabinet('base-cabinet')
@@ -354,13 +356,13 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, ...NO_DETAIL, nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(false)
     // Held against the wall: every further refusal is a NEW notice (restarts the strip).
     state().updateRoom({ ...before.room, widthMm: 2000, lengthMm: 2000 }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'room', missingMm: 1600, offer: null, ...NO_DETAIL, nonce: 2 })
   })
 
   it('a refused add raises the add notice and consumes no id', () => {
@@ -369,14 +371,14 @@ describe('rejected updates', () => {
     const entries = pastLength()
     const nextNumber = state().nextCabinetNumber
     state().addCabinet('base-cabinet')
-    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, ...NO_DETAIL, nonce: 1 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(state().nextCabinetNumber).toBe(nextNumber)
     state().duplicateSelected()
-    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, ...NO_DETAIL, nonce: 2 })
     state().addCustomPiece('Maatwerk')
-    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, nonce: 3 })
+    expect(state().gateNotice).toEqual({ reason: 'add', missingMm: null, offer: null, ...NO_DETAIL, nonce: 3 })
     expect(state().editor.editingPieceId).toBeNull()
     expect(state().scene).toBe(before)
   })
@@ -386,11 +388,11 @@ describe('rejected updates', () => {
     const before = state().scene
     const entries = pastLength()
     state().rotateSelected()
-    expect(state().gateNotice).toEqual({ reason: 'rotate', missingMm: null, offer: null, nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'rotate', missingMm: null, offer: null, ...NO_DETAIL, nonce: 1 })
     expect(state().scene).toBe(before)
     // Widening the 800-wide filler to 1200 fits nowhere.
     state().updateSelectedDesign({ kind: 'base-cabinet', params: { ...baseParams(), widthMm: 1200 } }, 'widthMm')
-    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: null, offer: null, nonce: 2 })
+    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: null, offer: null, ...NO_DETAIL, nonce: 2 })
     expect(state().scene).toBe(before)
     expect(pastLength()).toBe(entries)
     expect(isProjectDirty(state())).toBe(true) // it was dirty before; a refusal changes nothing
@@ -413,7 +415,7 @@ describe('rejected updates', () => {
     expect(state().scene).toBe(before)
     state().selectCabinet('cab-1')
     setWidth(700, false)
-    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: 40, offer: null, nonce: 1 })
+    expect(state().gateNotice).toEqual({ reason: 'change', missingMm: 40, offer: null, ...NO_DETAIL, nonce: 1 })
     expect(state().scene).toBe(before)
   })
 
@@ -435,6 +437,7 @@ describe('rejected updates', () => {
         design: elsewhere.design,
         frontMaterialId: null
       },
+      ...NO_DETAIL,
       nonce: 1
     })
     const entries = pastLength()

@@ -42,13 +42,20 @@ export interface RowOffer {
   readonly widthMm: number
 }
 
-export type RefusalReason = 'space' | 'front-zone'
+export type RefusalReason = 'space' | 'front-zone' | 'corner'
 
 export interface Refusal {
   readonly ok: false
   readonly reason: RefusalReason
   readonly missingMm: number | null
   readonly offer: RowOffer | null
+  readonly wallId: WallId | null
+}
+
+export interface LineUp {
+  readonly count: number
+  readonly base: SceneDesign
+  readonly scene: SceneDesign | null
 }
 
 export interface Placed {
@@ -79,7 +86,7 @@ export interface WallDistance {
 
 export type WallSide = 'left' | 'right'
 
-const REFUSED: Refusal = { ok: false, reason: 'space', missingMm: null, offer: null }
+const REFUSED: Refusal = { ok: false, reason: 'space', missingMm: null, offer: null, wallId: null }
 const WALLS_WITH_UNITS: readonly WallId[] = ['back', 'left', 'right', 'front']
 
 function refusedFor(missingMm: number): Refusal {
@@ -92,8 +99,16 @@ function placedIn(scene: SceneDesign, id: string): Placed {
   return { ok: true, scene, wallId: cabinet === undefined ? null : wallOf(scene, cabinet), offer: null }
 }
 
+export function placeFree(scene: SceneDesign, updated: PlacedCabinet): SceneDesign | null {
+  return tryPlaceWithoutOverlap(scene, updated)
+}
+
+export function lineUpAfter(_base: SceneDesign, _next: SceneDesign): LineUp | null {
+  return null
+}
+
 function throughGate(scene: SceneDesign, updated: PlacedCabinet): PlacementResult {
-  const placed = tryPlaceWithoutOverlap(scene, updated)
+  const placed = placeFree(scene, updated)
   return placed === null ? REFUSED : placedIn(placed, updated.id)
 }
 

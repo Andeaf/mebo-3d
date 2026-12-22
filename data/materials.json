@@ -156,6 +156,22 @@
       "color": "#3a3a38",
       "usage": "plinth",
       "example": true
+    },
+    {
+      "id": "wardrobe-rail",
+      "name": "Kledingroede (voorbeeldprijs)",
+      "category": "hardware",
+      "priceUnit": "m",
+      "pricePerUnitEur": 6.00,
+      "example": true
+    },
+    {
+      "id": "rail-support-pair",
+      "name": "Roededragers, paar (voorbeeldprijs)",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 2.50,
+      "example": true
     }
   ]
 }

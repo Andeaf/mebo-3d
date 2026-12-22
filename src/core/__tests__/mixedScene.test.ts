@@ -89,6 +89,7 @@ describe('pricing a scene that holds a custom piece', () => {
     widthMm: 400,
     thicknessMm: 18,
     edgeBanding: { materialId: 'abs-edge', edges: ['length-1'] },
+    grain: 'length',
     orientation: 'yz',
     originMm: { x, y: 0, z: 0 }
   })
@@ -100,7 +101,7 @@ describe('pricing a scene that holds a custom piece', () => {
       heightMm: 720,
       depthMm: 400,
       panels: [side('panel-1', 0), side('panel-2', 882)],
-      hardware: [{ materialId: 'hinge-standard', quantity: 4 }]
+      hardware: [{ materialId: 'hinge-standard', quantity: 4, lengthMm: null }]
     }
   }
   const withPiece: SceneDesign = {

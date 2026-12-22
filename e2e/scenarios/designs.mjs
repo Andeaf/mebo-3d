@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { poll } from '../harness.mjs'
 import {
   addItem,
+  addPanelPiece,
   expectExit,
   expectTitle,
   openMore,
@@ -46,7 +47,7 @@ async function addEveryKind(session) {
 
 async function buildPiece(session) {
   const { page } = session
-  await addItem(session, 'Maatwerkstuk')
+  await addPanelPiece(session)
   await page.getByText('Maatwerk bewerken').waitFor()
   for (const preset of ['Zijkant', 'Zijkant', 'Bodem', 'Bovenblad', 'Achterwand', 'Tussenschot', 'Tussenschot']) {
     await page.getByRole('button', { name: `+ ${preset}`, exact: true }).click()
@@ -61,7 +62,7 @@ export async function everyKind(world) {
   assert.notEqual(await total(session), before)
   await session.shot('every-kind')
   const saved = await saveTo(session, world.file('Alles.mebo'), 'Alles')
-  assert.equal(saved.schemaVersion, 5)
+  assert.equal(saved.schemaVersion, 6)
   assert.deepEqual(
     saved.scene.cabinets.map((cabinet) => cabinet.design.kind),
     KINDS.map(([, kind]) => kind)
@@ -98,7 +99,7 @@ export async function viewAfterPiece(world) {
   const before = await placeOfNewCabinet()
   const width = async () => (await page.locator('canvas').boundingBox()).width
   const wide = await width()
-  await addItem(session, 'Maatwerkstuk')
+  await addPanelPiece(session)
   await poll(width, (now) => now < wide, 'the editor to take its room')
   await page.waitForTimeout(400)
   await page.getByRole('button', { name: /^Klaar/ }).click()

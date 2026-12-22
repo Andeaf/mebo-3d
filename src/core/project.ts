@@ -1,16 +1,34 @@
 import { decodeDesign, isCabinetKind, CABINET_KINDS } from './catalog/registry'
-import { isCustomPieceDesign, validateDesign } from './design'
+import { isCompartmentPieceDesign, isCustomPieceDesign, validateDesign } from './design'
 import type { CabinetDesign } from './cabinet'
 import {
   CUSTOM_PANEL_ROLES,
   CUSTOM_PIECE_KIND,
+  PANEL_GRAINS,
   PANEL_ORIENTATIONS,
   type CustomDrawerSpec,
+  type CustomHardwareRow,
   type CustomPanelSpec,
   type CustomPieceSpec
 } from './customPiece'
 import { firstOverlappingPair, placedCabinetRect } from './footprint'
-import { PANEL_EDGE_IDS, type EdgeBanding, type HardwareItem } from './panel'
+import {
+  fail,
+  isRecord,
+  rejectUnknownKeys,
+  requireArray,
+  requireBoolean,
+  requireDate,
+  requireFiniteNumber,
+  requireOneOf,
+  requireRecord,
+  requireString,
+  show,
+  ProjectParseError
+} from './projectRead'
+import { decodeCompartmentPieceSpec, serializeCompartmentPieceSpec } from './compartment/file'
+import { COMPARTMENT_PIECE_KIND } from './compartment/spec'
+import { FRONT_GRAINS, PANEL_EDGE_IDS, type EdgeBanding } from './panel'
 import { roomContainsRect, validateRoom, type RoomDesign } from './room'
 import {
   cabinetNumberOf,
@@ -52,10 +70,12 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * 4 = Phase 10 adds the ladekast's shallow-drawer params and the custom
  * piece's `drawers` list (the new drawer-door kind needs no format change);
  * 5 = the front materials, the plinth settings, and the worktop thickness
- * moved to the worktop material.
+ * moved to the worktop material;
+ * 6 = the compartment piece, and on a custom piece the grain of a panel, the
+ * inset, rounding and front grain of a drawer and the length of a hardware row.
  */
 
-export const PROJECT_SCHEMA_VERSION = 5
+export const PROJECT_SCHEMA_VERSION = 6
 export const PROJECT_FILE_EXTENSION = 'mebo'
 
 export interface ProjectMetadata {
@@ -73,12 +93,7 @@ export interface ProjectDocument {
   readonly scene: SceneDesign
 }
 
-export class ProjectParseError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ProjectParseError'
-  }
-}
+export { ProjectParseError }
 
 /** Turns a document of one schema version into the next one up. */
 type Migration = (document: unknown) => unknown
@@ -118,7 +133,8 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
       : scene.cabinets
     return { ...record, schemaVersion: 4, scene: { ...scene, cabinets } }
   },
-  migrateTo5
+  migrateTo5,
+  migrateTo6
 ]
 
 const V3_WORKTOP = {
@@ -246,6 +262,66 @@ function migrateTo5(document: unknown): unknown {
   }
 }
 
+const V5_PANEL = { grain: 'length' } as const
+const V5_DRAWER = { insetMm: 0, roundSizes: false, frontGrain: 'vertical' } as const
+const V5_HARDWARE = { lengthMm: null } as const
+
+function migrateRowsTo6(
+  rows: unknown,
+  added: Readonly<Record<string, unknown>>,
+  refuse: (field: string) => never,
+  name: string
+): unknown {
+  return Array.isArray(rows)
+    ? rows.map((row: unknown, index) => {
+        if (!isRecord(row)) {
+          return row
+        }
+        for (const key of Object.keys(added)) {
+          if (row[key] !== undefined) {
+            refuse(`${name}[${index}].${key}`)
+          }
+        }
+        return { ...row, ...added }
+      })
+    : rows
+}
+
+function migrateCabinetTo6(entry: unknown, index: number): unknown {
+  if (!isRecord(entry) || !isRecord(entry.design)) {
+    return entry
+  }
+  const { design } = entry
+  if (design.kind !== CUSTOM_PIECE_KIND || !isRecord(design.spec)) {
+    return entry
+  }
+  const { spec } = design
+  const label = typeof entry.id === 'string' ? `cabinet ${entry.id}: ` : ''
+  const refuse = (field: string): never =>
+    fail(`${label}scene.cabinets[${index}].design.spec.${field} is not a known field in schema 5`)
+  return {
+    ...entry,
+    design: {
+      ...design,
+      spec: {
+        ...spec,
+        panels: migrateRowsTo6(spec.panels, V5_PANEL, refuse, 'panels'),
+        drawers: migrateRowsTo6(spec.drawers, V5_DRAWER, refuse, 'drawers'),
+        hardware: migrateRowsTo6(spec.hardware, V5_HARDWARE, refuse, 'hardware')
+      }
+    }
+  }
+}
+
+function migrateTo6(document: unknown): unknown {
+  const record = requireRecord(document, 'project file')
+  const scene = requireRecord(record.scene, 'scene')
+  const cabinets = Array.isArray(scene.cabinets)
+    ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo6(entry, index))
+    : scene.cabinets
+  return { ...record, schemaVersion: 6, scene: { ...scene, cabinets } }
+}
+
 function migrateToCurrent(document: unknown, from: number): unknown {
   let current = document
   for (let version = from; version < PROJECT_SCHEMA_VERSION; version += 1) {
@@ -267,6 +343,9 @@ function migrateToCurrent(document: unknown, from: number): unknown {
  * spec, its panels and their nested objects is fixed by this code.
  */
 function serializeDesign(design: CabinetDesign): CabinetDesign {
+  if (isCompartmentPieceDesign(design)) {
+    return { kind: COMPARTMENT_PIECE_KIND, spec: serializeCompartmentPieceSpec(design.spec) }
+  }
   if (!isCustomPieceDesign(design)) {
     return design
   }
@@ -290,6 +369,7 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
           panel.edgeBanding === null
             ? null
             : { materialId: panel.edgeBanding.materialId, edges: [...panel.edgeBanding.edges] },
+        grain: panel.grain,
         orientation: panel.orientation,
         originMm: { x: panel.originMm.x, y: panel.originMm.y, z: panel.originMm.z }
       })),
@@ -298,12 +378,19 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
         originMm: { x: drawer.originMm.x, y: drawer.originMm.y },
         widthMm: drawer.widthMm,
         heightMm: drawer.heightMm,
+        insetMm: drawer.insetMm,
+        roundSizes: drawer.roundSizes,
+        frontGrain: drawer.frontGrain,
         frontMaterialId: drawer.frontMaterialId,
         boxMaterialId: drawer.boxMaterialId,
         bottomMaterialId: drawer.bottomMaterialId,
         edgeBandMaterialId: drawer.edgeBandMaterialId
       })),
-      hardware: spec.hardware.map((item) => ({ materialId: item.materialId, quantity: item.quantity }))
+      hardware: spec.hardware.map((item) => ({
+        materialId: item.materialId,
+        quantity: item.quantity,
+        lengthMm: item.lengthMm
+      }))
     }
   }
 }
@@ -375,6 +462,7 @@ const PANEL_KEYS = [
   'widthMm',
   'thicknessMm',
   'edgeBanding',
+  'grain',
   'orientation',
   'originMm'
 ] as const
@@ -383,6 +471,9 @@ const DRAWER_KEYS = [
   'originMm',
   'widthMm',
   'heightMm',
+  'insetMm',
+  'roundSizes',
+  'frontGrain',
   'frontMaterialId',
   'boxMaterialId',
   'bottomMaterialId',
@@ -391,99 +482,7 @@ const DRAWER_KEYS = [
 const VEC3_KEYS = ['x', 'y', 'z'] as const
 const VEC2_KEYS = ['x', 'y'] as const
 const BANDING_KEYS = ['materialId', 'edges'] as const
-const HARDWARE_KEYS = ['materialId', 'quantity'] as const
-
-function fail(message: string): never {
-  throw new ProjectParseError(message)
-}
-
-function show(value: unknown): string {
-  return value === undefined ? 'nothing' : JSON.stringify(value)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function requireRecord(value: unknown, path: string): Record<string, unknown> {
-  if (value === undefined) {
-    fail(`${path} is missing`)
-  }
-  if (!isRecord(value)) {
-    fail(`${path} must be an object (got ${show(value)})`)
-  }
-  return value
-}
-
-function rejectUnknownKeys(
-  record: Record<string, unknown>,
-  path: string,
-  known: readonly string[]
-): void {
-  for (const key of Object.keys(record)) {
-    if (!known.includes(key)) {
-      fail(`${path}${path === '' ? '' : '.'}${key} is not a known field`)
-    }
-  }
-}
-
-function requireString(value: unknown, path: string): string {
-  if (value === undefined) {
-    fail(`${path} is missing`)
-  }
-  if (typeof value !== 'string') {
-    fail(`${path} must be a string (got ${show(value)})`)
-  }
-  return value
-}
-
-function requireBoolean(value: unknown, path: string): boolean {
-  if (value === undefined) {
-    fail(`${path} is missing`)
-  }
-  if (typeof value !== 'boolean') {
-    fail(`${path} must be a boolean (got ${show(value)})`)
-  }
-  return value
-}
-
-function requireDate(value: unknown, path: string): string {
-  const text = requireString(value, path)
-  if (Number.isNaN(Date.parse(text))) {
-    fail(`${path} must be an ISO 8601 date (got ${show(text)})`)
-  }
-  return text
-}
-
-function requireFiniteNumber(value: unknown, path: string): number {
-  if (value === undefined) {
-    fail(`${path} is missing`)
-  }
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    fail(`${path} must be a finite number (got ${show(value)})`)
-  }
-  return value
-}
-
-function requireArray(value: unknown, path: string): readonly unknown[] {
-  if (value === undefined) {
-    fail(`${path} is missing`)
-  }
-  if (!Array.isArray(value)) {
-    fail(`${path} must be an array (got ${show(value)})`)
-  }
-  return value
-}
-
-/** A string that must be one of a closed set; the match is returned, so no cast is needed. */
-function requireOneOf<T extends string>(value: unknown, path: string, allowed: readonly T[]): T {
-  const text = requireString(value, path)
-  const match = allowed.find((option) => option === text)
-  if (match === undefined) {
-    fail(`${path} must be one of ${allowed.join(', ')} (got ${show(text)})`)
-  }
-  return match
-}
+const HARDWARE_KEYS = ['materialId', 'quantity', 'lengthMm'] as const
 
 /** Re-throws parse errors from `decode` with the cabinet's id in front, so the UI can name it. */
 function labelled<T>(label: string, decode: () => T): T {
@@ -605,6 +604,7 @@ function decodeCustomPanel(raw: unknown, path: string): CustomPanelSpec {
     widthMm: requireFiniteNumber(record.widthMm, `${path}.widthMm`),
     thicknessMm: requireFiniteNumber(record.thicknessMm, `${path}.thicknessMm`),
     edgeBanding: decodeEdgeBanding(record.edgeBanding, `${path}.edgeBanding`),
+    grain: requireOneOf(record.grain, `${path}.grain`, PANEL_GRAINS),
     orientation: requireOneOf(record.orientation, `${path}.orientation`, PANEL_ORIENTATIONS),
     originMm: decodeVec3(record.originMm, `${path}.originMm`)
   }
@@ -619,6 +619,9 @@ function decodeCustomDrawer(raw: unknown, path: string): CustomDrawerSpec {
     originMm: decodeVec2(record.originMm, `${path}.originMm`),
     widthMm: requireFiniteNumber(record.widthMm, `${path}.widthMm`),
     heightMm: requireFiniteNumber(record.heightMm, `${path}.heightMm`),
+    insetMm: requireFiniteNumber(record.insetMm, `${path}.insetMm`),
+    roundSizes: requireBoolean(record.roundSizes, `${path}.roundSizes`),
+    frontGrain: requireOneOf(record.frontGrain, `${path}.frontGrain`, FRONT_GRAINS),
     // Material ids are never checked against the database: prices are not in the file.
     frontMaterialId: requireString(record.frontMaterialId, `${path}.frontMaterialId`),
     boxMaterialId: requireString(record.boxMaterialId, `${path}.boxMaterialId`),
@@ -627,12 +630,13 @@ function decodeCustomDrawer(raw: unknown, path: string): CustomDrawerSpec {
   }
 }
 
-function decodeHardwareItem(raw: unknown, path: string): HardwareItem {
+function decodeHardwareItem(raw: unknown, path: string): CustomHardwareRow {
   const record = requireRecord(raw, path)
   rejectUnknownKeys(record, path, HARDWARE_KEYS)
   return {
     materialId: requireString(record.materialId, `${path}.materialId`),
-    quantity: requireFiniteNumber(record.quantity, `${path}.quantity`)
+    quantity: requireFiniteNumber(record.quantity, `${path}.quantity`),
+    lengthMm: record.lengthMm === null ? null : requireFiniteNumber(record.lengthMm, `${path}.lengthMm`)
   }
 }
 
@@ -672,10 +676,14 @@ function decodeCabinetDesign(raw: unknown, path: string): CabinetDesign {
     rejectUnknownKeys(record, path, CUSTOM_DESIGN_KEYS)
     valuesKey = 'spec'
     design = { kind: CUSTOM_PIECE_KIND, spec: decodeCustomPieceSpec(record.spec, `${path}.spec`) }
+  } else if (kind === COMPARTMENT_PIECE_KIND) {
+    rejectUnknownKeys(record, path, CUSTOM_DESIGN_KEYS)
+    valuesKey = 'spec'
+    design = { kind: COMPARTMENT_PIECE_KIND, spec: decodeCompartmentPieceSpec(record.spec, `${path}.spec`) }
   } else {
     if (!isCabinetKind(kind)) {
       fail(
-        `${path}.kind ${show(kind)} is not a known cabinet kind (known: ${[...CABINET_KINDS, CUSTOM_PIECE_KIND].join(', ')})`
+        `${path}.kind ${show(kind)} is not a known cabinet kind (known: ${[...CABINET_KINDS, CUSTOM_PIECE_KIND, COMPARTMENT_PIECE_KIND].join(', ')})`
       )
     }
     rejectUnknownKeys(record, path, DESIGN_KEYS)

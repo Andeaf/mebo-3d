@@ -2,6 +2,7 @@ import type { CabinetBuild } from './catalog/baseCabinet'
 import {
   panelAreaSquareMeters,
   panelEdgeBandingLengthMm,
+  type HardwareItem,
   type Panel,
   type PanelRole
 } from './panel'
@@ -54,6 +55,10 @@ function toRow(panel: Panel): CuttingListRow {
   }
 }
 
+function usedQuantity(item: HardwareItem): number {
+  return item.lengthMm === undefined ? item.quantity : (item.quantity * item.lengthMm) / MM_PER_METER
+}
+
 /** Aggregates a generated build into per-material quantities (sorted by material id). */
 export function buildCuttingList(build: CabinetBuild): CuttingList {
   const rows = build.panels.map(toRow)
@@ -75,7 +80,7 @@ export function buildCuttingList(build: CabinetBuild): CuttingList {
 
   const hardwareTotals = new Map<string, number>()
   for (const item of build.hardware) {
-    hardwareTotals.set(item.materialId, (hardwareTotals.get(item.materialId) ?? 0) + item.quantity)
+    hardwareTotals.set(item.materialId, (hardwareTotals.get(item.materialId) ?? 0) + usedQuantity(item))
   }
 
   const byId = <T extends { materialId: string }>(a: T, b: T): number =>

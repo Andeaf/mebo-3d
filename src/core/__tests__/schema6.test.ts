@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { compartmentPieceOf } from '@core/design'
+import { createStarterSpec, PIECE_STARTERS } from '@core/compartment/starters'
+import { addDrawer, addPresetPanel, createDefaultCustomPieceSpec } from '@core/customPiece'
+import { parseProject, serializeProject, PROJECT_SCHEMA_VERSION, type ProjectMetadata } from '@core/project'
+import { createEmptyScene, type PlacedCabinet, type SceneDesign } from '@core/scene'
+import { withoutSchema6Fields } from './sceneFixtures'
+
+const metadata: ProjectMetadata = {
+  projectName: 'Slaapkamer',
+  createdAt: '2026-12-22T08:00:00.000Z',
+  modifiedAt: '2026-12-22T09:00:00.000Z',
+  appVersion: '0.13.0'
+}
+
+const placed = (id: string, design: PlacedCabinet['design'], positionX: number): PlacedCabinet => ({
+  id,
+  design,
+  positionX,
+  positionZ: 0,
+  rotationDeg: 0,
+  frontMaterialId: null
+})
+
+const sceneWith = (cabinets: readonly PlacedCabinet[]): SceneDesign => ({
+  ...createEmptyScene(),
+  room: { widthMm: 9000, lengthMm: 5000, wallHeightMm: 2600 },
+  cabinets
+})
+
+type Json = Record<string, unknown>
+const documentOf = (scene: SceneDesign): Json => JSON.parse(serializeProject(scene, metadata)) as Json
+const specOf = (document: Json): Json =>
+  (document.scene as { cabinets: { design: { spec: Json } }[] }).cabinets[0].design.spec
+const firstOf = (value: unknown): Json => (value as Json[])[0]
+
+const loose = {
+  ...addDrawer(addPresetPanel(createDefaultCustomPieceSpec('Kast'), 'side')!.spec)!.spec,
+  hardware: [{ materialId: 'hinge-standard', quantity: 2, lengthMm: null }]
+}
+const looseScene = sceneWith([placed('cab-1', { kind: 'custom-piece', spec: loose }, 0)])
+
+describe('schema 5 → 6', () => {
+  const schema5 = (edit: (spec: Json) => void = () => {}): string => {
+    const document = documentOf(looseScene)
+    withoutSchema6Fields(document)
+    document.schemaVersion = 5
+    edit(specOf(document))
+    return JSON.stringify(document)
+  }
+
+  it('gives an older loose piece the values it always had', () => {
+    const document = parseProject(schema5())
+    expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
+    expect(document.scene).toEqual(looseScene)
+  })
+
+  it.each([
+    ['panels[0].grain', (spec: Json) => (firstOf(spec.panels).grain = 'width')],
+    ['drawers[0].insetMm', (spec: Json) => (firstOf(spec.drawers).insetMm = 0)],
+    ['drawers[0].roundSizes', (spec: Json) => (firstOf(spec.drawers).roundSizes = true)],
+    ['drawers[0].frontGrain', (spec: Json) => (firstOf(spec.drawers).frontGrain = 'horizontal')],
+    ['hardware[0].lengthMm', (spec: Json) => (firstOf(spec.hardware).lengthMm = 500)]
+  ])('refuses %s in a schema 5 file', (field, edit) => {
+    expect(() => parseProject(schema5(edit))).toThrow(
+      `cabinet cab-1: scene.cabinets[0].design.spec.${field} is not a known field in schema 5`
+    )
+  })
+})
+
+describe('a compartment piece in the file', () => {
+  const scene = sceneWith(
+    PIECE_STARTERS.map((starter, index) =>
+      placed(`cab-${index + 1}`, compartmentPieceOf(createStarterSpec(starter, starter)), -3500 + 2100 * index)
+    )
+  )
+
+  it('round-trips every starter byte for byte', () => {
+    const text = serializeProject(scene, metadata)
+    const document = parseProject(text)
+    expect(document.scene).toEqual(scene)
+    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+  })
+
+  const edited = (edit: (spec: Json) => void): string => {
+    const document = documentOf(scene)
+    edit(specOf(document))
+    return JSON.stringify(document)
+  }
+
+  it.each([
+    ['an unknown field', (spec: Json) => (spec.colour = 'oak'), /spec\.colour is not a known field/],
+    ['a missing grain', (spec: Json) => delete spec.frontGrain, /spec\.frontGrain is missing/],
+    ['another grain', (spec: Json) => (spec.frontGrain = 'diagonal'), /frontGrain must be one of vertical, horizontal/],
+    ['a width out of range', (spec: Json) => (spec.widthMm = 9000), /cabinet cab-1/],
+    ['a root that is no object', (spec: Json) => (spec.root = 3), /spec\.root must be an object/]
+  ])('refuses %s', (_name, edit, message) => {
+    expect(() => parseProject(edited(edit))).toThrow(message)
+  })
+
+  it('stops at a tree that is nested too deep instead of walking it', () => {
+    const nested = (depth: number): Json =>
+      depth === 0
+        ? { id: 'c-900', content: { type: 'empty' }, doors: [] }
+        : {
+            id: `c-${1000 + depth}`,
+            direction: 'columns',
+            doors: [],
+            parts: [
+              { size: 'equal', content: nested(depth - 1) },
+              { size: 'equal', content: { id: `c-${2000 + depth}`, content: { type: 'empty' }, doors: [] } }
+            ]
+          }
+    expect(() => parseProject(edited((spec) => (spec.root = nested(500))))).toThrow(/cabinet cab-1/)
+  })
+})

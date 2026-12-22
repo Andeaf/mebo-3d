@@ -9,8 +9,9 @@ import * as texts from './scenarios/texts.mjs'
 import * as layout from './scenarios/layout.mjs'
 import * as kitchen from './scenarios/kitchen.mjs'
 import * as views from './scenarios/views.mjs'
+import * as compartments from './scenarios/compartments.mjs'
 
-const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views }
+const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views, ...compartments }
 const wanted = process.argv.slice(2)
 const unknown = wanted.filter((name) => !(name in scenarios))
 if (unknown.length > 0) {

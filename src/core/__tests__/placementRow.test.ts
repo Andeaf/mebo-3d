@@ -54,7 +54,7 @@ describe('A3: widening', () => {
 
   it('refuses with the missing mm when neither side has room', () => {
     const scene = sceneOf(backRow(-2000, 600, 600, 800, 1200, 740))
-    expect(refusal(resize(scene, 'cab-3', 900))).toEqual({ ok: false, reason: 'space', missingMm: 40, offer: null })
+    expect(refusal(resize(scene, 'cab-3', 900))).toEqual({ ok: false, reason: 'space', missingMm: 40, offer: null, wallId: null })
     expect(resize(scene, 'cab-3', 860).ok).toBe(true)
     expect(resize(scene, 'cab-3', 861).ok).toBe(false)
   })
@@ -260,6 +260,6 @@ describe('another room size', () => {
     const scene = sceneOf(backRow(-1400, 600, 800, 600))
     expect(spansX(placed(resizeRoom(scene, { ...ROOM, widthMm: 2400 })).scene)).toEqual([[-800, -200], [-200, 600], [600, 1200]].map(([from, to]) => [from, to]))
     const wide = sceneOf(backRow(-2000, 1200, 1200, 1200))
-    expect(refusal(resizeRoom(wide, { ...ROOM, widthMm: 3000 }))).toEqual({ ok: false, reason: 'space', missingMm: 600, offer: null })
+    expect(refusal(resizeRoom(wide, { ...ROOM, widthMm: 3000 }))).toEqual({ ok: false, reason: 'space', missingMm: 600, offer: null, wallId: null })
   })
 })

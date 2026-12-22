@@ -398,12 +398,8 @@ export function MoreOptions({ placed, onClose }: MoreOptionsProps): ReactElement
           <CloseIcon />
         </button>
       </div>
-      {design.kind !== 'custom-piece' && (
-        <>
-          <KindFields design={design} />
-          <OwnFront placed={placed} />
-        </>
-      )}
+      {design.kind !== 'custom-piece' && design.kind !== 'compartment-piece' && <KindFields design={design} />}
+      {design.kind !== 'custom-piece' && <OwnFront placed={placed} />}
       <DistanceFields />
       <button type="button" className="button button--wide" onClick={rotateSelected}>
         <RotateIcon />

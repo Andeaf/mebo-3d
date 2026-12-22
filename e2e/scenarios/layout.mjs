@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { copyApp, poll, root } from '../harness.mjs'
 import {
   addItem,
+  addPanelPiece,
   expectTitle,
   field,
   goToStep,
@@ -167,7 +168,7 @@ export async function fits1280x720(world) {
   }
   await openMore(session)
   await field(session, 'own-front').selectOption('front-blue-18')
-  await addItem(session, 'Maatwerkstuk')
+  await addPanelPiece(session)
   await page.keyboard.press('Escape')
   for (const [name, [width, height]] of Object.entries(WINDOWS)) {
     await setContentSize(session, [width, height])

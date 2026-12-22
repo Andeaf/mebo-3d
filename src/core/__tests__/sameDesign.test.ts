@@ -35,7 +35,7 @@ describe('sameDesign compares values, not references', () => {
     expect(sameDesign({ kind: 'custom-piece', spec }, { kind: 'custom-piece', spec: moved })).toBe(false)
     const reordered: CustomPieceSpec = { ...spec, panels: [spec.panels[1], spec.panels[0], spec.panels[2]] }
     expect(sameDesign({ kind: 'custom-piece', spec }, { kind: 'custom-piece', spec: reordered })).toBe(false)
-    const withHinges: CustomPieceSpec = { ...spec, hardware: [{ materialId: 'hinge-standard', quantity: 2 }] }
+    const withHinges: CustomPieceSpec = { ...spec, hardware: [{ materialId: 'hinge-standard', quantity: 2, lengthMm: null }] }
     expect(sameDesign({ kind: 'custom-piece', spec }, { kind: 'custom-piece', spec: withHinges })).toBe(false)
   })
 

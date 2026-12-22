@@ -4,6 +4,7 @@ import { liftedAppliances } from '@core/geometry/appliances'
 import type { FrontMotion } from '@core/geometry/fronts'
 import type { GeometryDescription, PanelBoxInstance } from '@core/geometry/GeometrySource'
 import { findMaterial, type PriceDatabase } from '@core/materials'
+import type { PanelAxis } from '@core/panel'
 import type { Box3, Size3, Vec3 } from '@core/units'
 import { FALLBACK_PANEL_COLOR } from './materialColor'
 
@@ -21,7 +22,7 @@ export type PartMotion =
 export interface Part {
   readonly box: Box3
   readonly finish: Finish
-  readonly grain: 'x' | 'y' | 'z'
+  readonly grain: PanelAxis
   readonly outlined: boolean
   readonly motion: PartMotion | null
 }
@@ -51,13 +52,6 @@ export function finishOf(priceDb: PriceDatabase | null, materialId: string, fall
     metalness: 0,
     roughness: 0.7
   }
-}
-
-export function grainOf(size: Size3): Part['grain'] {
-  if (size.y >= size.x && size.y >= size.z) {
-    return 'y'
-  }
-  return size.x >= size.z ? 'x' : 'z'
 }
 
 export function drawerPullMm(rankFromTop: number, boxDepthMm: number): number {
@@ -126,7 +120,7 @@ export function panelPart(
   return {
     box: panel.box,
     finish: finishOf(priceDb, panel.materialId, FALLBACK_PANEL_COLOR),
-    grain: grainOf(panel.box.size),
+    grain: panel.grain,
     outlined: true,
     motion
   }
@@ -140,7 +134,7 @@ function solid(finish: Finish, min: Vec3, max: Vec3, outlined = false): Part {
       size
     },
     finish,
-    grain: grainOf(size),
+    grain: 'x',
     outlined,
     motion: null
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultDesign } from '@core/catalog/registry'
 import { createDefaultCustomPieceSpec, addPresetPanel, addDrawer, CUSTOM_PIECE_KIND } from '@core/customPiece'
-import type { ProjectMetadata } from '@core/project'
+import { PROJECT_SCHEMA_VERSION, type ProjectMetadata } from '@core/project'
 import { parseRecovery, serializeRecovery } from '@core/recovery'
 import { createDefaultRoom } from '@core/room'
 import type { SceneDesign } from '@core/scene'
@@ -53,7 +53,7 @@ describe('recovery file', () => {
     const recovered = parseRecovery(
       JSON.stringify({ recoveryVersion: 1, savedAt: SAVED_AT, path: PATH, project: schema4.file })
     )
-    expect(recovered.document.schemaVersion).toBe(5)
+    expect(recovered.document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(recovered.document.scene.frontMaterialId).toBe('mdf-18')
     expect(recovered.document.scene.cabinets).toHaveLength(7)
   })

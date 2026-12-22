@@ -1,14 +1,13 @@
 import type { ReactElement } from 'react'
-import { CUSTOM_PIECE_LIMITS } from '@core/customPiece'
-import type { HardwareItem } from '@core/panel'
+import { hardwareRowKey, CUSTOM_PIECE_LIMITS, type CustomHardwareRow } from '@core/customPiece'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { NumberInput } from '../panels/NumberInput'
 
 interface HardwareFieldsProps {
-  readonly hardware: readonly HardwareItem[]
+  readonly hardware: readonly CustomHardwareRow[]
   /** The key names the row whose quantity changed, so quick successive edits are one undo entry. */
-  readonly onChange: (hardware: readonly HardwareItem[], coalesceKey?: string) => void
+  readonly onChange: (hardware: readonly CustomHardwareRow[], coalesceKey?: string) => void
 }
 
 /**
@@ -25,7 +24,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
   const nextFree = options.find((material) => !listed.has(material.id))
   const { min, max } = CUSTOM_PIECE_LIMITS.hardwareQuantity
 
-  const replace = (index: number, item: HardwareItem, coalesceKey?: string): void =>
+  const replace = (index: number, item: CustomHardwareRow, coalesceKey?: string): void =>
     onChange(
       hardware.map((entry, i) => (i === index ? item : entry)),
       coalesceKey
@@ -41,7 +40,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
           disabled={nextFree === undefined}
           onClick={() => {
             if (nextFree !== undefined) {
-              onChange([...hardware, { materialId: nextFree.id, quantity: 1 }])
+              onChange([...hardware, { materialId: nextFree.id, quantity: 1, lengthMm: null }])
             }
           }}
         >
@@ -52,7 +51,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
       {hardware.map((item, index) => {
         const known = options.some((material) => material.id === item.materialId)
         return (
-          <div key={item.materialId} className="hardware-row">
+          <div key={hardwareRowKey(item)} className="hardware-row">
             <select
               className="field__select"
               aria-label={t('hardware.title')}

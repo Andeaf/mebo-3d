@@ -81,8 +81,8 @@ describe('a drawer in a custom piece', () => {
     const spec: CustomPieceSpec = {
       ...withPresets(block(drawer()), 'side'),
       hardware: [
-        { materialId: 'hinge-standard', quantity: 4 },
-        { materialId: 'handle-standard', quantity: 2 }
+        { materialId: 'hinge-standard', quantity: 4, lengthMm: null },
+        { materialId: 'handle-standard', quantity: 2, lengthMm: null }
       ]
     }
     const build = generateCustomPiece(spec)
@@ -277,6 +277,9 @@ describe('adding drawers', () => {
         originMm: { x: 2, y: 448 },
         widthMm: 1196,
         heightMm: 150,
+        insetMm: 0,
+        roundSizes: false,
+        frontGrain: 'vertical',
         frontMaterialId: 'melamine-white-18',
         boxMaterialId: 'melamine-white-18',
         bottomMaterialId: 'hdf-back-3',

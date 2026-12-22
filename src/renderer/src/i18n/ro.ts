@@ -1,7 +1,12 @@
+import { compartmentRo } from './compartment'
+import { cutlistRo } from './cutlist'
 import type { TranslationKey } from './nl'
 
 /** Romanian dictionary; must cover every TranslationKey (compile-time checked). */
 export const ro: Record<TranslationKey, string> = {
+  ...compartmentRo,
+  ...cutlistRo,
+
   'app.title': 'Mebo 3D',
   'app.language': 'Limbă',
 
@@ -161,6 +166,11 @@ export const ro: Record<TranslationKey, string> = {
   'gate.placed': 'Așezat pe {wall}: în locul dorit nu era spațiu.',
   'gate.offerAccept': 'Fă-l de {mm} mm',
   'gate.dismiss': 'Închide',
+  'gate.corner': 'Nu este destul loc: lipsesc {mm} mm. Colțul cu {wall} rămâne liber {clear} mm, ca ușile și sertarele de acolo să se poată deschide.',
+  'gate.no-wall': 'Niciun perete nu are loc pentru această piesă la această înălțime.',
+  'gate.lineUp': '{count} × corp suspendat nu mai este aliniat cu corpurile de dedesubt.',
+  'gate.lineUpAccept': 'Aliniază',
+  'gate.lineUpBlocked': '{count} × corp suspendat nu mai este aliniat cu corpurile de dedesubt. Alinierea nu este posibilă aici: ceva stă în cale sau lățimea nu se potrivește.',
   'wall.back': 'peretele din spate',
   'wall.right': 'peretele din dreapta',
   'wall.front': 'peretele din față',

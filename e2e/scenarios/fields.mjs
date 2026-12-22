@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { poll } from '../harness.mjs'
 import {
   addItem,
+  addPanelPiece,
   cabinetPositions,
   expectDialogs,
   expectExit,
@@ -47,7 +48,7 @@ export async function typedValueStaysWithItsCabinet(world) {
 export async function typedValueStaysWithItsPanel(world) {
   const session = await world.open()
   const { page } = session
-  await addItem(session, 'Maatwerkstuk')
+  await addPanelPiece(session)
   for (const preset of ['+ Zijkant', '+ Tussenschot', '+ Lade']) {
     await page.getByRole('button', { name: preset, exact: true }).click()
   }
@@ -224,7 +225,7 @@ export async function undoAfterSliderAndDropdown(world) {
   await page.keyboard.press('ArrowRight')
   await expectValue(fromLeft, String(Number(at) + 1))
 
-  await addItem(session, 'Maatwerkstuk')
+  await addPanelPiece(session)
   await page.getByRole('button', { name: '+ Tussenschot', exact: true }).click()
   const left = field(session, 'dim-panel.originX')
   const start = Number(await left.inputValue())

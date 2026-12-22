@@ -123,12 +123,12 @@ describe('schema 2 → 3', () => {
     })
   }
 
-  it('fills the default settings for a v2 file and re-saves it as v5', () => {
+  it('fills the default settings for a v2 file and re-saves it as v6', () => {
     const document = parseProject(olderFile(2))
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene.worktop).toEqual(createDefaultWorktopSettings())
     expect(document.scene.cabinets).toEqual(scene.cabinets)
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 5,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 6,\n')
   })
 
   it('walks a v1 file through every migration', () => {
@@ -147,13 +147,13 @@ describe('schema 2 → 3', () => {
     )
   })
 
-  it('refuses schema 6 as made with a newer version', () => {
+  it('refuses schema 7 as made with a newer version', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 6
+        document.schemaVersion = 7
       }),
       /newer version/,
-      /schema 6/
+      /schema 7/
     )
   })
 })

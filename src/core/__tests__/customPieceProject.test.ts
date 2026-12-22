@@ -38,8 +38,8 @@ function tvUnit(): CustomPieceSpec {
   return {
     ...spec,
     hardware: [
-      { materialId: 'hinge-standard', quantity: 4 },
-      { materialId: 'handle-standard', quantity: 2 }
+      { materialId: 'hinge-standard', quantity: 4, lengthMm: null },
+      { materialId: 'handle-standard', quantity: 2, lengthMm: null }
     ]
   }
 }
@@ -134,7 +134,7 @@ describe('custom pieces round-trip through the project file', () => {
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
-    expect(text).toContain('\n  "schemaVersion": 5,\n')
+    expect(text).toContain('\n  "schemaVersion": 6,\n')
   })
 
   it('writes the spec, its panels and their nested objects in a fixed key order', () => {
@@ -159,13 +159,14 @@ describe('custom pieces round-trip through the project file', () => {
       'widthMm',
       'thicknessMm',
       'edgeBanding',
+      'grain',
       'orientation',
       'originMm'
     ])
     expect(Object.keys(node(panel(root, 0), 'originMm'))).toEqual(['x', 'y', 'z'])
     expect(Object.keys(node(panel(root, 0), 'edgeBanding'))).toEqual(['materialId', 'edges'])
     expect(panel(root, 4).edgeBanding).toBeNull()
-    expect(Object.keys(node(spec(root), 'hardware', 0))).toEqual(['materialId', 'quantity'])
+    expect(Object.keys(node(spec(root), 'hardware', 0))).toEqual(['materialId', 'quantity', 'lengthMm'])
   })
 
   it('keeps an empty name and a hanging piece', () => {
@@ -186,8 +187,8 @@ describe('custom pieces round-trip through the project file', () => {
   })
 })
 
-describe('schema 1 → 2 → 3 → 4 → 5', () => {
-  it('opens a Phase 5 file through the stamping migrations and re-saves it as v5', () => {
+describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
+  it('opens a Phase 5 file through the stamping migrations and re-saves it as v6', () => {
     // A Phase 5 writer knew neither custom pieces nor worktop settings; the
     // migrated file gets the default settings, which the fixture also carries.
     const catalogOnly: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets: [cabinets[0]], ...WHITE_WITHOUT_PLINTH }
@@ -200,10 +201,10 @@ describe('schema 1 → 2 → 3 → 4 → 5', () => {
     const document = parseProject(v1)
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene).toEqual(catalogOnly)
-    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 5')
+    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 6')
   })
 
-  it('still refuses schema 0 (no migration) and schema 6 (newer)', () => {
+  it('still refuses schema 0 (no migration) and schema 7 (newer)', () => {
     expectRefusal(
       edited((document) => {
         document.schemaVersion = 0
@@ -212,7 +213,7 @@ describe('schema 1 → 2 → 3 → 4 → 5', () => {
     )
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 6
+        document.schemaVersion = 7
       }),
       /newer version/
     )
@@ -242,7 +243,7 @@ describe('corrupt custom pieces are refused, naming the culprit', () => {
       edited((document) => {
         node(document, 'scene', 'cabinets', 0, 'design').kind = 'corner-cabinet'
       }),
-      /not a known cabinet kind \(known: .*custom-piece\)/
+      /not a known cabinet kind \(known: .*custom-piece, compartment-piece\)/
     )
   })
 
@@ -296,16 +297,22 @@ describe('corrupt custom pieces are refused, naming the culprit', () => {
     )
     expectRefusal(
       edited((document) => {
+        panel(document, 0).colour = 'oak'
+      }),
+      /design\.spec\.panels\[0\]\.colour is not a known field/
+    )
+    expectRefusal(
+      edited((document) => {
         panel(document, 0).grain = 'vertical'
       }),
-      /design\.spec\.panels\[0\]\.grain is not a known field/
+      /panels\[0\]\.grain must be one of length, width \(got "vertical"\)/
     )
     expectRefusal(edited((document) => delete panel(document, 2).lengthMm), /panels\[2\]\.lengthMm is missing/)
     expectRefusal(
       edited((document) => {
         panel(document, 0).role = 'drawer-box-side'
       }),
-      /panels\[0\]\.role must be one of side-left, side-right, top, bottom, shelf, divider, back, front \(got "drawer-box-side"\)/
+      /panels\[0\]\.role must be one of side-left, side-right, top, bottom, shelf, fixed-shelf, divider, back, front, door \(got "drawer-box-side"\)/
     )
     expectRefusal(
       edited((document) => {

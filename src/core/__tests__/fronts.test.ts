@@ -156,7 +156,7 @@ describe('describeFronts on a custom piece', () => {
   const withHandles = (spec: CustomPieceSpec, quantity: number): CabinetBuild =>
     buildOf({
       kind: 'custom-piece',
-      spec: { ...spec, hardware: [{ materialId: 'handle-standard', quantity }] }
+      spec: { ...spec, hardware: [{ materialId: 'handle-standard', quantity, lengthMm: null }] }
     })
 
   it('knows no hinge side: a front is fixed, and has no handle when none is priced', () => {

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CabinetBuild } from '@core/catalog/parts'
-import { createDefaultDesign } from '@core/catalog/registry'
+import { CABINET_KINDS, createDefaultDesign } from '@core/catalog/registry'
 import { generateCabinet } from '@core/design'
 import type { FrontVisual } from '@core/geometry/fronts'
 import { GeneratedGeometry } from '@core/geometry/GeometrySource'
-import { applianceParts, cabinetParts, drawerPullMm, finishOf, grainOf, type Part, type PartMotion } from '../cabinetParts'
+import { applianceParts, cabinetParts, drawerPullMm, finishOf, type Part, type PartMotion } from '../cabinetParts'
+import { panelGrainAxis } from '@core/panel'
+import type { Box3 } from '@core/units'
 import { lineGeometry, movedPoint, solidGeometry } from '../partGeometry'
 
 vi.mock('@core/geometry/fronts', async (importOriginal) => ({
@@ -18,6 +20,8 @@ vi.mock('@core/geometry/fronts', async (importOriginal) => ({
         handle: { center: { ...panel.box.center, z: panel.box.center.z + 20 }, size: { x: 12, y: 160, z: 22 } }
       }))
 }))
+
+const sameBox = (a: Box3, b: Box3): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 const ORIGIN = { x: 0, y: 0, z: 0 }
 
@@ -113,10 +117,13 @@ describe('finish and grain', () => {
     expect(finishOf(null, 'melamine-white-18', '#123456')).toMatchObject({ wood: false })
   })
 
-  it('runs the grain along the longest side', () => {
-    expect(grainOf({ x: 400, y: 700, z: 18 })).toBe('y')
-    expect(grainOf({ x: 2400, y: 40, z: 600 })).toBe('x')
-    expect(grainOf({ x: 18, y: 40, z: 600 })).toBe('z')
+  it.each(CABINET_KINDS)('draws every panel of a %s along the grain the core gives it', (kind) => {
+    const build = generateCabinet(createDefaultDesign(kind), 'melamine-oak-18')
+    const { body, fronts } = cabinetParts(new GeneratedGeometry(build).describe(), null, false, 38)
+    for (const panel of build.panels) {
+      const drawn = [...body, ...fronts].find((candidate) => sameBox(candidate.box, panel.box))
+      expect(drawn?.grain, panel.id).toBe(panelGrainAxis(panel))
+    }
   })
 })
 

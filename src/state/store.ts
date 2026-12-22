@@ -1,11 +1,19 @@
 import { create } from 'zustand'
 import type { CabinetDesign } from '@core/cabinet'
+import { checkCompartmentPiece, type PieceProblem } from '@core/compartment/check'
+import { convertToLoosePanels, type ConversionProblem } from '@core/compartment/convert'
+import type { PieceEdit } from '@core/compartment/edit'
+import { compartmentsOf, isSplit } from '@core/compartment/spec'
+import { createStarterSpec, type PieceStarter } from '@core/compartment/starters'
 import { createDefaultDesign, type CabinetKind } from '@core/catalog/registry'
 import {
   clampDesign,
+  compartmentPieceOf,
   designFootprintSize,
+  designMustHangOnWall,
   designWithMountingHeightMm,
   designWithWidthMm,
+  isCompartmentPieceDesign,
   isCustomPieceDesign,
   sameDesign
 } from '@core/design'
@@ -22,11 +30,14 @@ import { PriceListError, type PriceListProblem } from '@core/priceListError'
 import {
   acceptOffer,
   dragInRow,
+  lineUpAfter,
+  placeFree,
   placeNew,
   resizeInRow,
   resizeRoom,
   setDistanceFromWall,
   wallOf,
+  type LineUp,
   type PlacementResult,
   type RowOffer,
   type WallSide
@@ -38,13 +49,13 @@ import type { MaterialRepository } from '@core/repository/MaterialRepository'
 import { type RoomDesign, type WallId } from '@core/room'
 import {
   createEmptyScene,
+  effectiveFrontMaterialId,
   findPlacedCabinet,
   nextCabinetNumberFor,
   rotationStep,
   type PlacedCabinet,
   type SceneDesign
 } from '@core/scene'
-import { tryPlaceWithoutOverlap } from '@core/snap'
 import { clampWorktopSettings, type WorktopSettings } from '@core/worktop'
 import {
   endBurst,
@@ -60,7 +71,9 @@ import {
   cabinetRemoved,
   enterEditor,
   isEditing,
+  pickCompartment,
   reconcileElements,
+  selectCompartments,
   selectElement as selectElementIn,
   type PieceEditorState,
   NO_EDITOR
@@ -82,6 +95,8 @@ function materialsErrorOf(error: unknown): MaterialsError {
 export type WorkflowStep = 'room' | 'cabinets' | 'finishes' | 'price'
 
 export type ViewMode = '3d' | 'front' | 'top'
+
+export type PieceView = 'front' | '3d'
 
 export interface SnapHint {
   readonly axis: PieceAxis
@@ -137,6 +152,9 @@ interface AppState {
   readonly frontWall: WallId
   readonly doorsOpen: boolean
   readonly widthEditId: string | null
+  readonly startersOpen: boolean
+  readonly pieceView: PieceView
+  readonly pieceDoorsHidden: boolean
   setStep: (step: WorkflowStep) => void
   setView: (view: ViewMode) => void
   setFrontWall: (wallId: WallId) => void
@@ -162,7 +180,15 @@ interface AppState {
   addCabinet: (kind: CabinetKind) => void
   /** Adds an empty custom piece (the name is the renderer's translated default) and opens its editor. */
   addCustomPiece: (name: string) => void
-  /** Opens the editor on the selected cabinet; ignored unless it is a custom piece. */
+  openStarters: () => void
+  closeStarters: () => void
+  addCompartmentPiece: (starter: PieceStarter, name: string) => void
+  setPieceView: (view: PieceView) => void
+  togglePieceDoors: () => void
+  selectCompartment: (id: string | null, add?: boolean) => void
+  editPiece: (edit: PieceEdit, coalesceKey?: string) => void
+  convertPiece: () => void
+  acceptLineUp: () => void
   enterPieceEditor: () => void
   exitPieceEditor: () => void
   selectElement: (elementId: string | null) => void
@@ -225,7 +251,7 @@ interface AppState {
  * a nudge, a drop). A live drag frame held at its last legal pose is not a
  * refusal — the held cabinet is the drag's own feedback.
  */
-export type GateRefusal = 'add' | 'room' | 'rotate' | 'change' | 'plinth' | 'front-zone'
+export type GateRefusal = 'add' | 'room' | 'rotate' | 'change' | 'plinth' | 'front-zone' | 'corner' | 'no-wall'
 
 export interface PendingOffer {
   readonly row: RowOffer
@@ -236,9 +262,12 @@ export interface PendingOffer {
 }
 
 export interface GateNotice {
-  readonly reason: GateRefusal | 'offer' | `placed-${WallId}`
+  readonly reason: GateRefusal | 'offer' | `placed-${WallId}` | 'piece' | 'line-up'
   readonly missingMm: number | null
   readonly offer: PendingOffer | null
+  readonly wallId: WallId | null
+  readonly problem: PieceProblem | ConversionProblem | null
+  readonly lineUp: LineUp | null
   readonly nonce: number
 }
 
@@ -322,9 +351,24 @@ function refused(
   state: Pick<AppState, 'gateNotice'>,
   reason: GateNotice['reason'],
   missingMm: number | null = null,
-  offer: PendingOffer | null = null
+  offer: PendingOffer | null = null,
+  detail: Partial<Pick<GateNotice, 'wallId' | 'problem' | 'lineUp'>> = {}
 ): Pick<AppState, 'gateNotice'> {
-  return { gateNotice: { reason, missingMm, offer, nonce: (state.gateNotice?.nonce ?? 0) + 1 } }
+  const nonce = (state.gateNotice?.nonce ?? 0) + 1
+  return {
+    gateNotice: { reason, missingMm, offer, wallId: null, problem: null, lineUp: null, ...detail, nonce }
+  }
+}
+
+function pieceRefused(
+  state: Pick<AppState, 'gateNotice'>,
+  problem: PieceProblem | ConversionProblem
+): Pick<AppState, 'gateNotice'> {
+  return refused(state, 'piece', null, null, { problem })
+}
+
+function problemOf(design: CabinetDesign): PieceProblem | null {
+  return isCompartmentPieceDesign(design) ? checkCompartmentPiece(design.spec) : null
 }
 
 function landed(
@@ -335,12 +379,30 @@ function landed(
 ): Partial<AppState> {
   return result.ok
     ? sceneChange(state, result.scene, key)
-    : refused(state, result.reason === 'front-zone' ? 'front-zone' : reason, result.missingMm)
+    : refused(state, result.reason === 'space' ? reason : result.reason, result.missingMm, null, {
+        wallId: result.wallId
+      })
 }
 
 /** A scoped coalescing key, or null (never coalesce) when the caller gave none. */
 function scoped(prefix: string, key: string | undefined): string | null {
   return key === undefined ? null : `${prefix}:${key}`
+}
+
+function reconcileEditor(editor: PieceEditorState, design: CabinetDesign): PieceEditorState {
+  if (isCustomPieceDesign(design)) {
+    return selectCompartments(reconcileElements(editor, pieceElementIds(design.spec)), [])
+  }
+  if (!isCompartmentPieceDesign(design)) {
+    return NO_EDITOR
+  }
+  const { root } = design.spec
+  const known = compartmentsOf(root).map((node) => node.id)
+  const kept = editor.selectedCompartmentIds.filter((id) => known.includes(id))
+  return selectCompartments(
+    reconcileElements(editor, []),
+    kept.length === 0 && !isSplit(root) ? [root.id] : kept
+  )
 }
 
 /**
@@ -360,10 +422,7 @@ function reconcileWith(
   let editor = state.editor
   if (editor.editingPieceId !== null) {
     const piece = findPlacedCabinet(scene, editor.editingPieceId)
-    editor =
-      piece === undefined || !isCustomPieceDesign(piece.design)
-        ? NO_EDITOR
-        : reconcileElements(editor, pieceElementIds(piece.design.spec))
+    editor = piece === undefined ? NO_EDITOR : reconcileEditor(editor, piece.design)
   }
   return { selectedCabinetId, editor }
 }
@@ -403,7 +462,9 @@ function addDesign(
         }
   if (!result.ok) {
     return offer === null
-      ? refused(state, result.reason === 'front-zone' ? 'front-zone' : 'add', result.missingMm)
+      ? refused(state, result.reason === 'space' ? 'add' : result.reason, result.missingMm, null, {
+          wallId: result.wallId
+        })
       : refused(state, 'offer', null, offer)
   }
   const elsewhere =
@@ -417,8 +478,19 @@ function addDesign(
   }
 }
 
-function openEditor(id: string): Pick<AppState, 'editor' | 'step' | 'view'> {
-  return { editor: enterEditor(id), step: 'cabinets', view: '3d' }
+function openEditor(
+  id: string,
+  design: CabinetDesign
+): Pick<AppState, 'editor' | 'step' | 'view' | 'startersOpen' | 'pieceView' | 'pieceDoorsHidden'> {
+  const root = isCompartmentPieceDesign(design) ? design.spec.root : null
+  return {
+    editor: selectCompartments(enterEditor(id), root === null || isSplit(root) ? [] : [root.id]),
+    step: 'cabinets',
+    view: '3d',
+    startersOpen: false,
+    pieceView: 'front',
+    pieceDoorsHidden: false
+  }
 }
 
 function withUpdated(scene: SceneDesign, updated: PlacedCabinet): SceneDesign {
@@ -443,8 +515,10 @@ function placeThroughGate(
   key: string | null = null,
   reason: GateRefusal = 'change'
 ): Partial<AppState> {
-  const placed = tryPlaceWithoutOverlap(state.scene, updated)
-  return placed === null ? refused(state, reason) : sceneChange(state, placed, key)
+  const placed = placeFree(state.scene, updated)
+  return placed === null
+    ? refused(state, designMustHangOnWall(updated.design) ? 'no-wall' : reason)
+    : sceneChange(state, placed, key)
 }
 
 /** A fresh document: the given scene is both the present and the saved reference, with no history and no notice. */
@@ -456,8 +530,45 @@ function freshDocument(
 
 function startOfWork(
   step: WorkflowStep
-): Pick<AppState, 'step' | 'view' | 'frontWall' | 'doorsOpen' | 'widthEditId'> {
-  return { step, view: '3d', frontWall: 'back', doorsOpen: false, widthEditId: null }
+): Pick<AppState, 'step' | 'view' | 'frontWall' | 'doorsOpen' | 'widthEditId' | 'startersOpen'> {
+  return { step, view: '3d', frontWall: 'back', doorsOpen: false, widthEditId: null, startersOpen: false }
+}
+
+function designChange(
+  state: AppState,
+  selected: PlacedCabinet,
+  design: CabinetDesign,
+  coalesceKey: string | undefined
+): Partial<AppState> {
+  const clamped = clampDesign(design)
+  const problem = problemOf(clamped)
+  if (problem !== null) {
+    return pieceRefused(state, problem)
+  }
+  const updated: PlacedCabinet = { ...selected, design: clamped }
+  const before = designFootprintSize(selected.design)
+  const after = designFootprintSize(clamped)
+  const key = scoped(selected.id, coalesceKey)
+  const sameFootprint = after.widthMm === before.widthMm && after.depthMm === before.depthMm
+  const onWall = wallOf(state.scene, selected) !== null
+  const mayStay = onWall || !designMustHangOnWall(clamped)
+  const change: Partial<AppState> =
+    sameFootprint && mayStay && isLegalAt(state.scene, updated)
+      ? sceneChange(state, withUpdated(state.scene, updated), key)
+      : !onWall
+        ? placeThroughGate(state, updated, key)
+        : sameFootprint
+          ? refused(state, 'change')
+          : landed(state, resizeInRow(state.scene, updated), key, 'change')
+  if (change.scene === undefined) {
+    return change
+  }
+  const lineUp = lineUpAfter(state.gateNotice?.lineUp?.base ?? state.scene, change.scene)
+  return {
+    ...change,
+    ...(lineUp === null ? {} : refused(state, 'line-up', null, null, { lineUp })),
+    editor: reconcileEditor(state.editor, clamped)
+  }
 }
 
 // Scene invariant: every mutation that adds or moves a cabinet goes through
@@ -484,10 +595,13 @@ export const useAppStore = create<AppState>((set) => ({
   frontWall: 'back',
   doorsOpen: false,
   widthEditId: null,
+  startersOpen: false,
+  pieceView: 'front',
+  pieceDoorsHidden: false,
   showDimensions: loadStoredShowDimensions(),
   snapHint: null,
 
-  setStep: (step) => set({ step, editor: NO_EDITOR, snapHint: null }),
+  setStep: (step) => set({ step, editor: NO_EDITOR, snapHint: null, startersOpen: false }),
 
   setView: (view) =>
     set((state) => {
@@ -516,7 +630,13 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) =>
       isEditing(state.editor) || findPlacedCabinet(state.scene, id) === undefined
         ? {}
-        : { ...withoutNotice(state), selectedCabinetId: id, widthEditId: id, step: 'cabinets' }
+        : {
+            ...withoutNotice(state),
+            selectedCabinetId: id,
+            widthEditId: id,
+            step: 'cabinets',
+            startersOpen: false
+          }
     ),
 
   clearWidthEdit: () => set({ widthEditId: null }),
@@ -527,14 +647,15 @@ export const useAppStore = create<AppState>((set) => ({
       if (offer === null || isEditing(state.editor)) {
         return {}
       }
+      const design = clampDesign(designWithWidthMm(offer.design, offer.row.widthMm))
+      const problem = problemOf(design)
+      if (problem !== null) {
+        return pieceRefused(state, problem)
+      }
       const id = offer.cabinetId ?? `cab-${state.nextCabinetNumber}`
       const result = acceptOffer(
         { ...state.scene, cabinets: state.scene.cabinets.filter((cabinet) => cabinet.id !== id) },
-        {
-          id,
-          design: clampDesign(designWithWidthMm(offer.design, offer.row.widthMm)),
-          frontMaterialId: offer.frontMaterialId
-        },
+        { id, design, frontMaterialId: offer.frontMaterialId },
         offer.row
       )
       if (!result.ok) {
@@ -621,24 +742,88 @@ export const useAppStore = create<AppState>((set) => ({
       if (isEditing(state.editor)) {
         return {}
       }
-      const added = addDesign(state, {
-        kind: CUSTOM_PIECE_KIND,
-        spec: createDefaultCustomPieceSpec(name)
-      })
+      const design: CabinetDesign = { kind: CUSTOM_PIECE_KIND, spec: createDefaultCustomPieceSpec(name) }
+      const added = addDesign(state, design)
       const addedId = added.selectedCabinetId
       if (typeof addedId !== 'string') {
         return added // the refusal notice, nothing else
       }
-      return { ...added, ...openEditor(addedId) }
+      return { ...added, ...openEditor(addedId, design) }
+    }),
+
+  openStarters: () =>
+    set((state) => (isEditing(state.editor) ? {} : { startersOpen: true, step: 'cabinets' })),
+
+  closeStarters: () => set({ startersOpen: false }),
+
+  addCompartmentPiece: (starter, name) =>
+    set((state) => {
+      if (isEditing(state.editor)) {
+        return {}
+      }
+      const design = compartmentPieceOf(createStarterSpec(starter, name))
+      const added = addDesign(state, design)
+      const addedId = added.selectedCabinetId
+      return typeof addedId !== 'string' ? added : { ...added, ...openEditor(addedId, design) }
+    }),
+
+  setPieceView: (pieceView) => set({ pieceView }),
+
+  togglePieceDoors: () => set((state) => ({ pieceDoorsHidden: !state.pieceDoorsHidden })),
+
+  selectCompartment: (id, add = false) =>
+    set((state) => ({ editor: pickCompartment(state.editor, id, add) })),
+
+  editPiece: (edit, coalesceKey) =>
+    set((state) => {
+      const selected = selectedOf(state)
+      if (selected === undefined || !isCompartmentPieceDesign(selected.design)) {
+        return {}
+      }
+      const change = designChange(state, selected, compartmentPieceOf(edit.spec), coalesceKey)
+      const accepted =
+        change.scene !== undefined || sameDesign(selected.design, compartmentPieceOf(edit.spec))
+      return accepted
+        ? { ...change, editor: selectCompartments(change.editor ?? state.editor, edit.selectedIds) }
+        : change
+    }),
+
+  convertPiece: () =>
+    set((state) => {
+      const selected = selectedOf(state)
+      if (selected === undefined || !isCompartmentPieceDesign(selected.design)) {
+        return {}
+      }
+      const converted = convertToLoosePanels(
+        selected.design.spec,
+        effectiveFrontMaterialId(state.scene, selected)
+      )
+      if (!converted.ok) {
+        return pieceRefused(state, converted.problem)
+      }
+      const design: CabinetDesign = { kind: CUSTOM_PIECE_KIND, spec: converted.spec }
+      return {
+        ...sceneChange(state, withUpdated(state.scene, { ...selected, design, frontMaterialId: null })),
+        ...openEditor(selected.id, design)
+      }
+    }),
+
+  acceptLineUp: () =>
+    set((state) => {
+      const scene = state.gateNotice?.lineUp?.scene ?? null
+      return scene === null ? {} : { ...sceneChange(state, scene), gateNotice: null }
     }),
 
   enterPieceEditor: () =>
     set((state) => {
       const selected = selectedOf(state)
-      if (selected === undefined || !isCustomPieceDesign(selected.design)) {
+      if (
+        selected === undefined ||
+        !(isCustomPieceDesign(selected.design) || isCompartmentPieceDesign(selected.design))
+      ) {
         return {}
       }
-      return openEditor(selected.id)
+      return openEditor(selected.id, selected.design)
     }),
 
   exitPieceEditor: () => set({ editor: NO_EDITOR, snapHint: null }),
@@ -687,29 +872,7 @@ export const useAppStore = create<AppState>((set) => ({
   updateSelectedDesign: (design, coalesceKey) =>
     set((state) => {
       const selected = selectedOf(state)
-      if (selected === undefined) {
-        return {}
-      }
-      const clamped = clampDesign(design)
-      const updated: PlacedCabinet = { ...selected, design: clamped }
-      const before = designFootprintSize(selected.design)
-      const after = designFootprintSize(clamped)
-      const key = scoped(selected.id, coalesceKey)
-      const sameFootprint = after.widthMm === before.widthMm && after.depthMm === before.depthMm
-      const onWall = wallOf(state.scene, selected) !== null
-      const change: Partial<AppState> =
-        sameFootprint && isLegalAt(state.scene, updated)
-          ? sceneChange(state, withUpdated(state.scene, updated), key)
-          : !onWall
-            ? placeThroughGate(state, updated, key)
-            : sameFootprint
-              ? refused(state, 'change')
-              : landed(state, resizeInRow(state.scene, updated), key, 'change')
-      if (change.scene === undefined || !isCustomPieceDesign(clamped)) {
-        return change
-      }
-      // An element selection must not outlive its panel or drawer.
-      return { ...change, editor: reconcileElements(state.editor, pieceElementIds(clamped.spec)) }
+      return selected === undefined ? {} : designChange(state, selected, design, coalesceKey)
     }),
 
   updateRoom: (room, coalesceKey) =>

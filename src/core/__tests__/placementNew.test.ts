@@ -62,7 +62,8 @@ describe('A1: a new floor cabinet', () => {
       ok: false,
       reason: 'space',
       missingMm: 700,
-      offer: null
+      offer: null,
+      wallId: null
     })
   })
 })
@@ -231,13 +232,15 @@ describe('A7: the remainder of a row', () => {
       ok: false,
       reason: 'space',
       missingMm: 500,
-      offer
+      offer,
+      wallId: null
     })
     expect(refusal(add(scene, unit('n'), { besideId: 'cab-3' }))).toEqual({
       ok: false,
       reason: 'front-zone',
       missingMm: null,
-      offer
+      offer,
+      wallId: null
     })
   })
 
@@ -256,7 +259,8 @@ describe('A8: the front zone', () => {
       ok: false,
       reason: 'front-zone',
       missingMm: null,
-      offer: null
+      offer: null,
+      wallId: null
     })
   })
 

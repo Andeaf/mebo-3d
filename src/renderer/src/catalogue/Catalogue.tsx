@@ -30,7 +30,7 @@ function Tile({ kind, onClick }: { readonly kind: DesignKind; readonly onClick: 
 export function Catalogue(): ReactElement {
   const t = useT()
   const addCabinet = useAppStore((state) => state.addCabinet)
-  const addCustomPiece = useAppStore((state) => state.addCustomPiece)
+  const openStarters = useAppStore((state) => state.openStarters)
   return (
     <section className="step step--catalogue" aria-labelledby="catalogue-title">
       <h2 id="catalogue-title" className="step__title">
@@ -40,7 +40,7 @@ export function Catalogue(): ReactElement {
         {TILES.map((kind) => (
           <Tile key={kind} kind={kind} onClick={() => addCabinet(kind)} />
         ))}
-        <Tile kind="custom-piece" onClick={() => addCustomPiece(t('piece.defaultName'))} />
+        <Tile kind="compartment-piece" onClick={openStarters} />
       </div>
     </section>
   )

@@ -11,7 +11,26 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+function records(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter(isRecord) : []
+}
+
+export function withoutSchema6Fields(document: Record<string, unknown>): void {
+  const scene = isRecord(document.scene) ? document.scene : {}
+  for (const cabinet of records(scene.cabinets)) {
+    const spec = isRecord(cabinet.design) && isRecord(cabinet.design.spec) ? cabinet.design.spec : {}
+    records(spec.panels).forEach((panel) => delete panel.grain)
+    records(spec.hardware).forEach((row) => delete row.lengthMm)
+    for (const drawer of records(spec.drawers)) {
+      delete drawer.insetMm
+      delete drawer.roundSizes
+      delete drawer.frontGrain
+    }
+  }
+}
+
 export function withoutSchema5Fields(document: Record<string, unknown>): void {
+  withoutSchema6Fields(document)
   if (!isRecord(document.scene)) {
     return
   }

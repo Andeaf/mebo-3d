@@ -12,7 +12,7 @@ describe('piece editor state', () => {
   it('starts closed and opens on a piece with no panel selected', () => {
     expect(isEditing(NO_EDITOR)).toBe(false)
     const open = enterEditor('cab-3')
-    expect(open).toEqual({ editingPieceId: 'cab-3', selectedElementId: null })
+    expect(open).toEqual({ editingPieceId: 'cab-3', selectedElementId: null, selectedCompartmentIds: [] })
     expect(isEditing(open)).toBe(true)
   })
 
@@ -28,7 +28,7 @@ describe('piece editor state', () => {
   it('drops a selection whose panel disappeared, keeps one that survived', () => {
     const chosen = selectElement(enterEditor('cab-3'), 'panel-2')
     expect(reconcileElements(chosen, ['panel-1', 'panel-2'])).toBe(chosen)
-    expect(reconcileElements(chosen, ['panel-1'])).toEqual({ editingPieceId: 'cab-3', selectedElementId: null })
+    expect(reconcileElements(chosen, ['panel-1'])).toEqual({ editingPieceId: 'cab-3', selectedElementId: null, selectedCompartmentIds: [] })
     expect(reconcileElements(enterEditor('cab-3'), [])).toEqual(enterEditor('cab-3'))
   })
 
