@@ -92,6 +92,14 @@ export async function addItem(session, name) {
   await session.page.locator('.catalogue').getByRole('button', { name, exact: true }).click()
 }
 
+export async function setRoom(session, width, length) {
+  await goToStep(session, 'room')
+  for (const [id, value] of [['dim-room.width', width], ['dim-room.length', length]]) {
+    await field(session, id).fill(String(value))
+    await field(session, id).press('Enter')
+  }
+}
+
 export async function openMore(session) {
   const more = session.page.locator('.bar .button--disclosure')
   if ((await more.getAttribute('aria-expanded')) === 'false') {

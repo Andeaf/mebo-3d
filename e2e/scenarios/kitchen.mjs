@@ -6,6 +6,7 @@ import {
   goToStep,
   saveTo,
   selectFromPriceList,
+  setRoom,
   setWidth,
   total,
   undoButton,
@@ -22,14 +23,6 @@ async function expectNotice(session, text) {
     (shown) => shown.includes(text),
     `the notice "${text}"`
   )
-}
-
-async function setRoom(session, width, length) {
-  await goToStep(session, 'room')
-  for (const [id, value] of [['dim-room.width', width], ['dim-room.length', length]]) {
-    await field(session, id).fill(String(value))
-    await field(session, id).press('Enter')
-  }
 }
 
 async function addAll(session, names) {
@@ -191,4 +184,23 @@ export async function lKitchen(world) {
   await goToStep(session, 'price')
   await page.getByText('4000 × 590 mm').waitFor()
   await page.getByText('820 × 590 mm').waitFor()
+}
+
+export async function widthLabelTwice(world) {
+  const session = await world.openWithCabinet()
+  const { page } = session
+  await page.getByRole('button', { name: 'Vooraanzicht', exact: true }).click()
+  for (const attempt of [1, 2]) {
+    await page.getByRole('button', { name: 'Breedte 600 mm aanpassen' }).click()
+    await poll(
+      () =>
+        page.evaluate(() => {
+          const input = document.activeElement
+          return [input?.id, input?.selectionStart, input?.selectionEnd]
+        }),
+      ([id, from, to]) => id === 'dim-params.width' && from === 0 && to === 3,
+      `the width selected after click ${attempt}`
+    )
+    await page.keyboard.press('Escape')
+  }
 }

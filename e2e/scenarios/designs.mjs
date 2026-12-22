@@ -7,6 +7,7 @@ import {
   openMore,
   redoButton,
   saveTo,
+  setRoom,
   selectedName,
   setWidth,
   total,
@@ -85,7 +86,9 @@ export async function customPiece(world) {
 }
 
 export async function saveAndReopen(world) {
-  let session = await world.openWithCabinet()
+  let session = await world.open()
+  await setRoom(session, 6000, 5000)
+  await addItem(session, 'Onderkast')
   await setWidth(session, 850)
   await addEveryKind(session)
   await buildPiece(session)
