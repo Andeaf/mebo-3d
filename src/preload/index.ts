@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
+  ExportRequest,
+  ExportResult,
   MeboApi,
   MenuAction,
   MenuModel,
@@ -26,6 +28,10 @@ const api: MeboApi = {
     ipcRenderer.invoke('project:write', path, text),
   confirmUnsaved: (labels: UnsavedDialogLabels): Promise<UnsavedChoice> =>
     ipcRenderer.invoke('project:confirm-unsaved', labels),
+
+  savePdf: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:save-pdf', request),
+  saveCsv: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:save-csv', request),
+  printPdf: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:print', request),
 
   readRecovery: (): Promise<RecoveryReadResult> => ipcRenderer.invoke('recovery:read'),
   writeRecovery: (text: string): Promise<ProjectWriteResult> => ipcRenderer.invoke('recovery:write', text),

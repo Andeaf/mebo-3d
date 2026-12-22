@@ -41,6 +41,24 @@ export interface SaveDialogOptions {
   readonly filterName: string
 }
 
+export interface ExportRequest {
+  readonly suggestedName: string
+  readonly filterName: string
+  readonly content: string
+}
+
+export type ExportFailure = 'locked' | 'write' | 'render' | 'open'
+
+export type ExportResult =
+  | { readonly status: 'done'; readonly fileName: string }
+  | { readonly status: 'cancelled' }
+  | {
+      readonly status: 'failed'
+      readonly reason: ExportFailure
+      readonly fileName: string
+      readonly message: string
+    }
+
 export type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
 /** Translated strings for the native "unsaved changes" dialog. */
@@ -112,6 +130,10 @@ export interface MeboApi {
   readonly writeProjectFile: (path: string, text: string) => Promise<ProjectWriteResult>
   /** Native save / discard / cancel question; Cancel is the default and Escape. */
   readonly confirmUnsaved: (labels: UnsavedDialogLabels) => Promise<UnsavedChoice>
+
+  readonly savePdf: (request: ExportRequest) => Promise<ExportResult>
+  readonly saveCsv: (request: ExportRequest) => Promise<ExportResult>
+  readonly printPdf: (request: ExportRequest) => Promise<ExportResult>
 
   readonly readRecovery: () => Promise<RecoveryReadResult>
   readonly writeRecovery: (text: string) => Promise<ProjectWriteResult>
