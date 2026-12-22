@@ -30,6 +30,7 @@ import { kitchenSide, rightAlongWall, wallNormal } from './framing'
 import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
 import { visibleOnWall } from './labels'
 import { DimensionChains } from './DimensionChain'
+import { frontDragStep } from './frontDrag'
 import { MountingGizmo } from './MountingGizmo'
 import { ElementGizmo, type GizmoHandle } from './ElementGizmo'
 import { CabinetMesh, OpenPiece, SelectionOutline } from './PlacedCabinetMesh'
@@ -88,6 +89,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const enterPieceEditor = useAppStore((state) => state.enterPieceEditor)
   const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const moveSelected = useAppStore((state) => state.moveSelected)
+  const placeSelected = useAppStore((state) => state.placeSelected)
   const dropSelected = useAppStore((state) => state.dropSelected)
   const rotateSelected = useAppStore((state) => state.rotateSelected)
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
@@ -220,6 +222,27 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
     if (!dragging) {
       return
     }
+    const moveDragged = (drag: DragState, dropped: boolean): void => {
+      const { cabinetId, attemptedX, attemptedZ } = drag
+      if (drag.alongWall === null) {
+        ;(dropped ? dropSelected : moveSelected)(attemptedX, attemptedZ)
+        return
+      }
+      const { scene: current, gestureBase } = useAppStore.getState()
+      const step = frontDragStep({
+        base: gestureBase ?? current,
+        current,
+        cabinetId,
+        positionX: attemptedX,
+        positionZ: attemptedZ,
+        dropped
+      })
+      if (step === 'drag') {
+        moveSelected(attemptedX, attemptedZ)
+      } else if (step === 'place') {
+        placeSelected(attemptedX, attemptedZ)
+      }
+    }
     const onPointerMove = (event: PointerEvent): void => {
       const drag = dragRef.current
       if (drag === null) {
@@ -235,12 +258,12 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       if (drag.alongWall !== 'x') {
         drag.attemptedZ = point.z + drag.offsetZ
       }
-      moveSelected(drag.attemptedX, drag.attemptedZ)
+      moveDragged(drag, false)
     }
     const onPointerUp = (): void => {
       const drag = dragRef.current
       if (drag !== null) {
-        dropSelected(drag.attemptedX, drag.attemptedZ)
+        moveDragged(drag, true)
       }
       endGesture()
       finishDrag()
@@ -251,7 +274,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
     }
-  }, [dragging, moveSelected, dropSelected, endGesture, finishDrag])
+  }, [dragging, moveSelected, dropSelected, placeSelected, endGesture, finishDrag])
 
   // Keyboard: the map lives in keymap.ts. Undo/redo are store no-ops during
   // a gesture; Escape cancels a running drag before it means "leave the editor".

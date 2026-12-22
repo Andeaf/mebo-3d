@@ -70,6 +70,7 @@ export async function drawCalls(world) {
   console.log(`     draw calls per drawn frame: ${eight} with eight cabinets, ${nine} with nine; idle 0`)
   assert.ok(eight > 0, 'no frame was drawn')
   assert.ok(eight <= MAX_PER_FRAME, `${eight} draw calls per frame`)
+  assert.ok(nine > eight, 'the ninth cabinet was not drawn')
   assert.ok(nine - eight <= MAX_PER_EXTRA_CABINET, `${nine - eight} draw calls for one more cabinet`)
   await session.shot('eight-cabinets')
 }
