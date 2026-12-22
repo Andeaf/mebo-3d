@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -34,6 +34,9 @@ export async function poll(read, accept, what, timeoutMs = 8000) {
 }
 
 export async function launch({ userData, file, answers = {}, extraArgs = [] }) {
+  if (!existsSync(join(root, 'out', 'main', 'index.js'))) {
+    throw new Error('out/main/index.js is missing; run npx electron-vite build first')
+  }
   const env = { ...process.env, MEBO_E2E_USER_DATA: userData, MEBO_E2E_ANSWERS: JSON.stringify(answers) }
   delete env.ELECTRON_RUN_AS_NODE
   delete env.ELECTRON_RENDERER_URL
