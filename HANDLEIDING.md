@@ -38,6 +38,13 @@ projecten, je taalkeuze en je eigen prijslijst blijven bewaard — zie
 - **Maten en opties**: klik een kast aan; in de zijbalk pas je breedte,
   hoogte, diepte, legplanken, deuren en materiaal aan. **Dupliceren** zet
   een kopie ernaast, **Verwijderen** haalt de kast weg.
+- **Een maat typen**: typ het getal en druk op **Enter** (of klik ergens
+  anders); de waarde komt altijd bij de kast of het paneel waarvoor je hem
+  typte. **Esc** annuleert wat je typte. Een komma en een punt zijn
+  hetzelfde (`600,5` en `600.5`), `1.200` is 1200; maten worden afgerond op
+  hele millimeters. Is het geen getal of is het veld leeg, dan komt de oude
+  waarde terug en verandert er niets. Pijl omhoog/omlaag in een veld telt
+  1 mm op of af.
 - **Lades**: bij een ladekast kies je onder **Ondiepe lades bovenaan** hoeveel
   lage lades (bijvoorbeeld voor bestek) bovenaan komen en hoe hoog hun front
   is; de diepe lades eronder delen de rest. De onderkast met lade heeft één
@@ -97,7 +104,19 @@ projecten, je taalkeuze en je eigen prijslijst blijven bewaard — zie
   Een project is één `.mebo`-bestand. **Bestand → Recent geopend** onthoudt
   de laatste acht projecten. Dubbelklikken op een `.mebo`-bestand in de
   Verkenner opent het meteen in Mebo 3D. Sluit je het programma met
-  niet-opgeslagen wijzigingen, dan vraagt het eerst of je wilt opslaan.
+  niet-opgeslagen wijzigingen, dan vraagt het eerst of je wilt opslaan. Een
+  waarde die je nog aan het typen bent telt daarbij mee.
+- **Als het programma onverwacht stopt** (stroomstoring, computer
+  vastgelopen): Mebo 3D bewaart niet-opgeslagen werk zelf, ongeveer een
+  seconde na je laatste wijziging. Bij de volgende start vraagt het of je
+  daarmee wilt **Verdergaan** of het wilt **Weggooien**. Na Verdergaan staat
+  je werk er weer als niet-opgeslagen wijzigingen; **Opslaan** schrijft het
+  naar het oorspronkelijke bestand. Weggooien is definitief. Had je op een
+  ander project gedubbelklikt, dan komt eerst deze vraag; ga je verder, dan
+  vraagt het programma daarna of je dat werk wilt opslaan voordat het andere
+  project opent. Dit vervangt Opslaan niet: je `.mebo`-bestand verandert
+  alleen als je zelf opslaat. Kan het bewaarde werk niet gelezen worden, dan
+  start het programma gewoon en zegt een melding waar het bestand staat.
 
 ## Sneltoetsen
 
@@ -106,7 +125,8 @@ projecten, je taalkeuze en je eigen prijslijst blijven bewaard — zie
   pijltjes linksboven. Alles wat de tekening verandert kan terug: kasten
   toevoegen, verplaatsen, draaien, verwijderen, maten, ruimte, werkblad en
   elk paneel van een maatwerkstuk. Een sleep of een schuifregelaar telt als
-  één stap. Zit je in een tekstveld, dan geldt Ctrl+Z voor dat veld.
+  één stap. Het werkt ook vlak na een schuifregelaar of keuzelijst. Alleen
+  zolang je in een veld aan het typen bent, geldt Ctrl+Z voor die tekst.
 - **Pijltjestoetsen** schuiven de geselecteerde kast 1 mm over de vloer,
   met **Shift** 10 mm. Bij een hangende kast regelen **PgUp/PgDn** de
   ophanghoogte, en de groene pijl in het 3D-beeld doet hetzelfde met de
@@ -144,7 +164,10 @@ wordt bij de eerste start aangemaakt uit de prijslijst van de installer.
   meteen, ook voor het open project en voor bestaande projecten: een
   project bewaart geen prijzen, alleen maten en materialen. (Opnieuw
   starten werkt ook.)
-- Het bestand moet geldige JSON blijven. Bij een fout (een vergeten komma
+- Typ je per ongeluk een komma (`14,50`), dan worden er geen prijzen geladen
+  en noemt de melding de regel en wat er moet staan: "materials.json, regel
+  8: schrijf 14.50 in plaats van 14,50".
+- Het bestand moet geldige JSON blijven. Bij een andere fout (een vergeten komma
   of aanhalingsteken) toont het programma "Prijsdatabase kon niet geladen
   worden" in plaats van de prijzen; het bestand wordt dan niet aangeraakt.
   Herstel de fout en herlaad.

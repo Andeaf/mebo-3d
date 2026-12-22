@@ -136,6 +136,7 @@ npm run dev        # the desktop app with hot reload
 | `npm run dev` | Start the app with hot reload (electron-vite) |
 | `npm test` | Run the unit tests once (Vitest) |
 | `npm run test:watch` | Vitest in watch mode |
+| `npm run e2e` | Build, then drive the real app end to end in temporary data folders; screenshots in `e2e/screenshots/` |
 | `npm run typecheck` | `tsc --noEmit` for the web and the Node tsconfig |
 | `npm run build` | Typecheck + production build to `out/` |
 | `npm run dist` | Build + Windows installer → `release/Mebo-3D-Setup-<version>.exe` |
