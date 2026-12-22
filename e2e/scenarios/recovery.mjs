@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { poll } from '../harness.mjs'
+import { join } from 'node:path'
+import { poll, root } from '../harness.mjs'
 import {
   addItem,
   cabinetPositions,
@@ -9,6 +10,7 @@ import {
   expectTitle,
   field,
   openMore,
+  pressPoint,
   readJson,
   setWidth,
   sleep,
@@ -35,9 +37,7 @@ async function crash(world, width, options) {
     await addItem(session, 'Onderkast')
   }
   if (options?.file !== undefined) {
-    await sleep(400)
-    const [at] = await cabinetPositions(session)
-    await session.page.mouse.click(...at)
+    await cabinetPositions(session)
   }
   await setWidth(session, width)
   await world.recoveryWidth(width)
@@ -128,11 +128,19 @@ export async function recoveryRemovedWhenClean(world) {
   assert.ok(!existsSync(world.recovery), 'closed without saving')
 }
 
+const AUTOSAVE_DELAY_MS = Number(
+  /AUTOSAVE_DELAY_MS = (\d+)/.exec(readFileSync(join(root, 'src/state/recoveryAutosave.ts'), 'utf-8'))[1]
+)
+
+const recoveryAfterAutosaveIsDue = (session) =>
+  session.page.evaluate(async (dueMs) => {
+    await new Promise((done) => setTimeout(done, dueMs))
+    return (await window.api.readRecovery()).text
+  }, AUTOSAVE_DELAY_MS + 1)
+
 export async function noRecoveryDuringDrag(world) {
   const session = await world.openWithCabinet()
   const { page } = session
-  const [at] = await cabinetPositions(session)
-  await page.mouse.click(...at)
   await setWidth(session, 650)
   await world.recoveryWidth(650)
   const before = readFileSync(world.recovery)
@@ -140,10 +148,10 @@ export async function noRecoveryDuringDrag(world) {
   await openMore(session)
   const from = await fromLeft.inputValue()
   await page.keyboard.press('Escape')
-  await page.mouse.move(...at)
+  const at = await pressPoint(session, 'cab-1')
   await page.mouse.down()
   await page.mouse.move(at[0] + 120, at[1] + 60, { steps: 10 })
-  await sleep(1800)
+  assert.equal(await recoveryAfterAutosaveIsDue(session), String(before))
   await openMore(session)
   await field(session, 'dim-params.height').waitFor()
   assert.notEqual((await fromLeft.count()) === 0 ? null : await fromLeft.inputValue(), from)

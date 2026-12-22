@@ -129,49 +129,60 @@ export async function saveTo(session, path, name) {
   return readJson(path)
 }
 
-const selectionBar = (session) => session.page.locator('.bar[data-cabinet-id]')
-const isSelected = async (session) => (await selectionBar(session).count()) > 0
+export const selectionBar = (session) => session.page.locator('.bar[data-cabinet-id]')
 export const selectedId = (session) => selectionBar(session).getAttribute('data-cabinet-id')
 export const selectedName = (session) => session.page.locator('.bar__name strong').innerText()
 
-async function emptyFloor(session, box) {
-  for (const gy of [0.8, 0.76, 0.84, 0.72]) {
-    for (const gx of [0.5, 0.56, 0.44]) {
-      const at = [box.x + box.width * gx, box.y + box.height * gy]
-      await session.page.mouse.click(...at)
-      if (!(await isSelected(session))) {
-        return at
-      }
-    }
-  }
-  return null
+const STILL_FRAMES = 6
+
+export async function labelAt(session, id) {
+  const label = session.page.locator(`[data-width="${id}"]`)
+  await label.waitFor()
+  return label.evaluate(
+    (element, frames) =>
+      new Promise((done) => {
+        let earlier = null
+        let still = 0
+        const look = () => {
+          const { x, y, width } = element.getBoundingClientRect()
+          const now = [x + width / 2, y]
+          still = earlier !== null && now.every((value, axis) => value === earlier[axis]) ? still + 1 : 0
+          earlier = now
+          if (still === frames) {
+            done(now)
+          } else {
+            requestAnimationFrame(look)
+          }
+        }
+        look()
+      }),
+    STILL_FRAMES
+  )
 }
 
-async function scanForCabinets(session, box, empty) {
+export async function pressPoint(session, id) {
   const { page } = session
-  const hits = new Map()
-  for (let gx = 0.2; gx < 0.85; gx += 0.04) {
-    for (const gy of [0.5, 0.56, 0.62]) {
-      const at = [box.x + box.width * gx, box.y + box.height * gy]
-      await page.mouse.click(...at)
-      if (await isSelected(session)) {
-        const id = await selectedId(session)
-        if (!hits.has(id)) {
-          hits.set(id, at)
-        }
-        await page.mouse.click(...empty)
-      }
+  const canvas = await page.locator('canvas').boundingBox()
+  const [x, labelY] = await labelAt(session, id)
+  const heights = await page.evaluate(
+    ([px, ys]) => ys.filter((y) => document.elementFromPoint(px, y)?.tagName === 'CANVAS'),
+    [x, Array.from({ length: 38 }, (_, index) => canvas.y + canvas.height * (0.12 + index * 0.02))]
+  )
+  heights.sort((a, b) => Math.abs(a - labelY) - Math.abs(b - labelY))
+  for (const y of heights) {
+    await page.mouse.click(x, y)
+    if ((await selectionBar(session).count()) > 0 && (await selectedId(session)) === id) {
+      return [x, y]
     }
   }
-  return [...hits.values()]
+  return assert.fail(`${id} is not in the view`)
 }
 
 export async function cabinetPositions(session, count = 1) {
-  const box = await session.page.locator('canvas').boundingBox()
-  const empty = await poll(() => emptyFloor(session, box), (at) => at !== null, 'the 3D view to take a click')
-  return poll(
-    () => scanForCabinets(session, box, empty),
-    (spots) => spots.length === count,
-    `${count} cabinets in the 3D view`
-  )
+  const spots = []
+  for (let number = count; number > 0; number -= 1) {
+    await selectFromPriceList(session, number)
+    spots.unshift(await pressPoint(session, `cab-${number}`))
+  }
+  return spots
 }

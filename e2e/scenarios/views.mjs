@@ -4,8 +4,11 @@ import {
   addItem,
   expectTitle,
   goToStep,
+  labelAt,
+  pressPoint,
   saveTo,
   selectedId,
+  selectionBar,
   selectFromPriceList,
   setPlinth,
   sleep,
@@ -15,48 +18,8 @@ import {
 
 const showView = (session, name) => session.page.getByRole('button', { name, exact: true }).click()
 const placesOf = (document) => document.scene.cabinets.map(({ positionX }) => positionX)
-const bar = (session) => session.page.locator('.bar[data-cabinet-id]')
-
-async function redrawn(session) {
-  await sleep(300)
-  await session.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-}
-
-async function labelAt(session, id) {
-  let earlier = null
-  return poll(
-    async () => {
-      await redrawn(session)
-      const box = await session.page.locator(`[data-width="${id}"]`).boundingBox()
-      const now = [box.x + box.width / 2, box.y]
-      const still = earlier !== null && now.every((value, axis) => Math.abs(value - earlier[axis]) < 0.5)
-      earlier = now
-      return still ? now : null
-    },
-    (place) => place !== null,
-    `the width label of ${id} to come to rest`
-  )
-}
 
 const labelX = async (session, id) => (await labelAt(session, id))[0]
-
-async function pressPoint(session, id) {
-  const { page } = session
-  const canvas = await page.locator('canvas').boundingBox()
-  const x = await labelX(session, id)
-  for (let part = 0.86; part > 0.1; part -= 0.02) {
-    const y = canvas.y + canvas.height * part
-    const covered = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName !== 'CANVAS', [x, y])
-    if (covered) {
-      continue
-    }
-    await page.mouse.click(x, y)
-    if ((await bar(session).count()) > 0 && (await selectedId(session)) === id) {
-      return [x, y]
-    }
-  }
-  return assert.fail(`${id} is not in the view`)
-}
 
 async function dragBy(session, id, mm, pixelsPerMm, release) {
   const { mouse } = session.page
@@ -129,7 +92,7 @@ export async function deleteAndDuplicateKeys(world) {
   assert.deepEqual(widthsOf(await save('Vier')), [600, 800, 600, 600])
   await page.keyboard.press('Delete')
   assert.deepEqual(widthsOf(await save('Drie')), [600, 800, 600])
-  assert.equal(await bar(session).count(), 0)
+  assert.equal(await selectionBar(session).count(), 0)
   await page.keyboard.press('Delete')
   await page.keyboard.press('Control+z')
   assert.deepEqual(widthsOf(await save('Terug')), [600, 800, 600, 600])
@@ -176,7 +139,6 @@ export async function priceStepHidesTheDrawing(world) {
     const shown = await poll(() => shownLabels(session), (labels) => labels.length >= wanted, `the labels in ${view}`)
     await goToStep(session, 'price')
     await session.page.locator('.cabinet-list__row').first().waitFor()
-    await redrawn(session)
     await session.shot(`price-from-${view.toLowerCase()}`)
     assert.deepEqual(await shownLabels(session), [], `${view} is still drawn over the price`)
     await goToStep(session, 'cabinets')
