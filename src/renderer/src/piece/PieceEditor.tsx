@@ -10,6 +10,7 @@ import {
   removeDrawer,
   removePanel,
   resizeEnvelope,
+  withMountingHeight,
   CUSTOM_DRAWER_LIMITS,
   CUSTOM_PIECE_KIND,
   CUSTOM_PIECE_LIMITS,
@@ -64,7 +65,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
     updateSelectedDesign({ kind: CUSTOM_PIECE_KIND, spec: commitPieceEdit(spec, next) }, coalesceKey)
 
   const addPreset = (preset: (typeof PANEL_PRESETS)[number]): void => {
-    const change = addPresetPanel(spec, preset)
+    const change = addPresetPanel(spec, preset, selectedElementId)
     if (change !== null) {
       onSpec(change.spec)
       selectElement(change.panelId)
@@ -187,7 +188,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
               value={spec.mountingHeightMm}
               min={1}
               max={limits.mountingHeightMm.max}
-              onChange={(mountingHeightMm) => onSpec({ ...spec, mountingHeightMm }, 'mountingHeightMm')}
+              onChange={(mountingHeightMm) => onSpec(withMountingHeight(spec, mountingHeightMm), 'mountingHeightMm')}
             />
           )}
         </div>

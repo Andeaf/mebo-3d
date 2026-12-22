@@ -386,11 +386,10 @@ describe('clamping', () => {
     expect(validateCustomPieceSpec(pushed)).toEqual([])
   })
 
-  it('is idempotent and rounds to whole millimetres', () => {
+  it('is idempotent and leaves every value within its limits as it is', () => {
     const spec = withPanels(panel({ lengthMm: 999.6, originMm: { x: 10.4, y: 20, z: 30 } }))
     const once = clampCustomPieceSpec(spec)
-    expect(once.panels[0].lengthMm).toBe(1000)
-    expect(once.panels[0].originMm.x).toBe(10)
+    expect(once).toEqual(spec)
     expect(clampCustomPieceSpec(once)).toEqual(once)
   })
 })
