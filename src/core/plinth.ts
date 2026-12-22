@@ -12,7 +12,7 @@ export const PLINTH_LIMITS = {
 export const PLINTH_SETBACK_MM = 50
 export const PLINTH_THICKNESS_MM = 18
 
-export const DEFAULT_PLINTH_HEIGHT_MM = 0
+export const DEFAULT_PLINTH_HEIGHT_MM = 100
 export const DEFAULT_PLINTH_MATERIAL_ID = 'melamine-white-18'
 
 export function createDefaultPlinthSettings(): PlinthSettings {
