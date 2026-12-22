@@ -1,4 +1,11 @@
-import type { EdgeBanding, HardwareItem, Panel, PanelEdgeId } from '../panel'
+import {
+  turnGrain,
+  type EdgeBanding,
+  type FrontGrain,
+  type HardwareItem,
+  type Panel,
+  type PanelEdgeId
+} from '../panel'
 import {
   BACK_THICKNESS_MM,
   CARCASS_THICKNESS_MM,
@@ -82,6 +89,12 @@ export interface DrawerOpening {
   readonly carcassDepthMm: number
 }
 
+export interface DrawerOptions {
+  readonly cut?: (mm: number) => number
+  readonly frontGrain?: FrontGrain
+  readonly handle?: boolean
+}
+
 export interface DrawerMaterials {
   readonly frontMaterialId: string
   /** Box sides, box front and box back. */
@@ -131,45 +144,50 @@ export function drawerNumberOfPart(panelId: string): number | null {
 }
 
 /** Drawer opening → the front and the box's five parts, plus one slide pair and one handle. */
-export function buildDrawer(opening: DrawerOpening, materials: DrawerMaterials): DrawerBuild {
+export function buildDrawer(
+  opening: DrawerOpening,
+  materials: DrawerMaterials,
+  { cut = (mm) => mm, frontGrain = 'vertical', handle = true }: DrawerOptions = {}
+): DrawerBuild {
   const t = CARCASS_THICKNESS_MM
   const { number, front } = opening
-  const frontHeight = front.heightMm
-  const frontBottomY = front.bottomMm
+  const frontWidth = cut(front.widthMm)
+  const frontHeight = cut(front.heightMm)
+  const frontBottomY = front.bottomMm + (front.heightMm - frontHeight) / 2
   const band = (edges: readonly PanelEdgeId[]): EdgeBanding => ({
     materialId: materials.edgeBandMaterialId,
     edges
   })
 
   const boxDepth = drawerSlideLengthMm(opening.carcassDepthMm)
-  const boxOuterWidth = opening.bayWidthMm - 2 * DRAWER_SLIDE_CLEARANCE_MM
-  const boxInnerWidth = boxOuterWidth - 2 * t
-  const sideHeight = drawerBoxSideHeightMm(frontHeight)
+  const boxOuterWidth = cut(opening.bayWidthMm - 2 * DRAWER_SLIDE_CLEARANCE_MM)
+  const boxInnerWidth = cut(boxOuterWidth - 2 * t)
+  const sideHeight = cut(drawerBoxSideHeightMm(frontHeight))
   const boxBottomY = frontBottomY + DRAWER_BOX_LIFT_MM
   const boxCenterY = boxBottomY + sideHeight / 2
   // The box runs forward from the rear clearance to the carcass front face.
   const boxFrontZ = opening.carcassDepthMm
   const boxRearZ = boxFrontZ - boxDepth
 
-  const panels: Panel[] = [
-    {
-      id: `drawer-front-${number}`,
-      role: 'drawer-front',
-      materialId: materials.frontMaterialId,
-      lengthMm: frontHeight,
-      widthMm: front.widthMm,
-      thicknessMm: DOOR_THICKNESS_MM,
-      edgeBanding: band(['length-1', 'length-2', 'width-1', 'width-2']),
-      box: {
-        center: {
-          x: front.centerXMm,
-          y: frontBottomY + frontHeight / 2,
-          z: opening.carcassDepthMm + DOOR_THICKNESS_MM / 2
-        },
-        size: { x: front.widthMm, y: frontHeight, z: DOOR_THICKNESS_MM }
-      }
-    }
-  ]
+  const frontPanel: Panel = {
+    id: `drawer-front-${number}`,
+    role: 'drawer-front',
+    materialId: materials.frontMaterialId,
+    lengthMm: frontHeight,
+    widthMm: frontWidth,
+    thicknessMm: DOOR_THICKNESS_MM,
+    edgeBanding: band(['length-1', 'length-2', 'width-1', 'width-2']),
+    box: {
+      center: {
+        x: front.centerXMm,
+        y: frontBottomY + frontHeight / 2,
+        z: opening.carcassDepthMm + DOOR_THICKNESS_MM / 2
+      },
+      size: { x: frontWidth, y: frontHeight, z: DOOR_THICKNESS_MM }
+    },
+    ...(handle ? {} : { noHandle: true as const })
+  }
+  const panels: Panel[] = [frontGrain === 'horizontal' ? turnGrain(frontPanel, 'x') : frontPanel]
 
   // Box sides run the full box depth; top edge banded.
   for (const [side, centerX] of [
@@ -212,7 +230,7 @@ export function buildDrawer(opening: DrawerOpening, materials: DrawerMaterials):
   }
 
   // HDF bottom, grooved into all four box parts (hence the extra 6 mm per side).
-  const bottomWidth = boxInnerWidth + 2 * DRAWER_BOTTOM_GROOVE_MM
+  const bottomWidth = cut(boxInnerWidth + 2 * DRAWER_BOTTOM_GROOVE_MM)
   const bottomDepth = boxDepth - 2 * t + 2 * DRAWER_BOTTOM_GROOVE_MM
   panels.push({
     id: `drawer-${number}-box-bottom`,
@@ -236,7 +254,7 @@ export function buildDrawer(opening: DrawerOpening, materials: DrawerMaterials):
     panels,
     hardware: [
       { materialId: DRAWER_SLIDE_MATERIAL_ID, quantity: 1 },
-      { materialId: HANDLE_MATERIAL_ID, quantity: 1 }
+      ...(handle ? [{ materialId: HANDLE_MATERIAL_ID, quantity: 1 }] : [])
     ]
   }
 }
