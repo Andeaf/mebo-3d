@@ -5,6 +5,7 @@ import { pushRecent, removeRecent } from '@state/recentProjects'
 import { isProjectDirty, useAppStore } from '@state/store'
 import { useT, type Translate } from '../i18n'
 import { commitPendingField } from '../panels/pendingField'
+import { savedPieces } from '../savedPieces/savedPieces'
 import { stopRecovery } from './recovery'
 
 /**
@@ -128,7 +129,9 @@ function buildCommands(t: Translate): ProjectCommands {
       return false
     }
     try {
-      loadProject(parseProject(result.text), path)
+      const document = parseProject(result.text)
+      loadProject(document, path)
+      savedPieces.getState().projectOpened(document.scene.cabinets)
     } catch (error) {
       setProjectError(`${t('project.openError')} ${messageOf(error)}`)
       return false

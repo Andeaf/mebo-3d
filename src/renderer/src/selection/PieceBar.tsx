@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { drawerNumberOf, panelBoxSize, panelNumberOf, type CustomPieceSpec } from '@core/customPiece'
 import { useAppStore } from '@state/store'
 import { useT, type Translate } from '../i18n'
+import { finishPiece } from '../savedPieces/savedPieces'
 
 interface NamedSize {
   readonly name: string
@@ -32,7 +33,6 @@ export function PieceBar({ spec }: { readonly spec: CustomPieceSpec }): ReactEle
   const selectedElementId = useAppStore((state) => state.editor.selectedElementId)
   const showDimensions = useAppStore((state) => state.showDimensions)
   const toggleDimensions = useAppStore((state) => state.toggleDimensions)
-  const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const { name, size } = shownElement(t, spec, selectedElementId)
 
   return (
@@ -47,7 +47,7 @@ export function PieceBar({ spec }: { readonly spec: CustomPieceSpec }): ReactEle
         <button type="button" className="button" aria-pressed={showDimensions} onClick={toggleDimensions}>
           {t('toolbar.dimensions')}
         </button>
-        <button type="button" className="button button--primary" onClick={exitPieceEditor}>
+        <button type="button" className="button button--primary" onClick={finishPiece}>
           {t('piece.done')}
         </button>
       </div>

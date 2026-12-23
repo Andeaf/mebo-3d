@@ -34,6 +34,7 @@ import { usePlinths, useWorktops } from '@state/selectors'
 import { useAppStore } from '@state/store'
 import { PieceIn3D } from '../compartment/PieceIn3D'
 import { useT } from '../i18n'
+import { finishPiece } from '../savedPieces/savedPieces'
 import { isFieldPending } from '../panels/pendingField'
 import { CameraRig } from './CameraRig'
 import { kitchenSide, rightAlongWall, wallNormal } from './framing'
@@ -96,7 +97,6 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const selectCabinet = useAppStore((state) => state.selectCabinet)
   const selectElement = useAppStore((state) => state.selectElement)
   const enterPieceEditor = useAppStore((state) => state.enterPieceEditor)
-  const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const moveSelected = useAppStore((state) => state.moveSelected)
   const dropSelected = useAppStore((state) => state.dropSelected)
   const rotateSelected = useAppStore((state) => state.rotateSelected)
@@ -394,7 +394,7 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
           } else if (useAppStore.getState().editor.selectedCompartmentIds.length > 0) {
             selectCompartment(null)
           } else {
-            exitPieceEditor()
+            finishPiece()
           }
           break
       }
@@ -406,7 +406,6 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
     redo,
     rotateSelected,
     toggleDimensions,
-    exitPieceEditor,
     selectCompartment,
     cancelDrag,
     updateSelectedDesign,

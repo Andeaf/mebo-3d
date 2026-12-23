@@ -14,6 +14,7 @@ import {
   NewerSavedPiecesError,
   parseSavedPieces,
   pieceContent,
+  searchPieces,
   serializeSavedPieces,
   uniqueName,
   type FinishedPiece,
@@ -287,5 +288,17 @@ describe('a change that arrives in the main process', () => {
     expect(() => decodeSavedPieceChange({ type: 'clear' })).toThrow(/change\.type/)
     const wide = finished('a', compartments({ widthMm: 9000 }))
     expect(() => decodeSavedPieceChange({ type: 'put', piece: wide })).toThrow(/widthMm/)
+  })
+})
+
+describe('searching', () => {
+  const list = [entry('a', 'Bibliotecă hol', DAY(1)), entry('b', 'Dulap hol', DAY(1)), entry('c', 'Kast', DAY(1))]
+
+  it('finds every word, without looking at capitals or accents', () => {
+    expect(searchPieces(list, ' ')).toBe(list)
+    expect(names(searchPieces(list, 'BIBLIOTECA'))).toEqual(['Bibliotecă hol'])
+    expect(names(searchPieces(list, 'hol'))).toEqual(['Bibliotecă hol', 'Dulap hol'])
+    expect(names(searchPieces(list, 'hol dul'))).toEqual(['Dulap hol'])
+    expect(searchPieces(list, 'tafel')).toEqual([])
   })
 })

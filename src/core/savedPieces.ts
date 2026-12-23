@@ -358,3 +358,17 @@ export function decodeSavedPieceChange(raw: unknown): SavedPieceChange {
       return { type, entry: decodeEntry(record.entry, 'change.entry') }
   }
 }
+
+function searchable(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+}
+
+export function searchPieces(pieces: readonly SavedPiece[], query: string): readonly SavedPiece[] {
+  const words = searchable(query).split(/\s+/).filter((word) => word !== '')
+  return words.length === 0
+    ? pieces
+    : pieces.filter(({ name }) => words.every((word) => searchable(name).includes(word)))
+}

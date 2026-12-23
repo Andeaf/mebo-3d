@@ -53,6 +53,7 @@ import {
 import { isLegalAt } from '@core/rowFrame'
 import { clampPlinthSettings, type PlinthSettings } from '@core/plinth'
 import type { ProjectDocument } from '@core/project'
+import type { SavedPiece } from '@core/savedPieces'
 import type { MaterialRepository } from '@core/repository/MaterialRepository'
 import { type RoomDesign, type WallId } from '@core/room'
 import {
@@ -218,6 +219,7 @@ interface AppState {
   openStarters: () => void
   closeStarters: () => void
   addCompartmentPiece: (starter: PieceStarter, name: string) => void
+  addPieceCopy: (copy: Pick<SavedPiece, 'design' | 'frontMaterialId'>) => void
   setPieceView: (view: PieceView) => void
   togglePieceDoors: () => void
   selectCompartment: (id: string | null, add?: boolean) => void
@@ -972,6 +974,9 @@ export const useAppStore = create<AppState>((set) => ({
       const addedId = added.selectedCabinetId
       return typeof addedId !== 'string' ? added : { ...added, ...openEditor(addedId, design) }
     }),
+
+  addPieceCopy: ({ design, frontMaterialId }) =>
+    set((state) => (isEditing(state.editor) ? {} : addDesign(state, design, { frontMaterialId }))),
 
   setPieceView: (pieceView) => set({ pieceView }),
 

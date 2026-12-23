@@ -1,20 +1,35 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { flushSync } from 'react-dom'
 import { createStarterSpec, PIECE_STARTERS } from '@core/compartment/starters'
 import { useAppStore } from '@state/store'
 import { StarterDrawing } from '../catalogue/KindDrawing'
 import { useT } from '../i18n'
+import { savedPieces } from '../savedPieces/savedPieces'
+import { SavedPiecesList } from '../savedPieces/SavedPiecesList'
 import { ChevronIcon } from '../shell/icons'
 import { useEscape } from './useEscape'
 
 export function Starters(): ReactElement {
   const t = useT()
   const [more, setMore] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
+  const listButtonRef = useRef<HTMLButtonElement | null>(null)
   const firstRef = useRef<HTMLButtonElement | null>(null)
   const closeStarters = useAppStore((state) => state.closeStarters)
   const addCompartmentPiece = useAppStore((state) => state.addCompartmentPiece)
   const addCustomPiece = useAppStore((state) => state.addCustomPiece)
-  useEscape(true, () => (more ? setMore(false) : closeStarters()))
-  useEffect(() => firstRef.current?.focus({ preventScroll: true }), [])
+  const closeList = (): void => {
+    flushSync(() => setListOpen(false))
+    listButtonRef.current?.focus({ preventScroll: true })
+  }
+  useEscape(true, () => (listOpen ? closeList() : more ? setMore(false) : closeStarters()))
+  useEffect(() => {
+    firstRef.current?.focus({ preventScroll: true })
+    void savedPieces.getState().read()
+  }, [])
+  if (listOpen) {
+    return <SavedPiecesList onClose={closeList} />
+  }
   return (
     <section className="step" aria-labelledby="starters-title">
       <div className="part-panel__head">
@@ -47,6 +62,10 @@ export function Starters(): ReactElement {
           )
         })}
       </div>
+      <button ref={listButtonRef} type="button" className="button button--wide" onClick={() => setListOpen(true)}>
+        {t('savedPieces.title')}
+        <ChevronIcon to="right" />
+      </button>
       <button
         type="button"
         className="button button--wide"
