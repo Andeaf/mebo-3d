@@ -420,6 +420,50 @@ function migrateToCurrent(document: unknown, from: number): unknown {
   return current
 }
 
+export interface LooseDesign {
+  readonly design: unknown
+  readonly frontMaterialId: unknown
+}
+
+export const OLDEST_LOOSE_DESIGN_SCHEMA = 6
+
+const LOOSE_DESIGN_SCENE = {
+  room: { widthMm: 4000, lengthMm: 3000, wallHeightMm: 2600 },
+  worktop: { enabled: true, materialId: 'worktop-hpl-38', frontOverhangMm: 30 },
+  frontMaterialId: V4_FRONT_MATERIAL_ID,
+  plinth: V4_PLINTH
+} as const
+
+export function migrateLooseDesigns(entries: readonly LooseDesign[], from: number): readonly LooseDesign[] {
+  if (from === PROJECT_SCHEMA_VERSION) {
+    return entries
+  }
+  const migrated = migrateToCurrent(
+    {
+      schemaVersion: from,
+      metadata: { projectName: '', createdAt: '', modifiedAt: '', appVersion: '' },
+      scene: {
+        ...LOOSE_DESIGN_SCENE,
+        cabinets: entries.map(({ design, frontMaterialId }, index) => ({
+          id: `cab-${index + 1}`,
+          design,
+          positionX: 0,
+          positionZ: 0,
+          rotationDeg: 0,
+          frontMaterialId,
+          ...(from < 8 ? {} : { pieceId: `${index + 1}` })
+        }))
+      }
+    },
+    from
+  )
+  const scene = requireRecord(requireRecord(migrated, 'project file').scene, 'scene')
+  return requireArray(scene.cabinets, 'scene.cabinets').map((cabinet, index) => {
+    const { design, frontMaterialId } = requireRecord(cabinet, `scene.cabinets[${index}]`)
+    return { design, frontMaterialId }
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Serialize
 
