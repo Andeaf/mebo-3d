@@ -74,7 +74,8 @@ function holdOpen(path) {
   )
 }
 
-const readsWithoutPrice = (text) => !text.includes('\uFFFD') && !text.includes('€') && !/prijs/i.test(text)
+const showsPrice = (text) => text.includes('€') || /prijs/i.test(text)
+const readsWithoutPrice = (text, drawn) => !text.includes('\uFFFD') && !showsPrice(text) && !showsPrice(drawn)
 
 function pdfWith(content) {
   const cmap = 'beginbfchar <0001> <0032> <0002> <004C> <0003> <20AC> endbfchar'
@@ -91,20 +92,22 @@ function pdfWith(content) {
 }
 
 export async function pdfReader() {
-  const read = (shown) => pdfPages(pdfWith(`BT /F1 9 Tf ${shown} ET`))[0].trim()
+  const read = (shown, options) => pdfPages(pdfWith(`BT /F1 9 Tf ${shown} ET`), options)[0].trim()
+  const accepted = (shown) => readsWithoutPrice(read(shown), read(shown, { drawn: true }))
   const span = (text, codes) => `/Span<</ActualText ${text} >> BDC ${codes} Tj EMC`
   assert.equal(read(`<0001> Tj ${span('<FEFF00D7>', '<0009>')} <0002> Tj`), '2×L')
   assert.equal(read(`/P <</MCID 0 >>BDC <0001> Tj ${span('(\\(x\\)\\053)', '<00090009>')} <0002> Tj EMC`), '2(x)+L')
-  assert.ok(readsWithoutPrice(read(`<0001> Tj ${span('<FEFF00D7>', '<0009>')}`)))
+  assert.ok(accepted(`<0001> Tj ${span('<FEFF00D7>', '<0009>')}`))
   for (const shown of [
     '<0003> Tj',
     span('<FEFF20AC>', '<0009>'),
     span('(Prijs)', '<0009>'),
+    span('(E)', '<0003>'),
     '<0009> Tj',
     span('()', '<0009>'),
     `/P <</MCID 0 >>BDC <0009> Tj EMC`
   ]) {
-    assert.ok(!readsWithoutPrice(read(shown)), shown)
+    assert.ok(!accepted(shown), shown)
   }
 }
 
@@ -136,11 +139,12 @@ export async function cutListExport(world) {
   const [asked] = (await session.calls()).filter((call) => call.kind === 'save')
   assert.ok(asked.options.defaultPath.endsWith(`${PROJECT} - Zaaglijst.pdf`), asked.options.defaultPath)
   const pages = pdfPages(readFileSync(world.file('lijst.pdf'))).map(flat)
+  const drawn = pdfPages(readFileSync(world.file('lijst.pdf')), { drawn: true }).map(flat)
   assert.ok(pages.length > 1, `${pages.length} pages`)
   pages.forEach((text, index) => {
     assert.match(text, new RegExp(`pagina ${index + 1} van ${pages.length}`))
     assert.ok(text.includes(PROJECT) && text.includes(today()), `name and date on page ${index + 1}`)
-    assert.ok(readsWithoutPrice(text), `no price on page ${index + 1}`)
+    assert.ok(readsWithoutPrice(text, drawn[index]), `no price on page ${index + 1}`)
   })
   assert.ok(pages.every((text) => text.includes(UNCONFIRMED)), 'the warning is on every page')
   const whole = pages.join(' ')

@@ -86,7 +86,7 @@ function stringOf(token) {
 const TOKENS =
   /\/ActualText\s*(<[0-9A-Fa-f]*>|\((?:\\[\s\S]|[^\\)])*\))|\/(\S+) [\d.]+ Tf|<[0-9A-Fa-f]+>|\b(?:BT|BDC|BMC|EMC)\b/g
 
-function textOf(content, fonts) {
+function textOf(content, fonts, drawn) {
   let font = null
   let text = ''
   let actual = ''
@@ -99,7 +99,7 @@ function textOf(content, fonts) {
       actual = ''
     } else if (token === 'EMC') {
       const span = marked.pop()
-      if (span !== undefined && span.actual !== '') {
+      if (!drawn && span !== undefined && span.actual !== '') {
         text = text.slice(0, span.from) + span.actual
       }
     } else if (token === 'BT') {
@@ -114,7 +114,7 @@ function textOf(content, fonts) {
   return text
 }
 
-export function pdfPages(bytes) {
+export function pdfPages(bytes, { drawn = false } = {}) {
   const objects = objectsOf(bytes.toString('latin1'))
   const root = [...objects.values()].find(({ dictionary }) => /\/Type\s*\/Catalog/.test(dictionary))
   const pagesOf = (id) => {
@@ -125,6 +125,6 @@ export function pdfPages(bytes) {
       : [...kids[1].matchAll(/(\d+) 0 R/g)].flatMap(([, kid]) => pagesOf(kid))
   }
   return pagesOf(refIn(root.dictionary, 'Pages')).map((page) =>
-    textOf(objects.get(refIn(page, 'Contents')).data, fontsOf(objects, page))
+    textOf(objects.get(refIn(page, 'Contents')).data, fontsOf(objects, page), drawn)
   )
 }
