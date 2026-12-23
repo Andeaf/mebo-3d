@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { poll, screenshotDir } from '../harness.mjs'
 import { pdfPages } from '../pdfText.mjs'
+import { setContentSize } from '../pieces.mjs'
 import { addItem, addPanelPiece, expectTitle, field, goToStep, setPlinth, setRoom, sleep, total } from '../world.mjs'
 
 const EIGHT = fileURLToPath(new URL('../fixtures/eight-cabinets.mebo', import.meta.url))
@@ -243,19 +244,6 @@ export async function cutListFailures(world) {
 
 const SIZES = { '1280x720': [1266, 657], minimum: [1086, 637] }
 const TABS = { NL: 'Zaaglijst', EN: 'Cutting list', RO: 'Listă de debitare' }
-
-async function setContentSize(session, [width, height]) {
-  await session.app.evaluate(({ BrowserWindow }, size) => {
-    const [window] = BrowserWindow.getAllWindows()
-    window.setMinimumSize(400, 400)
-    window.setContentSize(...size)
-  }, [width, height])
-  await poll(
-    () => session.page.evaluate(() => [window.innerWidth, window.innerHeight]),
-    ([w, h]) => Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2,
-    `the window to be ${width} x ${height}`
-  )
-}
 
 const problems = (page) =>
   page.evaluate(() => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { poll } from '../harness.mjs'
-import { startWith } from '../pieces.mjs'
+import { setContentSize, startWith } from '../pieces.mjs'
 import {
   addItem,
   expectTitle,
@@ -30,22 +30,6 @@ async function expectText(session, text) {
     async () => (await notice(session).allInnerTexts()).join(''),
     (shown) => shown.includes(text),
     `the notice "${text}"`
-  )
-}
-
-async function smallWindow(session) {
-  await poll(
-    async () => {
-      await session.app.evaluate(({ BrowserWindow }, [width, height]) => {
-        const [window] = BrowserWindow.getAllWindows()
-        window.setMinimumSize(400, 400)
-        window.setContentSize(width, height)
-      }, CONTENT)
-      await sleep(300)
-      return session.page.evaluate(() => [window.innerWidth, window.innerHeight])
-    },
-    ([width, height]) => Math.abs(width - CONTENT[0]) <= 2 && Math.abs(height - CONTENT[1]) <= 2,
-    'the small window'
   )
 }
 
@@ -79,7 +63,7 @@ async function inThreeLanguages(session, name) {
 
 async function kitchen(world, units, uppers) {
   const session = await world.open()
-  await smallWindow(session)
+  await setContentSize(session, CONTENT)
   await setPlinth(session, 100)
   for (const name of units) {
     await addItem(session, name)
@@ -192,7 +176,7 @@ export async function benchStaysOnWall(world) {
 export async function pieceRefusals(world) {
   const session = await world.open()
   const { page } = session
-  await smallWindow(session)
+  await setContentSize(session, CONTENT)
   await addItem(session, 'Onderkast')
   await startWith(session, 'Tv-meubel')
   await page.getByRole('button', { name: 'Klaar', exact: true }).click()

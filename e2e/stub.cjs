@@ -1,4 +1,4 @@
-const { app, dialog, ipcMain, shell } = require('electron')
+const { app, dialog, ipcMain, screen, shell } = require('electron')
 const { mkdirSync } = require('node:fs')
 const { join, resolve } = require('node:path')
 
@@ -60,4 +60,33 @@ dialog.showSaveDialog = async (...args) => {
 shell.openPath = async (path) => {
   const { value } = answer('openPath', [path])
   return value ?? ''
+}
+
+function placeAside(window) {
+  const primary = screen.getPrimaryDisplay()
+  const aside = screen
+    .getAllDisplays()
+    .filter((display) => display.id !== primary.id)
+    .sort((a, b) => a.bounds.x - b.bounds.x)[0]
+  if (aside === undefined) {
+    return
+  }
+  const { x, y, width } = aside.bounds
+  const [left, top] = window.getPosition()
+  const wantedLeft = x < primary.bounds.x ? x + width - window.getSize()[0] : x
+  if (left !== wantedLeft || top !== y) {
+    window.setPosition(wantedLeft, y)
+  }
+}
+
+if (process.platform === 'win32') {
+  app.on('browser-window-created', (_event, window) => {
+    window.show = () => {
+      placeAside(window)
+      window.showInactive()
+      placeAside(window)
+      window.on('resize', () => placeAside(window))
+    }
+    window.focus = () => {}
+  })
 }
