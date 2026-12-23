@@ -13,6 +13,7 @@ import {
   setPlinth,
   sleep,
   undoButton,
+  openPriceTab,
   widthsOf
 } from '../world.mjs'
 
@@ -138,7 +139,7 @@ export async function priceStepHidesTheDrawing(world) {
   for (const [view, wanted] of [['Vooraanzicht', 4], ['Bovenaanzicht', 3]]) {
     await showView(session, view)
     const shown = await poll(() => shownLabels(session), (labels) => labels.length >= wanted, `the labels in ${view}`)
-    await goToStep(session, 'price')
+    await openPriceTab(session, 'Prijsopbouw')
     await session.page.locator('.cabinet-list__row').first().waitFor()
     await session.shot(`price-from-${view.toLowerCase()}`)
     overPrice[view] = await shownLabels(session)

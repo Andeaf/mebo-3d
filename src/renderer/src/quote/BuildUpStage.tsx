@@ -3,7 +3,7 @@ import type { BuildUpLine, BuildUpQuote } from '@core/customerQuote/buildUp'
 import { useT, type TranslationKey } from '../i18n'
 import { formatInternalEur } from '../internalMoney'
 import { PricePanel } from '../panels/PricePanel'
-import { isNumbered } from './QuoteLines'
+import { isNumbered } from '@core/customerQuote/lines'
 import { useQuoteOutcome } from './QuoteOutcomeContext'
 import './quote.css'
 

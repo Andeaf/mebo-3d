@@ -124,9 +124,11 @@ export async function openMore(session) {
   }
 }
 
+const PRICE_TABS = ['Offerte', 'Prijsopbouw', 'Zaaglijst']
+
 export async function openPriceTab(session, name) {
   await goToStep(session, 'price')
-  await session.page.locator('.price-stage__bar').getByRole('button', { name, exact: true }).click()
+  await session.page.locator('.price-stage__bar .segmented__option').nth(PRICE_TABS.indexOf(name)).click()
 }
 
 export async function selectFromPriceList(session, number) {

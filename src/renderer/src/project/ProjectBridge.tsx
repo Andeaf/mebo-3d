@@ -95,6 +95,8 @@ export function ProjectBridge(): null {
       } else if (action === 'redo') {
         commitPendingField()
         useAppStore.getState().redo()
+      } else if (typeof action === 'string' && useAppStore.getState().customerView) {
+        return
       } else if (action === 'reload-prices') {
         // Not a document change and no dialog: the scene re-prices through
         // the priceDb selectors; the history and the dirty flag are untouched.

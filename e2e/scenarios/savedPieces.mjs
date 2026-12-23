@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, rmdirSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { poll } from '../harness.mjs'
-import { addPanelPiece, expectExit, expectTitle, field, saveTo, selectedName, undoButton } from '../world.mjs'
+import { addPanelPiece, expectExit, expectTitle, field, saveTo, selectedName, selectFromPriceList, undoButton } from '../world.mjs'
 import { button, expectTidy, openStarters, setContentSize, startWith, still } from '../pieces.mjs'
 
 const FILE = 'saved-pieces-dev.json'
@@ -145,8 +145,7 @@ export async function savedPieceCopies(world) {
   await session.menu('CmdOrCtrl+O')
   await expectTitle(session, 'Een')
   assert.deepEqual((await readList(world)).map(({ design }) => design.spec.widthMm), [1600, 1200, 1700])
-  await page.locator('.steps__step').nth(3).click()
-  await page.locator('.cabinet-list__row').first().click()
+  await selectFromPriceList(session, 1)
   await page.locator('.steps__step').nth(1).click()
   await button(session, 'Vakken bewerken').click()
   await setWide(session, 'compartment-heightMm', 2300)

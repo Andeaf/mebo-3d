@@ -1,3 +1,4 @@
+import { isNumbered } from '../customerQuote/lines'
 import { cssString, escapeHtml, pageCounter } from '../cutList/html'
 import { frontViews, type FrontView, type Paper } from './frontView'
 import { frontViewSvg } from './frontViewSvg'
@@ -182,8 +183,8 @@ function linesHtml({ lines, presentation }: Quote, { columns, sizeNote }: QuoteW
   const priced = presentation === 'per-line'
   const amount = (content: string): string => (priced ? content : '')
   const rows = lines.map(
-    ({ name, size, material, cents }, index) =>
-      `<tr><td>${index + 1}</td><td>${escapeHtml(name)}</td><td>${sizeHtml(size)}</td><td>${escapeHtml(material)}</td>${amount(
+    ({ key, name, size, material, cents }, index) =>
+      `<tr><td>${isNumbered({ key }) ? index + 1 : ''}</td><td>${escapeHtml(name)}</td><td>${sizeHtml(size)}</td><td>${escapeHtml(material)}</td>${amount(
         `<td class="amount">${cents === null ? '' : euros(cents)}</td>`
       )}</tr>`
   )

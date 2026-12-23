@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const folder = join(dirname(fileURLToPath(import.meta.url)), 'scenarios')
 
 export const PARTS = [
-  ['arrows', 'companySettings', 'compartments', 'cutlist', 'designs', 'doors', 'drawing'],
-  ['fields', 'kitchen', 'layout', 'placement', 'quoteProof', 'quoteRoute', 'recovery', 'savedPieces', 'texts', 'views', 'widths']
+  ['arrows', 'companySettings', 'compartments', 'cutlist', 'designs', 'doors', 'drawing', 'leaks', 'quoteExamples'],
+  ['fields', 'kitchen', 'layout', 'placement', 'quoteRoute', 'recovery', 'savedPieces', 'texts', 'views', 'widths']
 ]
 
 export const scenarioFiles = () =>

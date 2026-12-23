@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { copyApp, poll } from '../harness.mjs'
-import { expectTitle, goToStep, total } from '../world.mjs'
+import { expectTitle, goToStep, openPriceTab, total } from '../world.mjs'
 
 const LANGUAGES = {
   EN: { width: 'Width', total: 'Total (excl. VAT)', add: 'Add a cabinet', file: 'File', title: 'Untitled' },
@@ -23,7 +23,7 @@ export async function languages(world) {
     await session.shot(`language-${name.toLowerCase()}-cabinets`)
     await goToStep(session, 'finishes')
     await session.shot(`language-${name.toLowerCase()}-finishes`)
-    await goToStep(session, 'price')
+    await openPriceTab(session, 'Prijsopbouw')
     await session.page.getByText(words.total, { exact: true }).waitFor()
     await session.shot(`language-${name.toLowerCase()}-price`)
     await goToStep(session, 'room')

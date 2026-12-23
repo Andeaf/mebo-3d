@@ -11,6 +11,7 @@ import {
   total,
   undoButton,
   widthField,
+  openPriceTab,
   widthsOf
 } from '../world.mjs'
 
@@ -70,7 +71,7 @@ export async function kitchenOf8(world) {
   await page.getByRole('button', { name: 'Saliegroen' }).click()
   await page.getByRole('button', { name: 'Eiken massief' }).click()
   await session.shot('kitchen-finishes')
-  await goToStep(session, 'price')
+  await openPriceTab(session, 'Prijsopbouw')
   await session.shot('kitchen-price')
   const presses = await page.evaluate(() => window.__presses)
   const pressed = await page.evaluate(() => window.__pressed)
@@ -191,7 +192,7 @@ export async function lKitchen(world) {
   assert.deepEqual(placesOf(saved)[4], [995, -1220])
   assert.deepEqual(placesOf(saved)[5], [1720, -490])
   await session.shot('l-kitchen')
-  await goToStep(session, 'price')
+  await openPriceTab(session, 'Prijsopbouw')
   await page.getByText('4000 × 590 mm').waitFor()
   await page.getByText('820 × 590 mm').waitFor()
 }

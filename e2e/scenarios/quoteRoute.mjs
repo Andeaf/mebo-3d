@@ -3,23 +3,19 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { copyApp, poll } from '../harness.mjs'
 import { pdfPages } from '../pdfText.mjs'
-import { choice } from '../pieces.mjs'
-import { addItem, expectDialogs, expectExit, expectTitle, field, goToStep, readJson, total } from '../world.mjs'
+import { button, choice } from '../pieces.mjs'
+import { fillSettings, openSettings, SETTINGS_TYPED } from '../settings.mjs'
+import { addItem, expectDialogs, expectExit, expectTitle, field, goToStep, readJson } from '../world.mjs'
 
-const SETTINGS_ITEM = 'Bedrijf en tarieven…'
 const RELOAD_ITEM = 'Prijzen herladen'
-const SETTINGS = [
-  [/^Naam/, 'Voorbeeldbedrijf'],
-  [/^Adres/, 'Voorbeeldstraat 1'],
-  [/^E-mail/, 'info@voorbeeld.example'],
-  [/^KvK/, '00000000'],
-  [/^Btw-nummer/, 'NL000000000B00'],
-  [/^Opslag.*plaat/i, '37,25'],
-  [/^Opslag.*blad/i, '28,75'],
-  [/^Opslag.*beslag/i, '31,5'],
-  [/^Uurtarief/, '61,37'],
-  [/^Voorbereiding/, '287,43']
-]
+const SETTINGS = {
+  ...SETTINGS_TYPED,
+  boardMarkup: '37,25',
+  worktopMarkup: '28,75',
+  hardwareMarkup: '31,5',
+  hourlyRateCents: '61,37',
+  preparationFeeCents: '287,43'
+}
 const PRICES_CHECKED = /prijzen in de prijslijst/i
 
 const digits = (text) => text.replace(/[^\d.,]/g, '')
@@ -45,17 +41,12 @@ async function openQuote(session) {
   await session.page.locator('.price-stage__bar').getByRole('button', { name: 'Offerte', exact: true }).click()
 }
 
-async function fillSettings(session) {
-  await clickMenu(session, SETTINGS_ITEM)
-  const screen = session.page.locator('.settings')
-  await screen.waitFor()
+async function typeSettings(session) {
+  await openSettings(session)
   await session.shot('quote-settings-empty')
-  for (const [label, value] of SETTINGS) {
-    await fill(screen.getByLabel(label).first(), value)
-  }
-  await screen.getByLabel(PRICES_CHECKED).check()
+  await fillSettings(session, SETTINGS)
   await session.shot('quote-settings-filled')
-  await screen.getByRole('button', { name: 'Klaar', exact: true }).click()
+  await button(session, 'Klaar', '.settings').click()
 }
 
 async function fillCustomer(session, name = 'Testklant') {
@@ -72,7 +63,7 @@ const shownAmounts = async (session) => [
 async function readyKitchen(world) {
   const appDir = copyApp(join(world.dir, 'app'))
   const session = await world.open({ appDir })
-  await fillSettings(session)
+  await typeSettings(session)
   for (const tile of ['Ladekast', 'Spoelkast', 'Vaatwasser', 'Onderkast', 'Bovenkast']) {
     await addItem(session, tile)
   }
@@ -131,6 +122,9 @@ export async function quoteFromEmptyToSaved(world) {
   assert.ok(await field(session, 'quote-name').isDisabled())
   await session.shot('quote-changed')
 
+  await openSettings(session)
+  await page.locator('.settings').getByLabel(PRICES_CHECKED).check()
+  await button(session, 'Klaar', '.settings').click()
   await press(session, 'Nieuwe versie')
   assert.notDeepEqual(await shownAmounts(session), amounts)
   const second = await shownAmounts(session)
@@ -139,6 +133,7 @@ export async function quoteFromEmptyToSaved(world) {
   await expectResult(session, 'Offerte 2.pdf')
   await expectTitle(session, 'Keuken')
   const { versions } = readJson(project).quote
+  assert.deepEqual(versions.map(({ concept }) => concept), [true, false])
   assert.deepEqual(versions.map(({ version, number }) => [version, number]), [[1, `${year}-001`], [2, `${year}-001`]])
   await session.closeWindow()
   await expectExit(session)
@@ -192,21 +187,4 @@ export async function quoteOnlyEditIsKept(world) {
   await expectTitle(session, '● Naamloos')
   await openQuote(session)
   assert.equal(await field(session, 'quote-name').inputValue(), 'Testklant')
-}
-
-export async function customerViewInEveryLanguage(world) {
-  const { session } = await readyKitchen(world)
-  const { page } = session
-  const cost = digits(await total(session))
-  await page.locator('.customer-switch').click()
-  await poll(() => total(session), (shown) => digits(shown) !== cost && /\d/.test(shown), 'the customer price')
-  assert.equal(await page.locator('.price-stage__bar .segmented').count(), 0)
-  for (const language of ['EN', 'RO', 'NL']) {
-    await page.getByRole('button', { name: language, exact: true }).click()
-    for (const step of ['room', 'cabinets', 'finishes', 'price']) {
-      await goToStep(session, step)
-      assert.ok(!(await page.content()).includes(cost), `the material cost is in ${step}`)
-      await session.shot(`customer-view-${language.toLowerCase()}-${step}`)
-    }
-  }
 }

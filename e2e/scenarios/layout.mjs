@@ -39,6 +39,7 @@ const problems = (page) =>
   page.evaluate(() => {
     const found = []
     const all = (selector) => [...document.querySelectorAll(selector)]
+    const scrolls = (element) => element.querySelector('.quote-fields') !== null
     const inside = (selector, area) => {
       const outer = document.querySelector(area)?.getBoundingClientRect()
       for (const element of all(selector)) {
@@ -46,8 +47,8 @@ const problems = (page) =>
         const fits =
           box.left >= outer.left - 0.5 &&
           box.right <= outer.right + 0.5 &&
-          box.top >= outer.top - 0.5 &&
-          box.bottom <= outer.bottom + 0.5
+          (scrolls(document.querySelector(area)) ||
+            (box.top >= outer.top - 0.5 && box.bottom <= outer.bottom + 0.5))
         if (!fits) {
           found.push(`${selector} "${element.textContent.slice(0, 30)}" sticks out of ${area}`)
         }
@@ -55,7 +56,7 @@ const problems = (page) =>
     }
     const holdsItsContent = (selector) => {
       for (const element of all(selector)) {
-        if (element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1) {
+        if ((!scrolls(element) && element.scrollHeight > element.clientHeight + 1) || element.scrollWidth > element.clientWidth + 1) {
           found.push(`${selector} "${element.textContent.slice(0, 30)}" is too small for its content`)
         }
       }

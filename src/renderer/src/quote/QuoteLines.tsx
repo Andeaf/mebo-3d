@@ -1,11 +1,9 @@
 import type { ReactElement } from 'react'
-import type { CustomerAmounts, CustomerLine } from '@core/customerQuote/types'
+import { isNumbered } from '@core/customerQuote/lines'
+import type { CustomerAmounts } from '@core/customerQuote/types'
 import { useT } from '../i18n'
 import { notIncludedKeys } from './appliances'
 import { formatCents, formatPercent, withValues } from './words'
-
-export const isNumbered = ({ key }: Pick<CustomerLine, 'key'>): boolean =>
-  key !== 'installation' && !key.startsWith('extra-')
 
 export function QuoteLines({ amounts }: { readonly amounts: CustomerAmounts }): ReactElement {
   const t = useT()

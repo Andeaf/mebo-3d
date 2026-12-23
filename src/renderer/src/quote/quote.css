@@ -198,9 +198,13 @@
 }
 
 .quote-totals {
-  margin: 16px 0 0 auto;
+  margin: 16px 0 0;
+  padding-right: 11px;
+}
+
+.quote-totals > div {
   width: 320px;
-  padding-right: 10px;
+  margin-left: auto;
 }
 
 .quote-totals > div,
@@ -217,7 +221,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.quote-totals__last {
+.quote-totals > .quote-totals__last {
   margin-top: 4px;
   border-top: 1px solid var(--ink);
   font-size: 18px;
