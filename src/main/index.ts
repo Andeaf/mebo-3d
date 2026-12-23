@@ -13,6 +13,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { atomicWrite } from './atomicWrite'
 import { registerExportIpc } from './export'
+import { keepPreviewInTheApp, registerQuoteIpc, registerQuoteScheme } from './quotePdf'
 import { loadPriceList, priceListPaths } from './priceList'
 import type {
   MenuAction,
@@ -160,9 +161,11 @@ function createWindow(): void {
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true,
+      plugins: true
     }
   })
+  keepPreviewInTheApp(window.webContents)
 
   mainWindow = window
   window.on('closed', () => {
@@ -465,6 +468,8 @@ function registerIpc(): void {
 
 // One instance: a second launch (a double-clicked .mebo while the app runs)
 // hands its arguments to the running one and quits at once.
+registerQuoteScheme()
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -481,6 +486,7 @@ if (!app.requestSingleInstanceLock()) {
     applyMenu(null)
     registerIpc()
     registerExportIpc(documentsDir)
+    registerQuoteIpc(documentsDir)
     const recovery = createRecoveryStore(app.getPath('userData'), app.isPackaged)
     const savedPieces = createSavedPiecesStore(app.getPath('userData'), app.isPackaged)
     registerRecoveryIpc(recovery)

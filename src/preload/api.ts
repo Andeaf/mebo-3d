@@ -70,6 +70,16 @@ export type ExportResult =
       readonly message: string
     }
 
+export type QuotePdfResult =
+  | { readonly status: 'ready'; readonly key: string; readonly url: string }
+  | { readonly status: 'failed'; readonly message: string }
+
+export interface QuoteSaveRequest {
+  readonly key: string
+  readonly suggestedName: string
+  readonly filterName: string
+}
+
 export type UnsavedChoice = 'save' | 'discard' | 'cancel'
 
 /** Translated strings for the native "unsaved changes" dialog. */
@@ -145,6 +155,10 @@ export interface MeboApi {
   readonly savePdf: (request: ExportRequest) => Promise<ExportResult>
   readonly saveCsv: (request: ExportRequest) => Promise<ExportResult>
   readonly printPdf: (request: ExportRequest) => Promise<ExportResult>
+
+  readonly renderQuote: (html: string) => Promise<QuotePdfResult>
+  readonly saveQuote: (request: QuoteSaveRequest) => Promise<ExportResult>
+  readonly openSavedQuote: () => Promise<string>
 
   readonly readRecovery: () => Promise<RecoveryReadResult>
   readonly writeRecovery: (text: string) => Promise<ProjectWriteResult>

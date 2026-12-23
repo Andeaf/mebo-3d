@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [
+      'e2e/__tests__/**/*.test.mjs',
       'src/core/__tests__/**/*.test.ts',
       'src/state/__tests__/**/*.test.ts',
       'src/main/__tests__/**/*.test.ts',

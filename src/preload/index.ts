@@ -8,6 +8,8 @@ import type {
   MenuModel,
   ProjectReadResult,
   ProjectWriteResult,
+  QuotePdfResult,
+  QuoteSaveRequest,
   RecoveryDialogLabels,
   RecoveryReadResult,
   RecoverySetAsideResult,
@@ -34,6 +36,10 @@ const api: MeboApi = {
   savePdf: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:save-pdf', request),
   saveCsv: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:save-csv', request),
   printPdf: (request: ExportRequest): Promise<ExportResult> => ipcRenderer.invoke('export:print', request),
+
+  renderQuote: (html: string): Promise<QuotePdfResult> => ipcRenderer.invoke('quote:render', html),
+  saveQuote: (request: QuoteSaveRequest): Promise<ExportResult> => ipcRenderer.invoke('quote:save', request),
+  openSavedQuote: (): Promise<string> => ipcRenderer.invoke('quote:open-saved'),
 
   readRecovery: (): Promise<RecoveryReadResult> => ipcRenderer.invoke('recovery:read'),
   writeRecovery: (text: string): Promise<ProjectWriteResult> => ipcRenderer.invoke('recovery:write', text),

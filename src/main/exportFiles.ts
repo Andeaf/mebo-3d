@@ -12,7 +12,7 @@ const FALLBACK_FILE_NAME = 'mebo'
 const PRINT_FILE_PATTERN = /^\d+ .*\.pdf$/
 const PRINT_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-function requireText(record: object, key: keyof ExportRequest, maxLength: number): string {
+export function requireText(record: object, key: string, maxLength: number): string {
   const value: unknown = Reflect.get(record, key)
   if (typeof value !== 'string' || value.length > maxLength) {
     throw new Error(`export: ${key} must be a text of at most ${maxLength} characters`)

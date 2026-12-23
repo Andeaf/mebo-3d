@@ -37,6 +37,7 @@ import { useT } from '../i18n'
 import { finishPiece } from '../savedPieces/savedPieces'
 import { isFieldPending } from '../panels/pendingField'
 import { CameraRig } from './CameraRig'
+import { usePictureRequest } from './designPicture'
 import { kitchenSide, rightAlongWall, wallNormal } from './framing'
 import { controlOwnsCommand, focusedControl, keyCommand, nudgeDistanceMm } from './keymap'
 import { visibleOnWall } from './labels'
@@ -89,8 +90,10 @@ interface SceneContentsProps {
   readonly labelLayerRef: RefObject<HTMLDivElement | null>
 }
 
-function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): ReactElement {
+function SceneContents({ visible: inView, labels, labelLayerRef }: SceneContentsProps): ReactElement {
   const scene = useAppStore((state) => state.scene)
+  const picturing = usePictureRequest((state) => state.request !== null)
+  const visible = picturing ? scene.cabinets : inView
   const selectedCabinetId = useAppStore((state) => state.selectedCabinetId)
   const editingPieceId = useAppStore((state) => state.editor.editingPieceId)
   const selectedElementId = useAppStore((state) => state.editor.selectedElementId)
@@ -114,7 +117,8 @@ function SceneContents({ visible, labels, labelLayerRef }: SceneContentsProps): 
   const selectedCompartmentIds = useAppStore((state) => state.editor.selectedCompartmentIds)
   const pieceDoorsHidden = useAppStore((state) => state.pieceDoorsHidden)
   const selectCompartment = useAppStore((state) => state.selectCompartment)
-  const view = useAppStore((state) => state.view)
+  const chosenView = useAppStore((state) => state.view)
+  const view = picturing ? '3d' : chosenView
   const frontWall = useAppStore((state) => state.frontWall)
   const doorsOpen = useAppStore((state) => state.doorsOpen)
   const priceDb = useAppStore((state) => state.priceDb)

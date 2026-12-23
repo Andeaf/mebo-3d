@@ -30,7 +30,7 @@ function printFolder(): string {
 
 async function askPath(
   event: IpcMainInvokeEvent,
-  { suggestedName, filterName }: ExportRequest,
+  { suggestedName, filterName }: Pick<ExportRequest, 'suggestedName' | 'filterName'>,
   extension: ExportExtension,
   documentsDir: () => string
 ): Promise<string | null> {
@@ -53,6 +53,16 @@ async function askPath(
     answer = await ask(path)
   }
   return null
+}
+
+export async function savePdfFile(
+  event: IpcMainInvokeEvent,
+  labels: Pick<ExportRequest, 'suggestedName' | 'filterName'>,
+  documentsDir: () => string,
+  bytes: Uint8Array
+): Promise<{ readonly result: ExportResult; readonly path: string | null }> {
+  const path = await askPath(event, labels, 'pdf', documentsDir)
+  return { path, result: path === null ? { status: 'cancelled' } : await writeExport(path, bytes) }
 }
 
 async function save(

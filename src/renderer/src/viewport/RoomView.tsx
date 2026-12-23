@@ -9,6 +9,7 @@ import {
   type WallId
 } from '@core/room'
 import type { ViewMode } from '@state/store'
+import { seesInside, type WallFace } from './designPicture'
 import { rightAlongWall, wallNormal } from './framing'
 import { surfaces, FLOOR_TILE_M } from './surfaces'
 
@@ -23,10 +24,7 @@ interface WallMesh {
   readonly id: WallId
   readonly size: readonly [number, number, number]
   readonly position: readonly [number, number, number]
-  readonly faceX: number
-  readonly faceZ: number
-  readonly normalX: number
-  readonly normalZ: number
+  readonly face: WallFace
 }
 
 function wallMeshes(room: RoomDesign): readonly WallMesh[] {
@@ -43,10 +41,12 @@ function wallMeshes(room: RoomDesign): readonly WallMesh[] {
       id: wall.id,
       size: alongZ ? ([thickness, height, span] as const) : ([span, height, thickness] as const),
       position: alongZ ? ([offset, height / 2, centre] as const) : ([centre, height / 2, offset] as const),
-      faceX: alongZ ? face : centre,
-      faceZ: alongZ ? centre : face,
-      normalX: normal.x,
-      normalZ: normal.z
+      face: {
+        x: alongZ ? face : centre,
+        z: alongZ ? centre : face,
+        normalX: normal.x,
+        normalZ: normal.z
+      }
     }
   })
 }
@@ -82,9 +82,7 @@ export function RoomView({ room, view, frontWall }: RoomViewProps): ReactElement
       if (mesh === null || mesh === undefined) {
         return
       }
-      const side =
-        (camera.position.x - wall.faceX) * wall.normalX + (camera.position.z - wall.faceZ) * wall.normalZ
-      mesh.visible = view === 'top' || (view === 'front' ? wall.id === frontWall : side >= 0)
+      mesh.visible = view === 'top' || (view === 'front' ? wall.id === frontWall : seesInside(wall.face, camera))
     })
   })
 
@@ -103,6 +101,7 @@ export function RoomView({ room, view, frontWall }: RoomViewProps): ReactElement
           ref={(mesh) => {
             refs.current[index] = mesh
           }}
+          userData={{ wallFace: wall.face }}
           position={[wall.position[0], wall.position[1], wall.position[2]]}
           receiveShadow
           raycast={ignorePointer}

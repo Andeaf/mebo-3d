@@ -3,8 +3,14 @@ import { BrowserWindow, session, type Session } from 'electron'
 const PAGE_SCHEME = 'mebo-print'
 const RENDER_LIMIT_MS = 60_000
 const PAGE_POLICY = "default-src 'none'; style-src 'unsafe-inline'"
+const PICTURE_POLICY = `${PAGE_POLICY}; img-src data:`
 
-const pages = new Map<string, string>()
+interface PrintPage {
+  readonly html: string
+  readonly policy: string
+}
+
+const pages = new Map<string, PrintPage>()
 let count = 0
 let closed: Session | null = null
 
@@ -14,11 +20,11 @@ function closedSession(): Session {
   }
   const created = session.fromPartition(PAGE_SCHEME, { cache: false })
   created.protocol.handle(PAGE_SCHEME, ({ url }) => {
-    const html = pages.get(url)
-    return html === undefined
+    const page = pages.get(url)
+    return page === undefined
       ? new Response(null, { status: 404 })
-      : new Response(html, {
-          headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_POLICY }
+      : new Response(page.html, {
+          headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': page.policy }
         })
   })
   created.webRequest.onBeforeRequest((details, answer) => answer({ cancel: !pages.has(details.url) }))
@@ -28,10 +34,10 @@ function closedSession(): Session {
   return created
 }
 
-export async function renderPdf(html: string): Promise<Uint8Array> {
+export async function renderPdf(html: string, { pictures = false } = {}): Promise<Uint8Array> {
   count += 1
   const url = `${PAGE_SCHEME}://page/${count}`
-  pages.set(url, html)
+  pages.set(url, { html, policy: pictures ? PICTURE_POLICY : PAGE_POLICY })
   const window = new BrowserWindow({
     show: false,
     webPreferences: {

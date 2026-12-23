@@ -21,6 +21,7 @@ import {
   type Insets,
   type ViewSize
 } from './framing'
+import { PictureTaker } from './PictureTaker'
 
 const FOV_DEG = 36
 const FLAT_CAMERA_DISTANCE_M = 40
@@ -262,20 +263,23 @@ export function CameraRig({
   const flat = view !== '3d'
   const roomSpanM = Math.hypot(room.widthMm, room.lengthMm) / 1000
   return (
-    <OrbitControls
-      key={view}
-      ref={controlsRef}
-      camera={rig.camera}
-      makeDefault
-      enableDamping={!flat}
-      enableRotate={!flat}
-      screenSpacePanning
-      mouseButtons={flat ? PAN_WITH_LEFT : ORBIT_WITH_LEFT}
-      minDistance={flat ? 0 : 0.4}
-      maxDistance={flat ? Infinity : Math.max(12, roomSpanM * 3)}
-      minZoom={20}
-      maxZoom={2000}
-      maxPolarAngle={flat ? Math.PI : Math.PI / 2 - 0.01}
-    />
+    <>
+      <PictureTaker camera={rigs['3d'].camera} />
+      <OrbitControls
+        key={view}
+        ref={controlsRef}
+        camera={rig.camera}
+        makeDefault
+        enableDamping={!flat}
+        enableRotate={!flat}
+        screenSpacePanning
+        mouseButtons={flat ? PAN_WITH_LEFT : ORBIT_WITH_LEFT}
+        minDistance={flat ? 0 : 0.4}
+        maxDistance={flat ? Infinity : Math.max(12, roomSpanM * 3)}
+        minZoom={20}
+        maxZoom={2000}
+        maxPolarAngle={flat ? Math.PI : Math.PI / 2 - 0.01}
+      />
+    </>
   )
 }

@@ -1,31 +1,23 @@
 import { rmSync } from 'node:fs'
 import { root, removeDir, screenshotDir } from './harness.mjs'
 import { createWorld } from './world.mjs'
-import * as fields from './scenarios/fields.mjs'
-import * as recovery from './scenarios/recovery.mjs'
-import * as designs from './scenarios/designs.mjs'
-import * as drawing from './scenarios/drawing.mjs'
-import * as texts from './scenarios/texts.mjs'
-import * as layout from './scenarios/layout.mjs'
-import * as kitchen from './scenarios/kitchen.mjs'
-import * as views from './scenarios/views.mjs'
-import * as compartments from './scenarios/compartments.mjs'
-import * as cutlist from './scenarios/cutlist.mjs'
-import * as placement from './scenarios/placement.mjs'
-import * as widths from './scenarios/widths.mjs'
-import * as arrows from './scenarios/arrows.mjs'
-import * as doors from './scenarios/doors.mjs'
-import * as savedPieces from './scenarios/savedPieces.mjs'
+import { loadScenarios } from './shards.mjs'
 
-const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views, ...compartments, ...cutlist, ...placement, ...widths, ...arrows, ...doors, ...savedPieces }
-const wanted = process.argv.slice(2)
+const { scenarios, partOf } = await loadScenarios()
+const partArgument = process.argv.find((argument) => argument.startsWith('--part='))
+const part = partArgument === undefined ? null : partOf(Number(partArgument.slice('--part='.length)))
+if (part === undefined) {
+  console.error(`${partArgument} does not exist`)
+  process.exit(2)
+}
+const wanted = process.argv.slice(2).filter((argument) => argument !== partArgument)
 const unknown = wanted.filter((name) => !(name in scenarios))
 if (unknown.length > 0) {
   console.error(`unknown scenario: ${unknown.join(', ')}; choose from ${Object.keys(scenarios).join(', ')}`)
   process.exit(2)
 }
 
-const names = wanted.length > 0 ? wanted : Object.keys(scenarios)
+const names = wanted.length > 0 ? wanted : (part ?? Object.keys(scenarios))
 const queue = [...names]
 const failed = []
 const removals = []
