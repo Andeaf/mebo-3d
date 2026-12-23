@@ -165,3 +165,33 @@ describe('a kitchen row', () => {
     expect(spans()).toEqual([[1600, 2200], [2200, 2600], [2600, 3200], [3200, 3800]])
   })
 })
+
+describe('a burst that comes back to where it began', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  it.each<[string, (sizeMm: number) => void, number[]]>([
+    ['a width that is not the first one', setWidth, [1400, 1450, 1500, 1450, 1400]],
+    [
+      'a height',
+      (heightMm) => {
+        const { design } = state().scene.cabinets[1]
+        if (design.kind === CUSTOM_PIECE_KIND) {
+          state().updateSelectedDesign({ ...design, spec: { ...design.spec, heightMm } }, 'heightMm')
+        }
+      },
+      [700, 750, 800, 750, 700]
+    ]
+  ])('leaves %s without an undo step and without a change to save', (_, setSize, [first, ...burst]) => {
+    start()
+    setSize(first)
+    const saved = state().scene
+    useAppStore.setState({ savedScene: saved })
+    const steps = state().history.past.length
+    vi.advanceTimersByTime(2000)
+    burst.forEach(setSize)
+    expect(state().scene).toBe(saved)
+    expect(state().history.past).toHaveLength(steps)
+  })
+})

@@ -35,6 +35,7 @@ export interface SavedPiecesState {
   readonly problem: SavedPiecesProblem | null
   readonly damagedPath: string | null
   readonly removed: SavedPiece | null
+  readonly removedBefore: readonly SavedPiece[]
   read: () => Promise<void>
   finish: (piece: FinishedInProject) => Promise<void>
   rename: (id: string, name: string) => Promise<void>
@@ -69,6 +70,12 @@ async function answered(request: () => Promise<SavedPiecesAnswer>): Promise<Save
     const message = error instanceof Error ? error.message : String(error)
     return { status: 'failed', message, damagedPath: null }
   }
+}
+
+function withoutLastRemoved({
+  removedBefore
+}: SavedPiecesState): Pick<SavedPiecesState, 'removed' | 'removedBefore'> {
+  return { removed: removedBefore.at(-1) ?? null, removedBefore: removedBefore.slice(0, -1) }
 }
 
 export function createSavedPiecesState(port: SavedPiecesPort): StoreApi<SavedPiecesState> {
@@ -107,6 +114,7 @@ export function createSavedPiecesState(port: SavedPiecesPort): StoreApi<SavedPie
       problem: null,
       damagedPath: null,
       removed: null,
+      removedBefore: [],
 
       read: async () => {
         const answer = await answered(port.read)
@@ -136,7 +144,8 @@ export function createSavedPiecesState(port: SavedPiecesPort): StoreApi<SavedPie
         const entry = get().pieces.find((candidate) => candidate.id === id)
         if (entry !== undefined && (await send({ type: 'remove', id }))) {
           listed.set(id, pieceContent(entry))
-          set({ removed: entry })
+          const { removed, removedBefore } = get()
+          set({ removed: entry, removedBefore: removed === null ? [] : [...removedBefore, removed] })
         }
       },
 
@@ -145,11 +154,12 @@ export function createSavedPiecesState(port: SavedPiecesPort): StoreApi<SavedPie
         if (entry === null) {
           return
         }
-        set({ removed: null })
+        set(withoutLastRemoved)
         if (await send({ type: 'restore', entry })) {
           listed.delete(entry.id)
         } else {
-          set({ removed: get().removed ?? entry })
+          const { removed, removedBefore } = get()
+          set({ removed: entry, removedBefore: removed === null ? [] : [...removedBefore, removed] })
         }
       },
 
@@ -171,7 +181,7 @@ export function createSavedPiecesState(port: SavedPiecesPort): StoreApi<SavedPie
 
       dismissProblem: () => set({ problem: null }),
       dismissDamaged: () => set({ damagedPath: null }),
-      dismissRemoved: () => set({ removed: null })
+      dismissRemoved: () => set(withoutLastRemoved)
     }
   })
 }

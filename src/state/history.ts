@@ -47,7 +47,7 @@ export function record(
   key: string | null,
   now: number
 ): History {
-  if (key !== null && key === history.lastKey && now - history.lastAt <= COALESCE_WINDOW_MS) {
+  if (continuesBurst(history, key, now)) {
     return { ...history, future: [], lastAt: now }
   }
   const past = [...history.past, before]
@@ -59,6 +59,10 @@ export function record(
   }
 }
 
+export function continuesBurst(history: History, key: string | null, now: number): boolean {
+  return key !== null && key === history.lastKey && now - history.lastAt <= COALESCE_WINDOW_MS
+}
+
 export function recordChange(
   history: History,
   before: SceneDesign,
@@ -67,7 +71,7 @@ export function recordChange(
   now: number
 ): History {
   const recorded = record(history, before, key, now)
-  return recorded.past.length === history.past.length && recorded.past.at(-1) === after
+  return continuesBurst(history, key, now) && recorded.past.at(-1) === after
     ? { past: recorded.past.slice(0, -1), future: [], lastKey: null, lastAt: now }
     : recorded
 }

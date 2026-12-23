@@ -6,7 +6,7 @@ import { parseProject, serializeProject, PROJECT_SCHEMA_VERSION } from '@core/pr
 import type { SceneDesign } from '@core/scene'
 import { tvBench, wardrobe } from './compartmentFixtures'
 import { sceneInARow } from './cutListFixtures'
-import { withoutSchema7Fields } from './sceneFixtures'
+import { withPlainPieceIds, withoutSchema7Fields } from './sceneFixtures'
 
 function loose(widthMm?: number): CustomPieceSpec {
   const converted = convertToLoosePanels(wardrobe(widthMm), 'front-oak-18')
@@ -96,7 +96,7 @@ describe('schema 6 → 7', () => {
     document.schemaVersion = 6
     const read = parseProject(JSON.stringify(document))
     expect(read.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
-    expect(read.scene).toEqual(sceneOf(older))
+    expect(withPlainPieceIds(read.scene)).toEqual(sceneOf(older))
     firstPanel(document).hardware = []
     expect(() => parseProject(JSON.stringify(document))).toThrow(
       /spec\.panels\[0\]\.hardware is not a known field in schema 6/

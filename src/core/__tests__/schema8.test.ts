@@ -9,7 +9,7 @@ import { parseProject, serializeProject, PROJECT_SCHEMA_VERSION, type ProjectMet
 import { quoteForScene } from '@core/scenePricing'
 import type { SceneDesign } from '@core/scene'
 import { sceneInARow, SHIPPED } from './cutListFixtures'
-import { withoutSchema8Fields } from './sceneFixtures'
+import { withPlainPieceIds, withoutSchema8Fields } from './sceneFixtures'
 
 const metadata: ProjectMetadata = {
   projectName: 'Keuken',
@@ -60,7 +60,7 @@ describe('schema 7 → 8', () => {
   it('opens an older project with the same geometry and the same price', () => {
     const read = parseProject(schema7())
     expect(read.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
-    expect(read.scene).toEqual(scene)
+    expect(withPlainPieceIds(read.scene)).toEqual(scene)
     expect(quoteForScene(read.scene, SHIPPED)).toEqual(quoteForScene(scene, SHIPPED))
     for (const { design } of read.scene.cabinets) {
       expect(designDoorHinge(design) ?? 'left').toBe('left')
@@ -72,6 +72,21 @@ describe('schema 7 → 8', () => {
     expect(ids).toEqual(parseProject(schema7()).scene.cabinets.map((cabinet) => cabinet.pieceId))
     expect(ids.filter((id) => id !== null)).toHaveLength(2)
     expect(new Set(ids).size).toBe(3)
+  })
+
+  it('keeps different pieces apart in two files copied from the same project', () => {
+    const idsOf = (name: string): (string | null)[] =>
+      parseProject(
+        schema7((cabinets) => {
+          for (const cabinet of cabinets) {
+            const { spec } = cabinet.design as { spec?: Json }
+            if (spec !== undefined) {
+              spec.name = name
+            }
+          }
+        })
+      ).scene.cabinets.flatMap(({ pieceId }) => (pieceId === null ? [] : [pieceId]))
+    expect(new Set([...idsOf('Client A'), ...idsOf('Client B')]).size).toBe(4)
   })
 
   it.each([

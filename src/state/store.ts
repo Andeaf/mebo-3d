@@ -69,6 +69,7 @@ import { clampWorktopSettings, type WorktopSettings } from '@core/worktop'
 import {
   endBurst,
   record,
+  continuesBurst,
   recordChange,
   redo as redoHistory,
   undo as undoHistory,
@@ -398,9 +399,12 @@ function sceneChange(state: SceneState, scene: SceneDesign, key: string | null =
   if (state.gestureBase !== null) {
     return { scene, ...withoutNotice(state) }
   }
+  const now = Date.now()
+  const burstStart = continuesBurst(state.history, key, now) ? state.history.past.at(-1) : undefined
+  const next = burstStart !== undefined && sameScene(burstStart, scene) ? burstStart : scene
   return {
-    scene,
-    history: recordChange(state.history, state.scene, scene, key, Date.now()),
+    scene: next,
+    history: recordChange(state.history, state.scene, next, key, now),
     ...withoutNotice(state)
   }
 }
@@ -756,7 +760,7 @@ function widthChange(
         ...landing,
         ...((change.gateNotice ?? null) === null ? {} : { gateNotice: change.gateNotice }),
         editor: change.editor ?? reconcileEditor(state.editor, selected.design),
-        widthRun: { id: current.id, base, last: scene }
+        widthRun: { id: current.id, base, last: landing.scene }
       }
 }
 

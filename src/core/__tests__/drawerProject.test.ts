@@ -22,7 +22,7 @@ import {
 import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { createDefaultWorktopSettings } from '@core/worktop'
 import { drawer, floatingTvUnit, withPresets } from './drawerFixtures'
-import { WHITE, withoutSchema5Fields, WHITE_WITHOUT_PLINTH } from './sceneFixtures'
+import { WHITE, withPlainPieceIds, withoutSchema5Fields, WHITE_WITHOUT_PLINTH } from './sceneFixtures'
 
 // A ladekast with one shallow drawer; beside it a drawer block built as a
 // custom piece with the same three fronts; across the wall a floating TV unit
@@ -244,7 +244,7 @@ describe('schema 3 → 4', () => {
   it('opens a v3 ladekast with equal fronts — exactly the pinned Phase 3 build', () => {
     const document = parseProject(olderFile(3))
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
-    expect(document.scene).toEqual(v3Scene)
+    expect(withPlainPieceIds(document.scene)).toEqual(v3Scene)
     const loaded = document.scene.cabinets[0].design
     if (loaded.kind !== 'drawer-cabinet') {
       throw new Error('expected the ladekast')
@@ -268,7 +268,7 @@ describe('schema 3 → 4', () => {
       })
     )
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
-    expect(document.scene).toEqual(v3Scene)
+    expect(withPlainPieceIds(document.scene)).toEqual(v3Scene)
   })
 
   it('refuses a v3 file that already carries a Phase 10 field, rather than overwrite it', () => {

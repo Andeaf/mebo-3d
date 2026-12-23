@@ -70,3 +70,13 @@ export function withoutSchema5Fields(document: Record<string, unknown>): void {
     }
   }
 }
+
+export function withPlainPieceIds(scene: SceneDesign): SceneDesign {
+  return {
+    ...scene,
+    cabinets: scene.cabinets.map((cabinet) => ({
+      ...cabinet,
+      pieceId: cabinet.pieceId?.replace(/\/[0-9a-f]{16}$/, '') ?? null
+    }))
+  }
+}

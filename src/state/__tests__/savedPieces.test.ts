@@ -145,6 +145,24 @@ describe('the list beside the project', () => {
     expect(saved().removed).toBeNull()
   })
 
+  it('brings back every deleted entry, the last one first', async () => {
+    resize(1000)
+    await done()
+    app().addCompartmentPiece('tv-bench', '')
+    const spec = createStarterSpec('tv-bench', 'Bank')
+    app().updateSelectedDesign(compartmentPieceOf(setPartSize(spec, 'c-2', 400)))
+    await done()
+    const [bench, bookcase] = saved().pieces
+    await saved().remove(bookcase.id)
+    await saved().remove(bench.id)
+    expect(file.names()).toEqual([])
+    await saved().undoRemove()
+    expect(saved().removed?.id).toBe(bookcase.id)
+    await saved().undoRemove()
+    expect(saved().removed).toBeNull()
+    expect(saved().pieces.map(({ id }) => id).sort()).toEqual([bench.id, bookcase.id].sort())
+  })
+
   it('goes back to an earlier design after a delete was undone', async () => {
     resize(1000)
     await done()

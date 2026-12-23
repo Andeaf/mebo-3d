@@ -4,7 +4,7 @@ import { createStarterSpec, PIECE_STARTERS } from '@core/compartment/starters'
 import { addDrawer, addPresetPanel, createDefaultCustomPieceSpec } from '@core/customPiece'
 import { parseProject, serializeProject, PROJECT_SCHEMA_VERSION, type ProjectMetadata } from '@core/project'
 import { createEmptyScene, type PlacedCabinet, type SceneDesign } from '@core/scene'
-import { withoutSchema6Fields } from './sceneFixtures'
+import { withPlainPieceIds, withoutSchema6Fields } from './sceneFixtures'
 
 const metadata: ProjectMetadata = {
   projectName: 'Slaapkamer',
@@ -52,7 +52,7 @@ describe('schema 5 → 6', () => {
   it('gives an older loose piece the values it always had', () => {
     const document = parseProject(schema5())
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
-    expect(document.scene).toEqual(looseScene)
+    expect(withPlainPieceIds(document.scene)).toEqual(looseScene)
   })
 
   it.each([

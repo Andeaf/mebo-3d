@@ -370,6 +370,17 @@ const V7_KINDS_WITH_DOORS: readonly unknown[] = [
   'fridge-column'
 ]
 
+function fingerprint(value: unknown): string {
+  let high = 0xdeadbeef
+  let low = 0x41c6ce57
+  for (const character of JSON.stringify(value)) {
+    const code = character.codePointAt(0) ?? 0
+    high = Math.imul(high ^ code, 2654435761)
+    low = Math.imul(low ^ code, 1597334677)
+  }
+  return [high, low].map((part) => (part >>> 0).toString(16).padStart(8, '0')).join('')
+}
+
 function migrateCabinetTo8(entry: unknown, index: number, createdAt: unknown): unknown {
   if (!isRecord(entry)) {
     return entry
@@ -395,7 +406,7 @@ function migrateCabinetTo8(entry: unknown, index: number, createdAt: unknown): u
     }
   }
   const isPiece = design.kind === CUSTOM_PIECE_KIND || design.kind === COMPARTMENT_PIECE_KIND
-  return { ...entry, pieceId: isPiece ? `${String(createdAt)}/${String(entry.id)}` : null }
+  return { ...entry, pieceId: isPiece ? `${String(createdAt)}/${String(entry.id)}/${fingerprint(design)}` : null }
 }
 
 function migrateTo8(document: unknown): unknown {
