@@ -26,6 +26,7 @@ import type {
 } from '../preload/api'
 import { PROJECT_EXTENSION, projectPathFromArgv } from './launchArgs'
 import { createRecoveryStore, type RecoveryStore } from './recovery'
+import { createSavedPiecesStore, type SavedPiecesStore } from './savedPieces'
 
 // ---------------------------------------------------------------------------
 // The price list.
@@ -365,11 +366,18 @@ function registerRecoveryIpc(recovery: RecoveryStore): void {
   ipcMain.handle('recovery:confirm', (event, labels: RecoveryDialogLabels) =>
     confirmRecovery(windowOf(event), labels)
   )
+}
 
+function registerSavedPiecesIpc(savedPieces: SavedPiecesStore): void {
+  ipcMain.handle('saved-pieces:read', () => savedPieces.read())
+  ipcMain.handle('saved-pieces:change', (_event, change: unknown) => savedPieces.change(change))
+}
+
+function quitWhenWritten(stores: readonly Pick<RecoveryStore, 'isIdle' | 'whenIdle'>[]): void {
   app.on('will-quit', (event) => {
-    if (!recovery.isIdle()) {
+    if (stores.some((store) => !store.isIdle())) {
       event.preventDefault()
-      void recovery.whenIdle().then(() => app.quit())
+      void Promise.all(stores.map((store) => store.whenIdle())).then(() => app.quit())
     }
   })
 }
@@ -473,7 +481,11 @@ if (!app.requestSingleInstanceLock()) {
     applyMenu(null)
     registerIpc()
     registerExportIpc(documentsDir)
-    registerRecoveryIpc(createRecoveryStore(app.getPath('userData'), app.isPackaged))
+    const recovery = createRecoveryStore(app.getPath('userData'), app.isPackaged)
+    const savedPieces = createSavedPiecesStore(app.getPath('userData'), app.isPackaged)
+    registerRecoveryIpc(recovery)
+    registerSavedPiecesIpc(savedPieces)
+    quitWhenWritten([recovery, savedPieces])
     createWindow()
 
     app.on('activate', () => {

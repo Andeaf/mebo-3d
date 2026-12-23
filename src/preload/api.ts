@@ -8,6 +8,8 @@
  * missing file (drop it from the recent list) from any other failure.
  */
 
+import type { SavedPiece, SavedPieceChange } from '../core/savedPieces'
+
 export type ProjectReadResult =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly reason: 'not-found' | 'io'; readonly message: string }
@@ -24,6 +26,15 @@ export type RecoveryReadResult =
 export type RecoverySetAsideResult =
   | { readonly ok: true; readonly path: string }
   | { readonly ok: false; readonly path: string; readonly message: string }
+
+export type SavedPiecesResult =
+  | {
+      readonly status: 'ready'
+      readonly pieces: readonly SavedPiece[]
+      readonly damagedPath: string | null
+    }
+  | { readonly status: 'newer' }
+  | { readonly status: 'failed'; readonly message: string; readonly damagedPath: string | null }
 
 export interface RecoveryDialogLabels {
   readonly title: string
@@ -140,6 +151,9 @@ export interface MeboApi {
   readonly removeRecovery: () => Promise<ProjectWriteResult>
   readonly setAsideRecovery: () => Promise<RecoverySetAsideResult>
   readonly confirmRecovery: (labels: RecoveryDialogLabels) => Promise<'restore' | 'discard'>
+
+  readonly readSavedPieces: () => Promise<SavedPiecesResult>
+  readonly changeSavedPieces: (change: SavedPieceChange) => Promise<SavedPiecesResult>
 
   /** Mirrors the dirty flag into main so the window's close event can ask first. */
   readonly setProjectDirty: (dirty: boolean) => void
