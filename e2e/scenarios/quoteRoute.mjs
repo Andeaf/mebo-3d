@@ -116,7 +116,8 @@ export async function quoteFromEmptyToSaved(world) {
     assert.ok(text.includes(wanted), `${wanted} is not in the PDF`)
   }
   for (const internal of ['37,25', '28,75', '31,5', '61,37', '287,43', '6,5']) {
-    assert.ok(!text.includes(internal), `${internal} is in the PDF`)
+    const number = new RegExp(`(?<![\\d.,])${internal.replaceAll('.', '\\.')}0?(?!\\d)`)
+    assert.doesNotMatch(text, number, `${internal} is in the PDF`)
   }
   assert.equal(readJson(project).quote.versions.length, 1)
 
@@ -196,9 +197,9 @@ export async function quoteOnlyEditIsKept(world) {
 export async function customerViewInEveryLanguage(world) {
   const { session } = await readyKitchen(world)
   const { page } = session
-  const cost = await total(session)
+  const cost = digits(await total(session))
   await page.locator('.customer-switch').click()
-  await poll(() => total(session), (shown) => shown !== cost && /\d/.test(shown), 'the customer price')
+  await poll(() => total(session), (shown) => digits(shown) !== cost && /\d/.test(shown), 'the customer price')
   assert.equal(await page.locator('.price-stage__bar .segmented').count(), 0)
   for (const language of ['EN', 'RO', 'NL']) {
     await page.getByRole('button', { name: language, exact: true }).click()
