@@ -74,6 +74,40 @@ function holdOpen(path) {
   )
 }
 
+const readsWithoutPrice = (text) => !text.includes('\uFFFD') && !text.includes('€') && !/prijs/i.test(text)
+
+function pdfWith(content) {
+  const cmap = 'beginbfchar <0001> <0032> <0002> <004C> <0003> <20AC> endbfchar'
+  const stream = (text) => `<</Length ${text.length}>> stream\n${text}\nendstream`
+  const objects = [
+    '<</Type /Catalog /Pages 2 0 R>>',
+    '<</Type /Pages /Kids [3 0 R]>>',
+    '<</Type /Page /Contents 4 0 R /Resources <</Font <</F1 5 0 R>>>>>>',
+    stream(content),
+    '<</Type /Font /Subtype /Type0 /ToUnicode 6 0 R>>',
+    stream(cmap)
+  ]
+  return Buffer.from(objects.map((object, index) => `\n${index + 1} 0 obj\n${object}\nendobj`).join(''), 'latin1')
+}
+
+export async function pdfReader() {
+  const read = (shown) => pdfPages(pdfWith(`BT /F1 9 Tf ${shown} ET`))[0].trim()
+  const span = (text, codes) => `/Span<</ActualText ${text} >> BDC ${codes} Tj EMC`
+  assert.equal(read(`<0001> Tj ${span('<FEFF00D7>', '<0009>')} <0002> Tj`), '2×L')
+  assert.equal(read(`/P <</MCID 0 >>BDC <0001> Tj ${span('(\\(x\\)\\053)', '<00090009>')} <0002> Tj EMC`), '2(x)+L')
+  assert.ok(readsWithoutPrice(read(`<0001> Tj ${span('<FEFF00D7>', '<0009>')}`)))
+  for (const shown of [
+    '<0003> Tj',
+    span('<FEFF20AC>', '<0009>'),
+    span('(Prijs)', '<0009>'),
+    '<0009> Tj',
+    span('()', '<0009>'),
+    `/P <</MCID 0 >>BDC <0009> Tj EMC`
+  ]) {
+    assert.ok(!readsWithoutPrice(read(shown)), shown)
+  }
+}
+
 export async function cutListExport(world) {
   const project = world.file(`${PROJECT}.mebo`)
   copyFileSync(EIGHT, project)
@@ -106,7 +140,7 @@ export async function cutListExport(world) {
   pages.forEach((text, index) => {
     assert.match(text, new RegExp(`pagina ${index + 1} van ${pages.length}`))
     assert.ok(text.includes(PROJECT) && text.includes(today()), `name and date on page ${index + 1}`)
-    assert.ok(!text.includes('\uFFFD') && !text.includes('€') && !/prijs/i.test(text), `no price on page ${index + 1}`)
+    assert.ok(readsWithoutPrice(text), `no price on page ${index + 1}`)
   })
   assert.ok(pages.every((text) => text.includes(UNCONFIRMED)), 'the warning is on every page')
   const whole = pages.join(' ')

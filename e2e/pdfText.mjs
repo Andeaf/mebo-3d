@@ -65,11 +65,44 @@ function fontsOf(objects, page) {
   )
 }
 
+const ESCAPES = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }
+
+function stringOf(token) {
+  const bytes = token.startsWith('<')
+    ? Buffer.from(token.slice(1, -1), 'hex')
+    : Buffer.from(
+        token
+          .slice(1, -1)
+          .replace(/\\([0-7]{1,3}|[\s\S])/g, (_, code) =>
+            /^[0-7]/.test(code) ? String.fromCharCode(parseInt(code, 8)) : (ESCAPES[code] ?? code)
+          ),
+        'latin1'
+      )
+  return bytes[0] === 0xfe && bytes[1] === 0xff
+    ? Buffer.from(bytes.subarray(2)).swap16().toString('utf16le')
+    : bytes.toString('latin1')
+}
+
+const TOKENS =
+  /\/ActualText\s*(<[0-9A-Fa-f]*>|\((?:\\[\s\S]|[^\\)])*\))|\/(\S+) [\d.]+ Tf|<[0-9A-Fa-f]+>|\b(?:BT|BDC|BMC|EMC)\b/g
+
 function textOf(content, fonts) {
   let font = null
   let text = ''
-  for (const [token, name] of content.matchAll(/\/(\S+) [\d.]+ Tf|<[0-9A-Fa-f]+>|\bBT\b/g)) {
-    if (token === 'BT') {
+  let actual = ''
+  const marked = []
+  for (const [token, actualToken, name] of content.matchAll(TOKENS)) {
+    if (actualToken !== undefined) {
+      actual = stringOf(actualToken)
+    } else if (token === 'BDC' || token === 'BMC') {
+      marked.push({ actual, from: text.length })
+      actual = ''
+    } else if (token === 'EMC') {
+      const span = marked.pop()
+      if (span !== undefined && span.actual !== '') {
+        text = text.slice(0, span.from) + span.actual
+      }
+    } else if (token === 'BT') {
       text += '\n'
     } else if (name !== undefined) {
       font = fonts.get(name)
