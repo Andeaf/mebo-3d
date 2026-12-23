@@ -814,7 +814,7 @@ export const useAppStore = create<AppState>((set) => ({
   ...freshDocument(createEmptyScene(), createEmptyQuote()),
   customerView: loadStoredCustomerView(),
   settingsOpen: false,
-  priceTab: 'build-up',
+  priceTab: 'quote',
   selectedCabinetId: null,
   nextCabinetNumber: 1,
   fitViewNonce: 0,

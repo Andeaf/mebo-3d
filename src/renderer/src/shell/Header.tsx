@@ -39,8 +39,8 @@ function Steps({ onStep }: { readonly onStep: () => void }): ReactElement {
 
 function HistoryButtons(): ReactElement {
   const t = useT()
-  const canUndoNow = useAppStore((state) => canUndo(state.history))
-  const canRedoNow = useAppStore((state) => canRedo(state.history))
+  const canUndoNow = useAppStore((state) => canUndo(state.history) && !state.settingsOpen)
+  const canRedoNow = useAppStore((state) => canRedo(state.history) && !state.settingsOpen)
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
   return (

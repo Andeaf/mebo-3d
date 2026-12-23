@@ -124,8 +124,13 @@ export async function openMore(session) {
   }
 }
 
-export async function selectFromPriceList(session, number) {
+export async function openPriceTab(session, name) {
   await goToStep(session, 'price')
+  await session.page.locator('.price-stage__bar').getByRole('button', { name, exact: true }).click()
+}
+
+export async function selectFromPriceList(session, number) {
+  await openPriceTab(session, 'Prijsopbouw')
   await session.page.locator('.cabinet-list__row').nth(number - 1).click()
 }
 

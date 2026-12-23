@@ -6,7 +6,7 @@ const folder = join(dirname(fileURLToPath(import.meta.url)), 'scenarios')
 
 export const PARTS = [
   ['arrows', 'companySettings', 'compartments', 'cutlist', 'designs', 'doors', 'drawing'],
-  ['fields', 'kitchen', 'layout', 'placement', 'quoteProof', 'recovery', 'savedPieces', 'texts', 'views', 'widths']
+  ['fields', 'kitchen', 'layout', 'placement', 'quoteProof', 'quoteRoute', 'recovery', 'savedPieces', 'texts', 'views', 'widths']
 ]
 
 export const scenarioFiles = () =>

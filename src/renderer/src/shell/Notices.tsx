@@ -7,6 +7,7 @@ import { useT } from '../i18n'
 import { materialsErrorText } from '../panels/MaterialsStatus'
 import { ProjectNotice } from '../project/ProjectNotice'
 import { SavedPiecesNotices } from '../savedPieces/SavedPiecesNotices'
+import { CompanySettingsNotice } from '../settings/CompanySettingsNotice'
 import { GateNotice, WallOfferNotice } from '../viewport/GateNotice'
 import { Notice } from './Notice'
 import { useSharedSceneQuote } from './SceneQuoteContext'
@@ -60,12 +61,14 @@ function CeilingNotice(): ReactElement | null {
 
 export function Notices(): ReactElement {
   const frontView = useAppStore((state) => state.view === 'front')
+  const customerView = useAppStore((state) => state.customerView)
   return (
     <div className={frontView ? 'notices notices--below-bar' : 'notices'}>
       <ProjectNotice />
       <PriceListNotice />
       <MissingMaterialsNotice />
       <CeilingNotice />
+      {!customerView && <CompanySettingsNotice />}
       <SavedPiecesNotices />
       <WallOfferNotice />
       <GateNotice />
