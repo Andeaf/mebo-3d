@@ -131,7 +131,10 @@ export async function savedPieceCopies(world) {
   await done(session)
   await button(session, 'Vakken bewerken').click()
   await setWide(session, 'compartment-widthMm', 1600)
-  await done(session)
+  await page.locator('.front-picture__part').first().waitFor()
+  for (let press = 0; press < 3 && (await page.locator('.front-picture__part').count()) > 0; press += 1) {
+    await page.keyboard.press('Escape')
+  }
   await named(world, ['Kledingkast (2)', 'Maatwerkstuk', 'Kledingkast'])
   assert.deepEqual(readList(world)[2], original)
 
@@ -318,6 +321,15 @@ export async function savedPiecesManyLanguages(world) {
     await session.shot(`saved-deleted-${language.toLowerCase()}`)
     await removed(session).getByRole('button', { name: words.undo }).click()
     await poll(() => rows(session).count(), (count) => count === 200, '200 rows again')
+    await button(session, `${words.remove}: ${'W'.repeat(60)}`).click()
+    await removed(session).waitFor()
+    await expectTidy(session, `long name deleted ${language}`, { scrolls: true })
+    const [notice, text] = [await removed(session).boundingBox(), await removed(session).locator('p').boundingBox()]
+    assert.ok(text.x + text.width <= notice.x + notice.width, `the name leaves the notice in ${language}`)
+    assert.equal(await removed(session).evaluate((box) => box.scrollWidth > box.clientWidth), false)
+    await session.shot(`saved-deleted-long-${language.toLowerCase()}`)
+    await removed(session).getByRole('button', { name: words.undo }).click()
+    await poll(() => rows(session).count(), (count) => count === 200, '200 rows after the long name')
     await button(session, words.back).click()
     await button(session, words.back).click()
   }

@@ -114,3 +114,11 @@
 .saved-piece__drawing [data-hinge] {
   display: none;
 }
+
+.v-msg--removed > div {
+  min-width: 0;
+}
+
+.v-msg--removed p {
+  overflow-wrap: anywhere;
+}
