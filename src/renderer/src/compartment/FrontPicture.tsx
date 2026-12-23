@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { checkCompartmentPiece } from '@core/compartment/check'
-import { resizePiece, setPartSize } from '@core/compartment/edit'
+import { setPartSize } from '@core/compartment/edit'
 import { areaHeight, areaWidth, layoutPiece, type Area, type CompartmentBox } from '@core/compartment/layout'
 import {
   contentCount,
@@ -140,8 +140,9 @@ export function FrontPicture({ placed, spec }: FrontPictureProps): ReactElement 
     return { pxPerMm, below, beside }
   }
 
+  const resizeSelectedPiece = useAppStore((state) => state.resizeSelectedPiece)
   const resize = (field: 'widthMm' | 'heightMm') => (mm: number) =>
-    updateSelectedDesign(compartmentPieceOf(resizePiece(spec, { [field]: Math.round(mm) })), field)
+    resizeSelectedPiece({ [field]: Math.round(mm) }, field)
 
   const picture = (area: Size): ReactElement => {
     const { pxPerMm, below, beside } = fit(area)

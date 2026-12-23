@@ -83,6 +83,9 @@ describe('a compartment piece in the store', () => {
 })
 
 describe('what the open piece tells and offers', () => {
+  const leaves = (): number[] =>
+    compartmentsOf(pieceSpec().root).flatMap((node) => node.doors.map((group) => group.leaves))
+
   it('says how many doors there are when widening doubles them, and not for a chosen door count', () => {
     state().addCompartmentPiece('wardrobe', '')
     state().updateSelectedDesign(compartmentPieceOf(resizePiece(pieceSpec(), { widthMm: 1801 })))
@@ -93,6 +96,46 @@ describe('what the open piece tells and offers', () => {
     const [first] = compartmentsOf(pieceSpec().root).filter((node) => node.doors.length > 0)
     state().editPiece({ spec: setDoors(pieceSpec(), [first.id], 2, false), selectedIds: [first.id] })
     expect(state().gateNotice).toBeNull()
+  })
+
+  it('keeps the doubled doors when the piece is made narrow again in a second step', () => {
+    state().addCompartmentPiece('wardrobe', '')
+    state().resizeSelectedPiece({ widthMm: 2000 })
+    state().resizeSelectedPiece({ widthMm: 1800 })
+    expect(leaves()).toEqual([2, 2, 2])
+  })
+
+  it('counts the doors from the start of a drag: past the limit and back changes nothing', () => {
+    state().addCompartmentPiece('wardrobe', '')
+    const { scene, history } = state()
+    state().beginGesture()
+    for (const widthMm of [1805, 2000, 2100, 1900]) {
+      state().resizeSelectedPiece({ widthMm })
+    }
+    expect(leaves()).toEqual([2, 2, 2])
+    expect(state().gateNotice?.problem).toMatchObject({ code: 'doors-doubled', count: 6 })
+    state().resizeSelectedPiece({ widthMm: 1801 })
+    expect(pieceSpec().widthMm).toBe(1801)
+    expect(leaves()).toEqual([1, 1, 1])
+    expect(state().gateNotice).toBeNull()
+    state().resizeSelectedPiece({ widthMm: 2000 })
+    state().resizeSelectedPiece({ widthMm: 1800 })
+    expect(state().gateNotice).toBeNull()
+    state().endGesture()
+    expect(state().scene).toBe(scene)
+    expect(state().history.past).toHaveLength(history.past.length)
+  })
+
+  it('ends a drag past the limit with six doors, as one undo step', () => {
+    state().addCompartmentPiece('wardrobe', '')
+    const { scene } = state()
+    state().beginGesture()
+    state().resizeSelectedPiece({ widthMm: 1900 })
+    state().resizeSelectedPiece({ widthMm: 2000 })
+    state().endGesture()
+    expect(leaves()).toEqual([2, 2, 2])
+    state().undo()
+    expect(state().scene).toBe(scene)
   })
 
   it('makes the open piece narrower when its offer is accepted, and keeps it open', () => {

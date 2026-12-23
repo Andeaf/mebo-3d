@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { resizePiece } from '@core/compartment/edit'
 import {
   COMPARTMENT_PIECE_LIMITS,
   DEFAULT_HANGING_HEIGHT_MM,
@@ -30,6 +29,7 @@ interface CompartmentEditorProps {
 function PieceFields({ spec }: { readonly spec: CompartmentPieceSpec }): ReactElement {
   const t = useT()
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
+  const resizeSelectedPiece = useAppStore((state) => state.resizeSelectedPiece)
   const hangs = spec.mountingHeightMm > 0
   return (
     <section aria-labelledby="compartment-piece">
@@ -68,12 +68,7 @@ function PieceFields({ spec }: { readonly spec: CompartmentPieceSpec }): ReactEl
               value={spec[field]}
               min={COMPARTMENT_PIECE_LIMITS[field].min}
               max={COMPARTMENT_PIECE_LIMITS[field].max}
-              onCommit={(value) =>
-                updateSelectedDesign(
-                  compartmentPieceOf(resizePiece(spec, { [field]: Math.round(value) })),
-                  field
-                )
-              }
+              onCommit={(value) => resizeSelectedPiece({ [field]: Math.round(value) }, field)}
             />
           </div>
         ))}

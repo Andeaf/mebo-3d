@@ -400,9 +400,11 @@ export function settleDoors(spec: CompartmentPieceSpec): CompartmentPieceSpec {
   }, spec)
 }
 
+export type PieceSize = Partial<Pick<CompartmentPieceSpec, 'widthMm' | 'heightMm' | 'depthMm'>>
+
 export function resizePiece(
   spec: CompartmentPieceSpec,
-  patch: Partial<Pick<CompartmentPieceSpec, 'widthMm' | 'heightMm' | 'depthMm'>>
+  patch: PieceSize
 ): CompartmentPieceSpec {
   const whole = (field: keyof typeof patch): number => {
     const typed = patch[field]

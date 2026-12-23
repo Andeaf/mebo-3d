@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { CabinetDesign } from '@core/cabinet'
 import { checkCompartmentPiece, type PieceProblem } from '@core/compartment/check'
 import { convertToLoosePanels, type ConversionProblem } from '@core/compartment/convert'
-import type { PieceEdit } from '@core/compartment/edit'
+import { resizePiece, type PieceEdit, type PieceSize } from '@core/compartment/edit'
 import { areaWidth, layoutPiece } from '@core/compartment/layout'
 import { compartmentsOf, isSplit, MAX_DOOR_LEAF_MM } from '@core/compartment/spec'
 import { createStarterSpec, type PieceStarter } from '@core/compartment/starters'
@@ -214,6 +214,12 @@ interface AppState {
    * is one undo entry; without one every call is its own entry.
    */
   updateSelectedDesign: (design: CabinetDesign, coalesceKey?: string) => void
+  /**
+   * Resizes the selected compartment piece. Inside a gesture every frame is
+   * computed from the scene the gesture started with, so passing a limit and
+   * coming back leaves nothing behind (doors doubled on the way, for one).
+   */
+  resizeSelectedPiece: (size: PieceSize, coalesceKey?: string) => void
   /** Resizes the room, re-placing every cabinet into it (rejected if one cannot fit). */
   updateRoom: (room: RoomDesign, coalesceKey?: string) => void
   /** Replaces the scene's worktop settings (clamped); the slabs follow by derivation. */
@@ -932,6 +938,21 @@ export const useAppStore = create<AppState>((set) => ({
         ...(id === state.selectedCabinetId ? {} : withLineUpOnly(state)),
         ...(picked === undefined ? {} : shownWall(state, wallOf(state.scene, picked)))
       }
+    }),
+
+  resizeSelectedPiece: (size, coalesceKey) =>
+    set((state) => {
+      const base = state.gestureBase ?? state.scene
+      const selected = base.cabinets.find((cabinet) => cabinet.id === state.selectedCabinetId)
+      if (selected === undefined || !isCompartmentPieceDesign(selected.design)) {
+        return {}
+      }
+      const design = compartmentPieceOf(resizePiece(selected.design.spec, size))
+      const change = designChange({ ...state, scene: base }, selected, design, coalesceKey)
+      const backAtBase = change.scene === undefined && change.gateNotice === undefined && state.scene !== base
+      return backAtBase
+        ? { scene: base, ...withoutNotice(state), editor: reconcileEditor(state.editor, selected.design) }
+        : change
     }),
 
   updateSelectedDesign: (design, coalesceKey) =>
