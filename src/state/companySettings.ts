@@ -59,6 +59,9 @@ export function createCompanySettingsState(port: CompanySettingsPort): StoreApi<
       const own = latest
       set({ settings, saveError: null })
       const answer = await answered(() => port.write(settings))
+      if (answer.status !== 'newer' && answer.damagedPath !== null) {
+        set({ damagedPath: answer.damagedPath })
+      }
       if (answer.status === 'ready') {
         return true
       }
