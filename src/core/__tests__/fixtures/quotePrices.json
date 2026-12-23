@@ -1,0 +1,169 @@
+{
+  "materials": [
+    {
+      "id": "melamine-white-18",
+      "name": "Melamine wit 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 14.5,
+      "thicknessMm": 18,
+      "color": "#f2f1ec"
+    },
+    {
+      "id": "mdf-18",
+      "name": "MDF blank 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 19.75,
+      "thicknessMm": 18,
+      "color": "#c8a06a"
+    },
+    {
+      "id": "hpl-18",
+      "name": "HPL plaat 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 42,
+      "thicknessMm": 18,
+      "color": "#7d8287"
+    },
+    {
+      "id": "hdf-back-3",
+      "name": "HDF achterwand 3 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 6.25,
+      "thicknessMm": 3,
+      "color": "#d9cbaa"
+    },
+    {
+      "id": "abs-edge",
+      "name": "ABS kantenband",
+      "category": "edgeband",
+      "priceUnit": "m",
+      "pricePerUnitEur": 0.85,
+      "thicknessMm": 1
+    },
+    {
+      "id": "hinge-standard",
+      "name": "Scharnier 110°",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 3.4
+    },
+    {
+      "id": "handle-standard",
+      "name": "Greep RVS 128 mm",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 5.9
+    },
+    {
+      "id": "hanging-bracket",
+      "name": "Ophangbeugel",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 1.6
+    },
+    {
+      "id": "drawer-slide-pair",
+      "name": "Ladegeleiders (paar)",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 8.5
+    },
+    {
+      "id": "worktop-hpl-38",
+      "name": "HPL werkblad 38 mm",
+      "category": "worktop",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 85,
+      "thicknessMm": 38,
+      "color": "#4a4d52"
+    },
+    {
+      "id": "worktop-oak-40",
+      "name": "Eiken massief werkblad 40 mm",
+      "category": "worktop",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 245,
+      "thicknessMm": 40,
+      "color": "#c49a5c"
+    },
+    {
+      "id": "front-sage-18",
+      "name": "Front saliegroen 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38,
+      "thicknessMm": 18,
+      "color": "#8c9a80",
+      "usage": "front"
+    },
+    {
+      "id": "front-blue-18",
+      "name": "Front blauw 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38,
+      "thicknessMm": 18,
+      "color": "#3f566b",
+      "usage": "front"
+    },
+    {
+      "id": "front-graphite-18",
+      "name": "Front grafiet 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38,
+      "thicknessMm": 18,
+      "color": "#45474a",
+      "usage": "front"
+    },
+    {
+      "id": "front-sand-18",
+      "name": "Front zand 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 38,
+      "thicknessMm": 18,
+      "color": "#cdbfa8",
+      "usage": "front"
+    },
+    {
+      "id": "front-oak-18",
+      "name": "Front eiken 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 62,
+      "thicknessMm": 18,
+      "color": "#c79d68",
+      "usage": "front",
+      "texture": "wood"
+    },
+    {
+      "id": "plinth-dark-18",
+      "name": "Plint donker 18 mm",
+      "category": "board",
+      "priceUnit": "m2",
+      "pricePerUnitEur": 24,
+      "thicknessMm": 18,
+      "color": "#3a3a38",
+      "usage": "plinth"
+    },
+    {
+      "id": "wardrobe-rail",
+      "name": "Kledingroede",
+      "category": "hardware",
+      "priceUnit": "m",
+      "pricePerUnitEur": 6
+    },
+    {
+      "id": "rail-support-pair",
+      "name": "Roededragers, paar",
+      "category": "hardware",
+      "priceUnit": "piece",
+      "pricePerUnitEur": 2.5
+    }
+  ]
+}

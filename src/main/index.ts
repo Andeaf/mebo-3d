@@ -13,6 +13,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { atomicWrite } from './atomicWrite'
 import { registerExportIpc } from './export'
+import { createCompanySettingsStore } from './companySettings'
 import { keepPreviewInTheApp, registerQuoteIpc, registerQuoteScheme } from './quotePdf'
 import { loadPriceList, priceListPaths } from './priceList'
 import type {
@@ -269,11 +270,14 @@ function editMenu(model: MenuModel): MenuItemConstructorOptions {
  */
 function pricesMenu(model: MenuModel): MenuItemConstructorOptions {
   const { labels } = model
+  const enabled = !model.customerView
   return {
     label: menuLabel(labels.prices),
     submenu: [
-      { label: menuLabel(labels.openPriceList), click: () => revealPriceList() },
-      { label: menuLabel(labels.reloadPrices), click: () => sendMenuAction('reload-prices') }
+      { label: menuLabel(labels.openPriceList), enabled, click: () => revealPriceList() },
+      { label: menuLabel(labels.reloadPrices), enabled, click: () => sendMenuAction('reload-prices') },
+      { type: 'separator' },
+      { label: menuLabel(labels.companySettings), enabled, click: () => sendMenuAction('company-settings') }
     ]
   }
 }
@@ -491,7 +495,10 @@ if (!app.requestSingleInstanceLock()) {
     const savedPieces = createSavedPiecesStore(app.getPath('userData'), app.isPackaged)
     registerRecoveryIpc(recovery)
     registerSavedPiecesIpc(savedPieces)
-    quitWhenWritten([recovery, savedPieces])
+    const companySettings = createCompanySettingsStore(app.getPath('userData'), app.isPackaged)
+    ipcMain.handle('company-settings:read', () => companySettings.read())
+    ipcMain.handle('company-settings:write', (_event, raw: unknown) => companySettings.write(raw))
+    quitWhenWritten([recovery, savedPieces, companySettings])
     createWindow()
 
     app.on('activate', () => {

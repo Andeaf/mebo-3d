@@ -57,7 +57,7 @@ function buildCommands(t: Translate): ProjectCommands {
   }
 
   const saveTo = async (path: string): Promise<boolean> => {
-    const { scene, project, setProjectError, markProjectSaved } = store.getState()
+    const { scene, quote, project, setProjectError, markProjectSaved } = store.getState()
     const now = new Date().toISOString()
     const metadata: ProjectMetadata = {
       projectName: projectNameFromPath(path),
@@ -65,12 +65,12 @@ function buildCommands(t: Translate): ProjectCommands {
       modifiedAt: now,
       appVersion: __APP_VERSION__
     }
-    const result = await api.writeProjectFile(path, serializeProject(scene, metadata))
+    const result = await api.writeProjectFile(path, serializeProject(scene, quote, metadata))
     if (!result.ok) {
       setProjectError(`${t('project.saveError')} ${result.message}`)
       return false
     }
-    markProjectSaved(path, now, scene)
+    markProjectSaved(path, now, { scene, quote })
     setProjectError(null)
     rememberRecent(path)
     return true

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import type { BaseCabinetParams } from '@core/cabinet'
 import { isCustomPieceDesign } from '@core/design'
 import { addPresetPanel, CUSTOM_PIECE_KIND, type CustomPieceSpec } from '@core/customPiece'
@@ -616,7 +617,7 @@ describe('dirty follows the saved reference', () => {
     state().addCabinet('base-cabinet')
     const written = state().scene
     state().addCabinet('base-cabinet')
-    state().markProjectSaved('C:\\k\\Keuken.mebo', '2026-12-22T10:00:00.000Z', written)
+    state().markProjectSaved('C:\\k\\Keuken.mebo', '2026-12-22T10:00:00.000Z', { scene: written, quote: state().quote })
     expect(isProjectDirty(state())).toBe(true)
     state().undo()
     expect(isProjectDirty(state())).toBe(false)
@@ -639,7 +640,8 @@ describe('dirty follows the saved reference', () => {
         modifiedAt: '2026-01-02T00:00:00.000Z',
         appVersion: '0.9.0'
       },
-      scene: { ...state().savedScene, cabinets: [] }
+      scene: { ...state().savedScene, cabinets: [] },
+      quote: createEmptyQuote()
     }
     state().loadProject(document, 'D:\\Badkamer.mebo')
     expect(pastLength()).toBe(0)

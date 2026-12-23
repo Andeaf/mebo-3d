@@ -5,6 +5,7 @@ import { useT } from '../i18n'
 import { materialRepository } from '../materialRepository'
 import { startUp } from './recovery'
 import { commitPendingField, useFieldPending } from '../panels/pendingField'
+import { runFlow } from './flow'
 import { useProjectCommands } from './useProjectCommands'
 
 const APP_NAME = 'Mebo 3D'
@@ -24,6 +25,7 @@ export function ProjectBridge(): null {
   const fieldPending = useFieldPending()
   const recentProjects = useAppStore((state) => state.recentProjects)
   const language = useAppStore((state) => state.language)
+  const customerView = useAppStore((state) => state.customerView)
   const canUndoNow = useAppStore((state) => canUndo(state.history))
   const canRedoNow = useAppStore((state) => canRedo(state.history))
 
@@ -57,37 +59,23 @@ export function ProjectBridge(): null {
         redo: t('menu.redo'),
         prices: t('menu.prices'),
         openPriceList: t('menu.openPriceList'),
-        reloadPrices: t('menu.reloadPrices')
+        reloadPrices: t('menu.reloadPrices'),
+        companySettings: t('menu.companySettings')
       },
       recent: recentProjects.map((entry) => ({ path: entry.path, name: entry.name })),
       canUndo: canUndoNow,
-      canRedo: canRedoNow
+      canRedo: canRedoNow,
+      customerView
     })
-  }, [language, recentProjects, canUndoNow, canRedoNow, t])
+  }, [language, recentProjects, canUndoNow, canRedoNow, customerView, t])
 
   // Subscriptions read the latest commands through a ref, so a language
   // switch mid-session does not tear down and re-register the IPC listeners.
   const commandsRef = useRef(commands)
   commandsRef.current = commands
 
-  // One flow at a time: a second Ctrl+S while the save dialog is open, or a
-  // menu click during the close guard, must not start a parallel dialog.
-  const busyRef = useRef(false)
   useEffect(() => {
-    const run = (flow: () => Promise<unknown>): void => {
-      if (busyRef.current) {
-        return
-      }
-      busyRef.current = true
-      commitPendingField()
-      // Mirrored into the store: undo/redo are refused while a flow (and
-      // its native dialog) is up, whichever way a key event arrives.
-      useAppStore.getState().setFlowBusy(true)
-      void flow().finally(() => {
-        busyRef.current = false
-        useAppStore.getState().setFlowBusy(false)
-      })
-    }
+    const run = (flow: () => Promise<unknown>): void => void runFlow(flow)
     const offMenu = window.api.onMenuAction((action) => {
       const current = commandsRef.current
       if (action === 'new') {
@@ -110,6 +98,8 @@ export function ProjectBridge(): null {
         // Not a document change and no dialog: the scene re-prices through
         // the priceDb selectors; the history and the dirty flag are untouched.
         void useAppStore.getState().loadMaterials(materialRepository)
+      } else if (action === 'company-settings') {
+        useAppStore.getState().setSettingsOpen(true)
       } else {
         run(() => current.openRecent(action.openRecent))
       }

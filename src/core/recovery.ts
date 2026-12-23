@@ -1,4 +1,5 @@
 import { parseProject, serializeProject, type ProjectDocument, type ProjectMetadata } from './project'
+import type { ProjectQuote } from './customerQuote/types'
 import type { SceneDesign } from './scene'
 
 export const RECOVERY_VERSION = 1
@@ -20,11 +21,12 @@ const RECOVERY_KEYS: readonly string[] = ['recoveryVersion', 'savedAt', 'path', 
 
 export function serializeRecovery(
   scene: SceneDesign,
+  quote: ProjectQuote,
   metadata: ProjectMetadata,
   path: string | null,
   savedAt: string
 ): string {
-  const project: unknown = JSON.parse(serializeProject(scene, metadata))
+  const project: unknown = JSON.parse(serializeProject(scene, quote, metadata))
   return JSON.stringify({ recoveryVersion: RECOVERY_VERSION, savedAt, path, project }, null, 2)
 }
 

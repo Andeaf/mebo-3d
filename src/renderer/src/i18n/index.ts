@@ -3,11 +3,16 @@ import type { Language } from '@state/language'
 import { useAppStore } from '@state/store'
 import { en } from './en'
 import { nl, type TranslationKey } from './nl'
+import { quoteDocumentNl, type QuoteDocumentKey } from './quoteDocument'
 import { ro } from './ro'
 
 export type { TranslationKey }
 
 export const dictionaries: Record<Language, Record<TranslationKey, string>> = { nl, en, ro }
+
+export function quoteText(key: QuoteDocumentKey): string {
+  return quoteDocumentNl[key]
+}
 
 export type Translate = (key: TranslationKey) => string
 

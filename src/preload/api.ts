@@ -8,6 +8,7 @@
  * missing file (drop it from the recent list) from any other failure.
  */
 
+import type { CompanySettings } from '../core/companySettings'
 import type { SavedPiece, SavedPieceChange } from '../core/savedPieces'
 
 export type ProjectReadResult =
@@ -33,6 +34,11 @@ export type SavedPiecesResult =
       readonly pieces: readonly SavedPiece[]
       readonly damagedPath: string | null
     }
+  | { readonly status: 'newer' }
+  | { readonly status: 'failed'; readonly message: string; readonly damagedPath: string | null }
+
+export type CompanySettingsResult =
+  | { readonly status: 'ready'; readonly settings: CompanySettings; readonly damagedPath: string | null }
   | { readonly status: 'newer' }
   | { readonly status: 'failed'; readonly message: string; readonly damagedPath: string | null }
 
@@ -107,6 +113,7 @@ export interface MenuLabels {
   readonly prices: string
   readonly openPriceList: string
   readonly reloadPrices: string
+  readonly companySettings: string
 }
 
 export interface MenuRecentEntry {
@@ -120,6 +127,7 @@ export interface MenuModel {
   /** Enabled states of Edit › Undo / Redo (the renderer owns the history). */
   readonly canUndo: boolean
   readonly canRedo: boolean
+  readonly customerView: boolean
 }
 
 export type MenuAction =
@@ -131,6 +139,7 @@ export type MenuAction =
   | 'redo'
   /** Prices › Reload: the renderer re-reads the price list; the scene re-prices live. */
   | 'reload-prices'
+  | 'company-settings'
   | { readonly openRecent: string }
 
 export interface MeboApi {
@@ -168,6 +177,9 @@ export interface MeboApi {
 
   readonly readSavedPieces: () => Promise<SavedPiecesResult>
   readonly changeSavedPieces: (change: SavedPieceChange) => Promise<SavedPiecesResult>
+
+  readonly readCompanySettings: () => Promise<CompanySettingsResult>
+  readonly writeCompanySettings: (settings: CompanySettings & { readonly settingsVersion: number }) => Promise<CompanySettingsResult>
 
   /** Mirrors the dirty flag into main so the window's close event can ask first. */
   readonly setProjectDirty: (dirty: boolean) => void

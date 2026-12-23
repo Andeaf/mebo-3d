@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { createDefaultDesign } from '@core/catalog/registry'
 import { createDefaultCustomPieceSpec, addPresetPanel, addDrawer, CUSTOM_PIECE_KIND } from '@core/customPiece'
 import { PROJECT_SCHEMA_VERSION, type ProjectMetadata } from '@core/project'
@@ -44,7 +45,7 @@ function sceneWithPiece(): SceneDesign {
 }
 
 function altered(change: (record: Record<string, unknown>) => void): string {
-  const record = JSON.parse(serializeRecovery(sceneWithPiece(), METADATA, PATH, SAVED_AT)) as Record<string, unknown>
+  const record = JSON.parse(serializeRecovery(sceneWithPiece(), createEmptyQuote(), METADATA, PATH, SAVED_AT)) as Record<string, unknown>
   change(record)
   return JSON.stringify(record)
 }
@@ -61,7 +62,7 @@ describe('recovery file', () => {
 
   it('returns the scene, the path, the time and the creation stamp it was written with', () => {
     const scene = sceneWithPiece()
-    const file = parseRecovery(serializeRecovery(scene, METADATA, PATH, SAVED_AT))
+    const file = parseRecovery(serializeRecovery(scene, createEmptyQuote(), METADATA, PATH, SAVED_AT))
     expect(file.path).toBe(PATH)
     expect(file.savedAt).toBe(SAVED_AT)
     expect(file.document.scene).toEqual(scene)
@@ -70,7 +71,7 @@ describe('recovery file', () => {
 
   it('keeps a project that was never saved without a path', () => {
     const file = parseRecovery(
-      serializeRecovery(sceneWithPiece(), { ...METADATA, projectName: '' }, null, SAVED_AT)
+      serializeRecovery(sceneWithPiece(), createEmptyQuote(), { ...METADATA, projectName: '' }, null, SAVED_AT)
     )
     expect(file.path).toBeNull()
   })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { createStarterSpec, type PieceStarter } from '@core/compartment/starters'
 import { createDefaultDesign } from '@core/catalog/registry'
 import {
@@ -174,7 +175,7 @@ function expectSound(what: string): void {
 
 function expectSaves(): void {
   const { scene } = state()
-  expect(parseProject(serializeProject(scene, METADATA)).scene).toEqual(scene)
+  expect(parseProject(serializeProject(scene, createEmptyQuote(), METADATA)).scene).toEqual(scene)
 }
 
 describe('a hanging compartment piece', () => {
@@ -260,7 +261,7 @@ describe('a hanging compartment piece', () => {
     }
     for (const [name, move] of Object.entries(moves)) {
       startWith({ cabinets: [floating] })
-      state().loadProject(parseProject(serializeProject(state().scene, METADATA)), 'C:\\k\\Los.mebo')
+      state().loadProject(parseProject(serializeProject(state().scene, createEmptyQuote(), METADATA)), 'C:\\k\\Los.mebo')
       expect(cabinet('cab-1')).toEqual(floating)
       state().selectCabinet('cab-1')
       state().updateSelectedDesign(compartmentPieceOf({ ...bench.spec, name: 'Tv' }))

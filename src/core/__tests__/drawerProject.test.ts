@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import type { CabinetDesign } from '@core/cabinet'
 import {
   createDefaultDrawerCabinetParams,
@@ -111,7 +112,7 @@ function node(root: unknown, ...path: readonly (string | number)[]): Record<stri
 
 /** A scene's file with one hand-edit applied, as text. */
 function editedFrom(source: SceneDesign, edit: (document: Record<string, unknown>) => void): string {
-  const document: unknown = JSON.parse(serializeProject(source, metadata))
+  const document: unknown = JSON.parse(serializeProject(source, createEmptyQuote(), metadata))
   if (!isObject(document)) {
     throw new Error('serialized project is not an object')
   }
@@ -144,15 +145,15 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 
 describe('drawers round-trip through the project file', () => {
   it('parses what it serialized, byte-identically on a second pass', () => {
-    const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 8,\n')
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
+    expect(text).toContain('\n  "schemaVersion": 9,\n')
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
-    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toBe(text)
   })
 
   it('writes the ladekast layout in template order and every drawer entry in a fixed order', () => {
-    const document: unknown = JSON.parse(serializeProject(scene, metadata))
+    const document: unknown = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata))
     const root = node(document)
     expect(Object.keys(params(root, 0))).toEqual([
       'widthMm',
@@ -194,7 +195,7 @@ describe('drawers round-trip through the project file', () => {
   })
 
   it('saves and reopens the floating TV unit: hanging, its drawer intact, priced the same', () => {
-    const reopened = parseProject(serializeProject(scene, metadata)).scene.cabinets[2]
+    const reopened = parseProject(serializeProject(scene, createEmptyQuote(), metadata)).scene.cabinets[2]
     expect(reopened).toEqual(scene.cabinets[2])
     const design = reopened.design
     expect(design.kind === 'custom-piece' && design.spec.mountingHeightMm).toBe(450)
@@ -253,7 +254,7 @@ describe('schema 3 → 4', () => {
     const equal = drawerFrontHeightMm(loaded.params, 3)
     expect(drawerFrontLayout(loaded.params).map((slot) => slot.heightMm)).toEqual([equal, equal, equal])
     expect(generateCabinet(loaded, WHITE)).toEqual(generateDrawerCabinet(createDefaultDrawerCabinetParams()))
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 8,\n')
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toContain('\n  "schemaVersion": 9,\n')
   })
 
   it('gives a v3 custom piece an empty drawer list', () => {

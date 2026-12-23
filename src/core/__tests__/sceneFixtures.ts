@@ -15,7 +15,12 @@ function records(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isRecord) : []
 }
 
+export function withoutSchema9Fields(document: Record<string, unknown>): void {
+  delete document.quote
+}
+
 export function withoutSchema8Fields(document: Record<string, unknown>): void {
+  withoutSchema9Fields(document)
   const scene = isRecord(document.scene) ? document.scene : {}
   for (const cabinet of records(scene.cabinets)) {
     delete cabinet.pieceId

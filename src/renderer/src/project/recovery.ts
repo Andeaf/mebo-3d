@@ -19,7 +19,7 @@ function reportWriteFailure(message: string): void {
 
 async function writeRecovery(): Promise<boolean> {
   try {
-    const { scene, project } = store.getState()
+    const { scene, quote, project } = store.getState()
     const now = new Date().toISOString()
     const metadata = {
       projectName: project.name ?? '',
@@ -27,7 +27,7 @@ async function writeRecovery(): Promise<boolean> {
       modifiedAt: now,
       appVersion: __APP_VERSION__
     }
-    const result = await window.api.writeRecovery(serializeRecovery(scene, metadata, project.path, now))
+    const result = await window.api.writeRecovery(serializeRecovery(scene, quote, metadata, project.path, now))
     if (!result.ok) {
       reportWriteFailure(result.message)
     }
@@ -51,6 +51,7 @@ const autosave = createRecoveryAutosave({
     const state = store.getState()
     return {
       scene: state.scene,
+      quote: state.quote,
       path: state.project.path,
       dirty: isProjectDirty(state),
       inGesture: state.gestureBase !== null

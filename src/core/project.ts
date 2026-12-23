@@ -11,6 +11,9 @@ import {
   type CustomPanelSpec,
   type CustomPieceSpec
 } from './customPiece'
+import { decodeProjectQuote, writeProjectQuote } from './customerQuote/file'
+import type { ProjectQuote } from './customerQuote/types'
+import { fingerprint } from './fingerprint'
 import { firstOverlappingPair, placedCabinetRect } from './footprint'
 import {
   fail,
@@ -74,10 +77,12 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * 6 = the compartment piece, and on a custom piece the grain of a panel, the
  * hinge side of a panel, the inset, rounding and front grain of a drawer, the
  * length of a hardware row and whether the piece stands on the plinth;
- * 7 = on a custom piece the hardware that belongs to a panel (a door).
+ * 7 = on a custom piece the hardware that belongs to a panel (a door);
+ * 8 = the hinge side of a single door and the id of a piece;
+ * 9 = the quote for the customer, beside the scene.
  */
 
-export const PROJECT_SCHEMA_VERSION = 8
+export const PROJECT_SCHEMA_VERSION = 9
 export const PROJECT_FILE_EXTENSION = 'mebo'
 
 export interface ProjectMetadata {
@@ -93,6 +98,7 @@ export interface ProjectDocument {
   readonly schemaVersion: typeof PROJECT_SCHEMA_VERSION
   readonly metadata: ProjectMetadata
   readonly scene: SceneDesign
+  readonly quote: ProjectQuote
 }
 
 export { ProjectParseError }
@@ -138,7 +144,8 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
   migrateTo5,
   migrateTo6,
   migrateTo7,
-  migrateTo8
+  migrateTo8,
+  migrateTo9
 ]
 
 const V3_WORKTOP = {
@@ -368,17 +375,6 @@ const V7_KINDS_WITH_DOORS: readonly unknown[] = [
   'fridge-column'
 ]
 
-function fingerprint(value: unknown): string {
-  let high = 0xdeadbeef
-  let low = 0x41c6ce57
-  for (const character of JSON.stringify(value)) {
-    const code = character.codePointAt(0) ?? 0
-    high = Math.imul(high ^ code, 2654435761)
-    low = Math.imul(low ^ code, 1597334677)
-  }
-  return [high, low].map((part) => (part >>> 0).toString(16).padStart(8, '0')).join('')
-}
-
 function migrateCabinetTo8(entry: unknown, index: number, createdAt: unknown): unknown {
   if (!isRecord(entry)) {
     return entry
@@ -415,6 +411,28 @@ function migrateTo8(document: unknown): unknown {
     ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo8(entry, index, createdAt))
     : scene.cabinets
   return { ...record, schemaVersion: 8, scene: { ...scene, cabinets } }
+}
+
+const V8_QUOTE = {
+  customer: { name: '', address: '', email: '' },
+  number: null,
+  date: null,
+  title: '',
+  note: '',
+  installation: { type: 'none' },
+  extras: [],
+  suppliedAppliances: [],
+  presentation: 'per-line',
+  editing: true,
+  versions: []
+} as const
+
+function migrateTo9(document: unknown): unknown {
+  const record = requireRecord(document, 'project file')
+  if (record.quote !== undefined) {
+    fail('quote is not a known field in schema 8')
+  }
+  return { ...record, schemaVersion: 9, quote: V8_QUOTE }
 }
 
 function migrateToCurrent(document: unknown, from: number): unknown {
@@ -537,7 +555,33 @@ function serializeHardwareRow({ materialId, quantity, lengthMm }: CustomHardware
   return { materialId, quantity, lengthMm }
 }
 
-export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata): string {
+export function writeScene(scene: SceneDesign): SceneDesign {
+  return {
+    room: {
+      widthMm: scene.room.widthMm,
+      lengthMm: scene.room.lengthMm,
+      wallHeightMm: scene.room.wallHeightMm
+    },
+    worktop: {
+      enabled: scene.worktop.enabled,
+      materialId: scene.worktop.materialId,
+      frontOverhangMm: scene.worktop.frontOverhangMm
+    },
+    frontMaterialId: scene.frontMaterialId,
+    plinth: { heightMm: scene.plinth.heightMm, materialId: scene.plinth.materialId },
+    cabinets: scene.cabinets.map((cabinet) => ({
+      id: cabinet.id,
+      design: serializeDesign(cabinet.design),
+      positionX: cabinet.positionX,
+      positionZ: cabinet.positionZ,
+      rotationDeg: cabinet.rotationDeg,
+      frontMaterialId: cabinet.frontMaterialId,
+      pieceId: cabinet.pieceId
+    }))
+  }
+}
+
+export function serializeProject(scene: SceneDesign, quote: ProjectQuote, metadata: ProjectMetadata): string {
   // Built field by field so the key order is fixed by this code, not by
   // whatever order the in-memory objects happened to be assembled in.
   const document: ProjectDocument = {
@@ -548,29 +592,8 @@ export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata):
       modifiedAt: metadata.modifiedAt,
       appVersion: metadata.appVersion
     },
-    scene: {
-      room: {
-        widthMm: scene.room.widthMm,
-        lengthMm: scene.room.lengthMm,
-        wallHeightMm: scene.room.wallHeightMm
-      },
-      worktop: {
-        enabled: scene.worktop.enabled,
-        materialId: scene.worktop.materialId,
-        frontOverhangMm: scene.worktop.frontOverhangMm
-      },
-      frontMaterialId: scene.frontMaterialId,
-      plinth: { heightMm: scene.plinth.heightMm, materialId: scene.plinth.materialId },
-      cabinets: scene.cabinets.map((cabinet) => ({
-        id: cabinet.id,
-        design: serializeDesign(cabinet.design),
-        positionX: cabinet.positionX,
-        positionZ: cabinet.positionZ,
-        rotationDeg: cabinet.rotationDeg,
-        frontMaterialId: cabinet.frontMaterialId,
-        pieceId: cabinet.pieceId
-      }))
-    }
+    scene: writeScene(scene),
+    quote: writeProjectQuote(quote)
   }
   return JSON.stringify(document, null, 2)
 }
@@ -578,7 +601,7 @@ export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata):
 // ---------------------------------------------------------------------------
 // Parse
 
-const DOCUMENT_KEYS = ['schemaVersion', 'metadata', 'scene'] as const
+const DOCUMENT_KEYS = ['schemaVersion', 'metadata', 'scene', 'quote'] as const
 const METADATA_KEYS = ['projectName', 'createdAt', 'modifiedAt', 'appVersion'] as const
 const SCENE_KEYS = ['room', 'worktop', 'frontMaterialId', 'plinth', 'cabinets'] as const
 const PLINTH_KEYS = ['heightMm', 'materialId'] as const
@@ -940,7 +963,8 @@ function decodeDocument(raw: unknown): ProjectDocument {
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     metadata: decodeMetadata(record.metadata),
-    scene: decodeScene(record.scene)
+    scene: decodeScene(record.scene),
+    quote: decodeProjectQuote(record.quote)
   }
 }
 

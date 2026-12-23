@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { createDefaultDesign } from '@core/catalog/registry'
 import { generateCabinet } from '@core/design'
 import { FRONT_ROLES } from '@core/geometry/fronts'
@@ -96,15 +97,15 @@ describe('schema 5', () => {
   })
 
   it('round-trips the four new kinds, their fronts and the plinth byte-identically', () => {
-    const text = serializeProject(scene, metadata)
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
-    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toBe(text)
   })
 
   it('refuses a bad plinth and a bad front, naming the field', () => {
     const edited = (edit: (old: Record<string, unknown>) => void): string => {
-      const document = JSON.parse(serializeProject(scene, metadata)) as { scene: Record<string, unknown> }
+      const document = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata)) as { scene: Record<string, unknown> }
       edit(document.scene)
       return JSON.stringify(document)
     }
@@ -116,7 +117,7 @@ describe('schema 5', () => {
   })
 
   it('has a helper that really gives the older shape', () => {
-    const document = JSON.parse(serializeProject(scene, metadata)) as Record<string, unknown>
+    const document = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata)) as Record<string, unknown>
     withoutSchema5Fields(document)
     expect(Object.keys(document.scene as object)).toEqual(['room', 'worktop', 'cabinets'])
   })

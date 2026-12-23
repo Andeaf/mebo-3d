@@ -2,7 +2,9 @@ import { compartmentEn } from './compartment'
 import { cutlistEn } from './cutlist'
 import { doorsEn } from './doors'
 import { numbersEn } from './numbers'
+import { quoteEn } from './quote'
 import { savedPiecesEn } from './savedPieces'
+import { settingsEn } from './settings'
 import type { TranslationKey } from './nl'
 
 /** English dictionary; must cover every TranslationKey (compile-time checked). */
@@ -11,7 +13,9 @@ export const en: Record<TranslationKey, string> = {
   ...cutlistEn,
   ...doorsEn,
   ...numbersEn,
+  ...quoteEn,
   ...savedPiecesEn,
+  ...settingsEn,
 
   'app.title': 'Mebo 3D',
   'app.language': 'Language',

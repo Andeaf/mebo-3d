@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { convertToLoosePanels } from '@core/compartment/convert'
 import { setHinge } from '@core/compartment/edit'
 import type { CompartmentPieceSpec } from '@core/compartment/spec'
@@ -103,7 +104,7 @@ describe.each(pieces)('%s in a kitchen, converted', (_name, spec) => {
   })
 
   it('round-trips through the file', () => {
-    const text = serializeProject(after, {
+    const text = serializeProject(after, createEmptyQuote(), {
       projectName: 'x',
       createdAt: '2026-12-22T08:00:00.000Z',
       modifiedAt: '2026-12-22T08:00:00.000Z',

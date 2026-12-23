@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { createStarterSpec } from '@core/compartment/starters'
 import { buildCuttingList } from '@core/cuttingList'
 import { createDefaultCustomPieceSpec } from '@core/customPiece'
@@ -49,7 +50,7 @@ const scene: SceneDesign = {
 }
 
 function schema7(edit: (cabinets: Json[]) => void = () => {}): string {
-  const document = JSON.parse(serializeProject(scene, metadata)) as Json
+  const document = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata)) as Json
   withoutSchema8Fields(document)
   document.schemaVersion = 7
   edit(cabinetsOf(document))
@@ -101,7 +102,7 @@ describe('schema 7 → 8', () => {
 
 describe('schema 8 in the file', () => {
   const edited = (edit: (cabinets: Json[]) => void): string => {
-    const document = JSON.parse(serializeProject(scene, metadata)) as Json
+    const document = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata)) as Json
     edit(cabinetsOf(document))
     return JSON.stringify(document)
   }
@@ -119,7 +120,7 @@ describe('schema 8 in the file', () => {
     const turned = sceneInARow(WITH_DOORS.map((kind) => designWithDoorHinge(singleDoor(kind), 'right')), {
       room: { widthMm: 9000, lengthMm: 5000, wallHeightMm: 2600 }
     })
-    expect(parseProject(serializeProject(turned, metadata)).scene).toEqual(turned)
+    expect(parseProject(serializeProject(turned, createEmptyQuote(), metadata)).scene).toEqual(turned)
   })
 })
 

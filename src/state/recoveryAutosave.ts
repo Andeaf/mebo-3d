@@ -3,6 +3,7 @@ export const AUTOSAVE_MAX_DELAY_MS = 10_000
 
 export interface AutosaveView {
   readonly scene: object
+  readonly quote: object
   readonly path: string | null
   readonly dirty: boolean
   readonly inGesture: boolean
@@ -20,12 +21,21 @@ export interface RecoveryAutosave {
   readonly stopAndRemove: () => Promise<void>
 }
 
+interface Content {
+  readonly scene: object
+  readonly quote: object
+}
+
+function isSame(a: Content | null, b: Content | null): boolean {
+  return a?.scene === b?.scene && a?.quote === b?.quote
+}
+
 export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
   let phase: 'waiting' | 'active' | 'stopped' = 'waiting'
   let timer: ReturnType<typeof setTimeout> | null = null
   let unwrittenSince: number | null = null
-  let scheduled: object | null = null
-  let written: object | null = null
+  let scheduled: Content | null = null
+  let written: Content | null = null
   let knownPath: string | null = null
   let fileMayExist = true
 
@@ -52,16 +62,17 @@ export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
 
   const fire = (): void => {
     timer = null
-    const { scene, dirty, inGesture } = io.look()
+    const { scene, quote, dirty, inGesture } = io.look()
     if (phase !== 'active' || !dirty || inGesture) {
       return
     }
-    scheduled = scene
-    written = scene
+    const content = { scene, quote }
+    scheduled = content
+    written = content
     unwrittenSince = null
     fileMayExist = true
     void io.write().then((ok) => {
-      if (!ok && written === scene) {
+      if (!ok && written === content) {
         written = null
         if (phase === 'active' && timer === null) {
           schedule(AUTOSAVE_MAX_DELAY_MS)
@@ -74,7 +85,7 @@ export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
     if (phase !== 'active') {
       return
     }
-    const { scene, path, dirty, inGesture } = io.look()
+    const { scene, quote, path, dirty, inGesture } = io.look()
     if (path !== knownPath) {
       knownPath = path
       scheduled = null
@@ -95,11 +106,12 @@ export function createRecoveryAutosave(io: AutosaveIo): RecoveryAutosave {
       scheduled = null
       return
     }
-    if (scene === scheduled) {
+    const content = { scene, quote }
+    if (isSame(content, scheduled)) {
       return
     }
-    scheduled = scene
-    if (scene === written) {
+    scheduled = content
+    if (isSame(content, written)) {
       cancelTimer()
       unwrittenSince = null
       return

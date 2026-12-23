@@ -2,7 +2,9 @@ import { compartmentNl } from './compartment'
 import { cutlistNl } from './cutlist'
 import { doorsNl } from './doors'
 import { numbersNl } from './numbers'
+import { quoteNl } from './quote'
 import { savedPiecesNl } from './savedPieces'
+import { settingsNl } from './settings'
 
 /**
  * Dutch is the reference dictionary: its keys define the TranslationKey set
@@ -14,7 +16,9 @@ export const nl = {
   ...cutlistNl,
   ...doorsNl,
   ...numbersNl,
+  ...quoteNl,
   ...savedPiecesNl,
+  ...settingsNl,
 
   'app.title': 'Mebo 3D',
   'app.language': 'Taal',

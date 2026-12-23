@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { CompanySettings } from '../core/companySettings'
 import type { SavedPieceChange } from '../core/savedPieces'
 import type {
+  CompanySettingsResult,
   ExportRequest,
   ExportResult,
   MeboApi,
@@ -51,6 +53,10 @@ const api: MeboApi = {
   readSavedPieces: (): Promise<SavedPiecesResult> => ipcRenderer.invoke('saved-pieces:read'),
   changeSavedPieces: (change: SavedPieceChange): Promise<SavedPiecesResult> =>
     ipcRenderer.invoke('saved-pieces:change', change),
+
+  readCompanySettings: (): Promise<CompanySettingsResult> => ipcRenderer.invoke('company-settings:read'),
+  writeCompanySettings: (settings: CompanySettings & { readonly settingsVersion: number }): Promise<CompanySettingsResult> =>
+    ipcRenderer.invoke('company-settings:write', settings),
 
   setProjectDirty: (dirty: boolean): void => {
     ipcRenderer.send('project:set-dirty', dirty)

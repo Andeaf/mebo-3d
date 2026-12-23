@@ -8,8 +8,6 @@ import { CutListPanel } from './CutListPanel'
 import './cutlist.css'
 import { exportCutList, type ExportKind } from './exportList'
 
-export type PriceTab = 'price' | 'cutlist'
-
 const EXPORTS: readonly (readonly [ExportKind, TranslationKey])[] = [
   ['pdf', 'cutlist.savePdf'],
   ['print', 'cutlist.print'],
@@ -31,13 +29,10 @@ function outcomeText(t: (key: TranslationKey) => string, outcome: Outcome): stri
   }
 }
 
-interface PriceStageProps {
-  readonly tab: PriceTab
-  readonly setTab: (tab: PriceTab) => void
-}
-
-export function PriceStage({ tab, setTab }: PriceStageProps): ReactElement {
+export function PriceStage(): ReactElement {
   const t = useT()
+  const tab = useAppStore((state) => state.priceTab)
+  const setTab = useAppStore((state) => state.setPriceTab)
   const [view, setView] = useState<CutListView>('per-cabinet')
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const canExport = useAppStore((state) => state.priceDb !== null && state.scene.cabinets.length > 0)
@@ -59,13 +54,13 @@ export function PriceStage({ tab, setTab }: PriceStageProps): ReactElement {
         <Segmented
           label={t('cutlist.tabs')}
           options={[
-            { value: 'price', label: t('price.title') },
-            { value: 'cutlist', label: t('cutlist.title') }
+            { value: 'build-up', label: t('price.title') },
+            { value: 'cut-list', label: t('cutlist.title') }
           ]}
           value={tab}
           onChange={setTab}
         />
-        {tab === 'cutlist' && (
+        {tab === 'cut-list' && (
           <div className="price-stage__actions">
             {EXPORTS.map(([kind, label]) => (
               <button
@@ -81,12 +76,12 @@ export function PriceStage({ tab, setTab }: PriceStageProps): ReactElement {
           </div>
         )}
       </div>
-      {tab === 'cutlist' && (
+      {tab === 'cut-list' && (
         <p className="price-stage__status" role="status">
           {outcome === null ? '' : outcomeText(t, outcome)}
         </p>
       )}
-      {tab === 'price' ? <PricePanel /> : <CutListPanel view={view} setView={setView} />}
+      {tab === 'cut-list' ? <CutListPanel view={view} setView={setView} /> : <PricePanel />}
     </div>
   )
 }

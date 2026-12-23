@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { CABINET_KINDS, createDefaultDesign, decodeParams } from '@core/catalog/registry'
 import {
   parseProject,
@@ -65,7 +66,7 @@ function node(root: unknown, ...path: readonly (string | number)[]): Record<stri
 
 /** The reference file with one hand-edit applied, as text. */
 function edited(edit: (document: Record<string, unknown>) => void): string {
-  const document: unknown = JSON.parse(serializeProject(scene, metadata))
+  const document: unknown = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata))
   if (!isObject(document)) {
     throw new Error('serialized project is not an object')
   }
@@ -82,24 +83,24 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 
 describe('project round trip', () => {
   it('parses what it serialized, byte-identically on a second pass', () => {
-    const text = serializeProject(scene, metadata)
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
     const document = parseProject(text)
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.metadata).toEqual(metadata)
     expect(document.scene).toEqual(scene)
-    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toBe(text)
   })
 
   it('round-trips an empty room', () => {
     const empty: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets: [], ...WHITE_WITHOUT_PLINTH }
-    expect(parseProject(serializeProject(empty, metadata)).scene).toEqual(empty)
+    expect(parseProject(serializeProject(empty, createEmptyQuote(), metadata)).scene).toEqual(empty)
   })
 
   it('writes pretty-printed JSON with a fixed key order', () => {
-    const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 8,\n')
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
+    expect(text).toContain('\n  "schemaVersion": 9,\n')
     const document: unknown = JSON.parse(text)
-    expect(Object.keys(node(document))).toEqual(['schemaVersion', 'metadata', 'scene'])
+    expect(Object.keys(node(document))).toEqual(['schemaVersion', 'metadata', 'scene', 'quote'])
     expect(Object.keys(node(document, 'metadata'))).toEqual([
       'projectName',
       'createdAt',
@@ -141,10 +142,10 @@ describe('schema version', () => {
   it('refuses a file from a newer app', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 9
+        document.schemaVersion = 10
       }),
       /newer version/,
-      /schema 9/
+      /schema 10/
     )
   })
 
@@ -362,7 +363,7 @@ describe('corrupt files are refused, naming the culprit', () => {
   it('a hanging cabinet over a standing one is not overlap', () => {
     // The reference scene already has cab-2 over cab-1; make sure that is
     // what the invariant check accepts, not an accident of the layout.
-    const loaded = parseProject(serializeProject(scene, metadata)).scene
+    const loaded = parseProject(serializeProject(scene, createEmptyQuote(), metadata)).scene
     expect(loaded.cabinets[1].positionX).toBe(loaded.cabinets[0].positionX)
   })
 })

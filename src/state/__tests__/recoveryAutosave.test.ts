@@ -6,6 +6,7 @@ import {
   type RecoveryAutosave
 } from '@state/recoveryAutosave'
 
+const QUOTE = {}
 const SAVED = { name: 'saved' }
 
 let scene: object
@@ -44,7 +45,7 @@ beforeEach(() => {
   writeOk = true
   removeOk = true
   autosave = createRecoveryAutosave({
-    look: () => ({ scene, path, dirty: scene !== SAVED, inGesture }),
+    look: () => ({ scene, quote: QUOTE, path, dirty: scene !== SAVED, inGesture }),
     write: async () => {
       log.push(`write ${(scene as { name: string }).name}`)
       return writeOk

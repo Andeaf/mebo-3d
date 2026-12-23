@@ -10,7 +10,7 @@ import { CompartmentEditor } from './compartment/CompartmentEditor'
 import { FrontPicture } from './compartment/FrontPicture'
 import { PieceToolbar } from './compartment/PieceToolbar'
 import { Starters } from './compartment/Starters'
-import { PriceStage, type PriceTab } from './cutlist/PriceStage'
+import { PriceStage } from './cutlist/PriceStage'
 import { materialRepository } from './materialRepository'
 import { PieceEditor } from './piece/PieceEditor'
 import { PiecePricePanel } from './piece/PiecePricePanel'
@@ -21,6 +21,8 @@ import { MoreOptions } from './selection/MoreOptions'
 import { Header } from './shell/Header'
 import { Notices } from './shell/Notices'
 import { SceneQuoteProvider } from './shell/SceneQuoteContext'
+import { companySettings } from './settings/companySettings'
+import { CompanySettingsScreen } from './settings/CompanySettingsScreen'
 import { FinishesStep } from './steps/FinishesStep'
 import { PriceStep } from './steps/PriceStep'
 import { RoomStep } from './steps/RoomStep'
@@ -76,11 +78,11 @@ function StepColumn({ step }: { readonly step: WorkflowStep }): ReactElement {
 interface WorkspaceProps {
   readonly more: boolean
   readonly setMore: (open: boolean) => void
+  readonly covered: boolean
 }
 
-function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
+function Workspace({ more, setMore, covered }: WorkspaceProps): ReactElement {
   const step = useAppStore((state) => state.step)
-  const [priceTab, setPriceTab] = useState<PriceTab>('price')
   const selected = useSelectedCabinet()
   const piece = useOpenPiece()
   const pieceView = useAppStore((state) => state.pieceView)
@@ -102,7 +104,7 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
         ? 'stage stage--piece stage--drawn'
         : 'stage stage--piece'
   return (
-    <div className="workspace">
+    <div className="workspace" inert={covered}>
       {piece !== null && design !== null && isCustomPieceDesign(design) ? (
         <PanelPieceColumn piece={piece} design={design} />
       ) : divided !== null ? null : more && canShowMore ? (
@@ -126,7 +128,7 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
         </div>
         {piece !== null && divided !== null && drawn && <FrontPicture placed={piece} spec={divided.spec} />}
         <Notices />
-        {onPrice && <PriceStage tab={priceTab} setTab={setPriceTab} />}
+        {onPrice && <PriceStage />}
       </main>
       {piece !== null && divided !== null && (
         <aside className="column column--parts">
@@ -139,18 +141,24 @@ function Workspace({ more, setMore }: WorkspaceProps): ReactElement {
 
 export default function App(): ReactElement {
   const loadMaterials = useAppStore((state) => state.loadMaterials)
+  const settingsOpen = useAppStore((state) => state.settingsOpen)
   const [more, setMore] = useState(false)
 
   useEffect(() => {
     void loadMaterials(materialRepository)
   }, [loadMaterials])
 
+  useEffect(() => {
+    void companySettings.getState().read()
+  }, [])
+
   return (
     <SceneQuoteProvider>
       <div className="app">
         <ProjectBridge />
         <Header onStep={() => setMore(false)} />
-        <Workspace more={more} setMore={setMore} />
+        <Workspace more={more} setMore={setMore} covered={settingsOpen} />
+        {settingsOpen && <CompanySettingsScreen />}
       </div>
     </SceneQuoteProvider>
   )

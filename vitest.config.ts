@@ -17,7 +17,9 @@ export default defineConfig({
       'src/state/__tests__/**/*.test.ts',
       'src/main/__tests__/**/*.test.ts',
       'src/renderer/src/viewport/__tests__/**/*.test.ts',
-      'src/renderer/src/compartment/__tests__/**/*.test.ts'
+      'src/renderer/src/compartment/__tests__/**/*.test.ts',
+      'src/renderer/src/quote/__tests__/**/*.test.ts',
+      'src/renderer/src/settings/__tests__/**/*.test.ts'
     ]
   }
 })

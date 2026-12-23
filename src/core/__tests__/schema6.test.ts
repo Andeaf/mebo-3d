@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { compartmentPieceOf } from '@core/design'
 import { createStarterSpec, PIECE_STARTERS } from '@core/compartment/starters'
 import { addDrawer, addPresetPanel, createDefaultCustomPieceSpec } from '@core/customPiece'
@@ -29,7 +30,7 @@ const sceneWith = (cabinets: readonly PlacedCabinet[]): SceneDesign => ({
 })
 
 type Json = Record<string, unknown>
-const documentOf = (scene: SceneDesign): Json => JSON.parse(serializeProject(scene, metadata)) as Json
+const documentOf = (scene: SceneDesign): Json => JSON.parse(serializeProject(scene, createEmptyQuote(), metadata)) as Json
 const specOf = (document: Json): Json =>
   (document.scene as { cabinets: { design: { spec: Json } }[] }).cabinets[0].design.spec
 const firstOf = (value: unknown): Json => (value as Json[])[0]
@@ -96,10 +97,10 @@ describe('a compartment piece in the file', () => {
   )
 
   it('round-trips every starter byte for byte', () => {
-    const text = serializeProject(scene, metadata)
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
-    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toBe(text)
   })
 
   const edited = (edit: (spec: Json) => void): string => {

@@ -14,6 +14,7 @@ function recoveryText(path: string | null = PATH): string {
   store.getState().addCabinet('tall-cabinet')
   const text = serializeRecovery(
     store.getState().scene,
+    store.getState().quote,
     { projectName: '', createdAt: CREATED, modifiedAt: SAVED_AT, appVersion: '0.12.0' },
     path,
     SAVED_AT

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { createDefaultDesign } from '@core/catalog/registry'
 import {
   parseProject,
@@ -55,7 +56,7 @@ function node(root: unknown, ...path: readonly string[]): Record<string, unknown
 
 /** The reference file with one hand-edit applied, as text. */
 function edited(edit: (document: Record<string, unknown>) => void): string {
-  const document: unknown = JSON.parse(serializeProject(scene, metadata))
+  const document: unknown = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata))
   if (!isObject(document)) {
     throw new Error('serialized project is not an object')
   }
@@ -72,15 +73,15 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 
 describe('worktop settings in the project file', () => {
   it('round-trips non-default settings byte-identically', () => {
-    const text = serializeProject(scene, metadata)
+    const text = serializeProject(scene, createEmptyQuote(), metadata)
     const document = parseProject(text)
     expect(document.scene.worktop).toEqual(worktop)
     expect(document.scene).toEqual(scene)
-    expect(serializeProject(document.scene, document.metadata)).toBe(text)
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toBe(text)
   })
 
   it('writes the scene as room, worktop, fronts, plinth, cabinets and the settings in a fixed order', () => {
-    const document: unknown = JSON.parse(serializeProject(scene, metadata))
+    const document: unknown = JSON.parse(serializeProject(scene, createEmptyQuote(), metadata))
     expect(Object.keys(node(document, 'scene'))).toEqual([
       'room',
       'worktop',
@@ -128,7 +129,7 @@ describe('schema 2 → 3', () => {
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene.worktop).toEqual(createDefaultWorktopSettings())
     expect(document.scene.cabinets).toEqual(scene.cabinets)
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 8,\n')
+    expect(serializeProject(document.scene, document.quote, document.metadata)).toContain('\n  "schemaVersion": 9,\n')
   })
 
   it('walks a v1 file through every migration', () => {
@@ -147,13 +148,13 @@ describe('schema 2 → 3', () => {
     )
   })
 
-  it('refuses schema 9 as made with a newer version', () => {
+  it('refuses schema 10 as made with a newer version', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 9
+        document.schemaVersion = 10
       }),
       /newer version/,
-      /schema 9/
+      /schema 10/
     )
   })
 })

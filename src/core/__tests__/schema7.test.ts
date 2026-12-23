@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createEmptyQuote } from '@core/customerQuote/types'
 import { convertToLoosePanels } from '@core/compartment/convert'
 import { buildCuttingList } from '@core/cuttingList'
 import { duplicatePanel, generateCustomPiece, removePanel, type CustomPieceSpec } from '@core/customPiece'
@@ -26,7 +27,7 @@ type Json = Record<string, unknown>
 const sceneOf = (spec: CustomPieceSpec): SceneDesign =>
   sceneInARow([{ kind: 'custom-piece', spec }], { room: { widthMm: 9000, lengthMm: 5000, wallHeightMm: 2600 } })
 const text = (spec: CustomPieceSpec): string =>
-  serializeProject(sceneOf(spec), {
+  serializeProject(sceneOf(spec), createEmptyQuote(), {
     projectName: 'x',
     createdAt: '2026-12-23T08:00:00.000Z',
     modifiedAt: '2026-12-23T08:00:00.000Z',

@@ -50,6 +50,9 @@ import {
   type RowOffer,
   type WallSide
 } from '@core/placement'
+import { clampProjectQuote } from '@core/customerQuote/file'
+import { createEmptyQuote, type ProjectQuote, type QuoteVersion } from '@core/customerQuote/types'
+import { withSavedVersion } from '@core/customerQuote/versions'
 import { isLegalAt } from '@core/rowFrame'
 import { clampPlinthSettings, type PlinthSettings } from '@core/plinth'
 import type { ProjectDocument } from '@core/project'
@@ -76,6 +79,7 @@ import {
   type History,
   EMPTY_HISTORY
 } from './history'
+import { loadStoredCustomerView, storeCustomerView } from './customerViewPref'
 import { loadStoredShowDimensions, storeShowDimensions } from './dimensionsPref'
 import { loadStoredLanguage, storeLanguage, type Language } from './language'
 import {
@@ -113,6 +117,8 @@ export type PieceNotice = PieceProblem | ConversionProblem | DoorsDoubled
 
 export type WorkflowStep = 'room' | 'cabinets' | 'finishes' | 'price'
 
+export type PriceTab = 'quote' | 'build-up' | 'cut-list'
+
 export type ViewMode = '3d' | 'front' | 'top'
 
 export type PieceView = 'front' | '3d'
@@ -136,6 +142,8 @@ export interface WallOffer {
   readonly refusal: Pick<Refusal, 'reason' | 'missingMm' | 'wallId'>
 }
 
+export type QuotePatch = Partial<Omit<ProjectQuote, 'editing' | 'versions'>>
+
 interface AppState {
   readonly scene: SceneDesign
   /**
@@ -144,6 +152,11 @@ interface AppState {
    * back to it clears the flag, an edit away from it sets it.
    */
   readonly savedScene: SceneDesign
+  readonly quote: ProjectQuote
+  readonly savedQuote: ProjectQuote
+  readonly customerView: boolean
+  readonly settingsOpen: boolean
+  readonly priceTab: PriceTab
   /** Undo / redo over the scene (Phase 9); see `history.ts` for the model. */
   readonly history: History
   /**
@@ -190,6 +203,13 @@ interface AppState {
   readonly startersOpen: boolean
   readonly pieceView: PieceView
   readonly pieceDoorsHidden: boolean
+  updateQuote: (patch: QuotePatch) => void
+  recordQuoteVersion: (version: QuoteVersion) => void
+  startQuoteVersion: () => void
+  clearQuote: () => void
+  setCustomerView: (on: boolean) => void
+  setSettingsOpen: (open: boolean) => void
+  setPriceTab: (tab: PriceTab) => void
   setStep: (step: WorkflowStep) => void
   setView: (view: ViewMode) => void
   setFrontWall: (wallId: WallId) => void
@@ -283,7 +303,7 @@ interface AppState {
   /** File › Open (after parsing): the file's scene, its creation stamp, clean, no history, room framed. */
   loadProject: (document: ProjectDocument, path: string) => void
   restoreProject: (document: ProjectDocument, path: string | null) => void
-  markProjectSaved: (path: string, savedAt: string, written?: SceneDesign) => void
+  markProjectSaved: (path: string, savedAt: string, written?: Pick<AppState, 'scene' | 'quote'>) => void
   setProjectError: (message: string | null) => void
   setRecentProjects: (list: readonly RecentProject[]) => void
   /** Clears the gate notice with that nonce; a newer notice stays. */
@@ -318,9 +338,19 @@ export interface GateNotice {
   readonly nonce: number
 }
 
-/** Unsaved changes exist exactly when the scene is not the saved reference. */
-export function isProjectDirty(state: Pick<AppState, 'scene' | 'savedScene'>): boolean {
-  return state.scene !== state.savedScene
+/** Unsaved changes exist exactly when the scene or the quote is not the saved reference. */
+export function isProjectDirty(
+  state: Pick<AppState, 'scene' | 'savedScene' | 'quote' | 'savedQuote'>
+): boolean {
+  return state.scene !== state.savedScene || state.quote !== state.savedQuote
+}
+
+function quoteChange(state: Pick<AppState, 'quote' | 'savedQuote'>, next: ProjectQuote): Partial<AppState> {
+  const text = JSON.stringify(next)
+  if (text === JSON.stringify(state.quote)) {
+    return {}
+  }
+  return { quote: text === JSON.stringify(state.savedQuote) ? state.savedQuote : next }
 }
 
 function selectedOf(state: Pick<AppState, 'scene' | 'selectedCabinetId'>): PlacedCabinet | undefined {
@@ -632,14 +662,17 @@ function placeThroughGate(
 
 /** A fresh document: the given scene is both the present and the saved reference, with no history and no notice. */
 function freshDocument(
-  scene: SceneDesign
+  scene: SceneDesign,
+  quote: ProjectQuote
 ): Pick<
   AppState,
-  'scene' | 'savedScene' | 'history' | 'gestureBase' | 'gateNotice' | 'widthRun' | 'wallOffer'
+  'scene' | 'savedScene' | 'quote' | 'savedQuote' | 'history' | 'gestureBase' | 'gateNotice' | 'widthRun' | 'wallOffer'
 > {
   return {
     scene,
     savedScene: scene,
+    quote,
+    savedQuote: quote,
     history: EMPTY_HISTORY,
     gestureBase: null,
     gateNotice: null,
@@ -778,7 +811,10 @@ function widthChange(
 // While the piece editor is open the scene-level gestures (select, move,
 // rotate, duplicate) are no-ops: the UI hides them, and this backs that up.
 export const useAppStore = create<AppState>((set) => ({
-  ...freshDocument(createEmptyScene()),
+  ...freshDocument(createEmptyScene(), createEmptyQuote()),
+  customerView: loadStoredCustomerView(),
+  settingsOpen: false,
+  priceTab: 'build-up',
   selectedCabinetId: null,
   nextCabinetNumber: 1,
   fitViewNonce: 0,
@@ -802,6 +838,24 @@ export const useAppStore = create<AppState>((set) => ({
   pieceDoorsHidden: false,
   showDimensions: loadStoredShowDimensions(),
   snapHint: null,
+
+  updateQuote: (patch) =>
+    set((state) => (state.quote.editing ? quoteChange(state, clampProjectQuote({ ...state.quote, ...patch })) : {})),
+
+  recordQuoteVersion: (version) => set((state) => quoteChange(state, withSavedVersion(state.quote, version))),
+
+  startQuoteVersion: () => set((state) => quoteChange(state, { ...state.quote, editing: true })),
+
+  clearQuote: () => set((state) => quoteChange(state, createEmptyQuote())),
+
+  setCustomerView: (on) => {
+    storeCustomerView(on)
+    set({ customerView: on, ...(on ? { settingsOpen: false, priceTab: 'quote' } : {}) })
+  },
+
+  setSettingsOpen: (open) => set((state) => ({ settingsOpen: open && !state.customerView })),
+
+  setPriceTab: (tab) => set((state) => ({ priceTab: state.customerView ? 'quote' : tab })),
 
   setStep: (step) => set({ step, editor: NO_EDITOR, snapHint: null, startersOpen: false }),
 
@@ -1316,7 +1370,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   resetProject: () =>
     set((state) => ({
-      ...freshDocument(createEmptyScene()),
+      ...freshDocument(createEmptyScene(), createEmptyQuote()),
       ...startOfWork('room'),
       selectedCabinetId: null,
       nextCabinetNumber: 1,
@@ -1328,7 +1382,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   loadProject: (document, path) =>
     set((state) => ({
-      ...freshDocument(document.scene),
+      ...freshDocument(document.scene, document.quote),
       ...startOfWork('cabinets'),
       selectedCabinetId: null,
       // One above the highest loaded id, so an added cabinet can never collide.
@@ -1341,7 +1395,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   restoreProject: (document, path) =>
     set((state) => ({
-      ...freshDocument(document.scene),
+      ...freshDocument(document.scene, document.quote),
       ...startOfWork('cabinets'),
       savedScene: { ...document.scene },
       selectedCabinetId: null,
@@ -1353,7 +1407,11 @@ export const useAppStore = create<AppState>((set) => ({
     })),
 
   markProjectSaved: (path, savedAt, written) =>
-    set((state) => ({ savedScene: written ?? state.scene, project: markSaved(state.project, path, savedAt) })),
+    set((state) => ({
+      savedScene: (written ?? state).scene,
+      savedQuote: (written ?? state).quote,
+      project: markSaved(state.project, path, savedAt)
+    })),
 
   setProjectError: (message) => set({ projectError: message }),
 

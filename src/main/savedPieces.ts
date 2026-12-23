@@ -11,6 +11,7 @@ import {
 import type { SavedPiecesResult } from '../preload/api'
 import { atomicWrite } from './atomicWrite'
 import { codeOf, createFileQueue, messageOf, retryWhileLocked } from './fileQueue'
+import { setAsideDamaged } from './setAside'
 import { savedPiecesFileNames } from './savedPiecesFiles'
 
 export interface SavedPiecesStore {
@@ -25,32 +26,10 @@ interface Loaded {
   readonly damagedPath: string | null
 }
 
-async function exists(path: string): Promise<boolean> {
-  try {
-    await fs.lstat(path)
-    return true
-  } catch (error) {
-    if (codeOf(error) === 'ENOENT') {
-      return false
-    }
-    throw error
-  }
-}
-
 export function createSavedPiecesStore(userDataDir: string, packaged: boolean): SavedPiecesStore {
   const names = savedPiecesFileNames(packaged)
   const path = join(userDataDir, names.pieces)
   const { enqueue, isIdle, whenIdle } = createFileQueue()
-
-  const setAside = async (): Promise<string> => {
-    let number = 1
-    while (await exists(join(userDataDir, names.damaged(number)))) {
-      number += 1
-    }
-    const damagedPath = join(userDataDir, names.damaged(number))
-    await retryWhileLocked(() => fs.rename(path, damagedPath))
-    return damagedPath
-  }
 
   const load = async (): Promise<Loaded> => {
     let text: string
@@ -68,7 +47,7 @@ export function createSavedPiecesStore(userDataDir: string, packaged: boolean): 
       if (error instanceof NewerSavedPiecesError) {
         throw error
       }
-      return { pieces: [], damagedPath: await setAside() }
+      return { pieces: [], damagedPath: await setAsideDamaged(userDataDir, path, names.damaged) }
     }
   }
 
