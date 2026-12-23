@@ -6,7 +6,7 @@ wie het programma installeert en gebruikt.
 
 ## Installeren
 
-1. Je krijgt een bestand `Mebo-3D-Setup-0.12.0.exe`. Dubbelklik erop.
+1. Je krijgt een bestand `Mebo-3D-Setup-0.13.0.exe`. Dubbelklik erop.
 2. Windows toont waarschijnlijk een blauw scherm **"Windows heeft uw pc
    beschermd"** (SmartScreen) met "Onbekende uitgever". Dat komt doordat het
    programma nog niet digitaal ondertekend is, niet doordat er iets mis is.
