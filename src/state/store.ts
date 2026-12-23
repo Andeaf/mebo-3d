@@ -600,6 +600,15 @@ function withUpdated(scene: SceneDesign, updated: PlacedCabinet): SceneDesign {
   }
 }
 
+function wallOfSelected(
+  state: Pick<AppState, 'view' | 'selectedCabinetId'>,
+  scene: SceneDesign
+): Partial<AppState> {
+  const selected =
+    state.selectedCabinetId === null ? undefined : findPlacedCabinet(scene, state.selectedCabinetId)
+  return selected === undefined ? {} : shownWall(state, wallOf(scene, selected))
+}
+
 function shownWall(state: Pick<AppState, 'view'>, wallId: WallId | null): Partial<AppState> {
   return state.view === 'front' && wallId !== null ? { frontWall: wallId } : {}
 }
@@ -1256,7 +1265,8 @@ export const useAppStore = create<AppState>((set) => ({
         history: step.history,
         widthRun: null,
         ...withoutNotice(state),
-        ...reconcileWith(state, step.present)
+        ...reconcileWith(state, step.present),
+        ...wallOfSelected(state, step.present)
       }
     }),
 
@@ -1274,7 +1284,8 @@ export const useAppStore = create<AppState>((set) => ({
         history: step.history,
         widthRun: null,
         ...withoutNotice(state),
-        ...reconcileWith(state, step.present)
+        ...reconcileWith(state, step.present),
+        ...wallOfSelected(state, step.present)
       }
     }),
 

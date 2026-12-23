@@ -32,7 +32,7 @@ export interface CabinetParts {
   readonly fronts: readonly Part[]
 }
 
-export const DOOR_OPEN_DEG = 100
+export const DOOR_OPEN_DEG = 90
 const DRAWER_PULL_MIN_MM = 140
 const DRAWER_PULL_STEP_MM = 110
 const DRAWER_PULL_LEFT_INSIDE_MM = 60

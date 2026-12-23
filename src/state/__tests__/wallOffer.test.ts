@@ -69,6 +69,19 @@ describe('a width that does not fit where the piece stands', () => {
     expect(state().editor.editingPieceId).toBe('cab-3')
   })
 
+  it('shows the wall of the piece in the front view, also after undo and redo', () => {
+    start([base(1200), piece(1200)], 2)
+    state().setView('front')
+    state().resizeSelectedWidth(2200)
+    state().acceptWallOffer()
+    expect(state().frontWall).toBe('right')
+    state().undo()
+    expect(state().frontWall).toBe('back')
+    expect(state().selectedCabinetId).toBe('cab-2')
+    state().redo()
+    expect(state().frontWall).toBe('right')
+  })
+
   it('shows the plain refusal when no wall has room', () => {
     const scene = start([base(1200), piece(1200)], 2, { widthMm: 3000, lengthMm: 2000, wallHeightMm: 2600 })
     state().resizeSelectedWidth(3400, 'widthMm')

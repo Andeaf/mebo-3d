@@ -59,6 +59,18 @@ describe('the side a door opens to', () => {
     expectOpensTo('right', designWithDoorHinge(design, 'right'))
   })
 
+  it('keeps an open door out of the wall beside the cabinet', () => {
+    const build = generateCabinet(singleDoor('base-cabinet'), FRONT)
+    const geometry = new GeneratedGeometry(build).describe()
+    const door = build.panels.find((panel) => panel.role === 'door')
+    const leaf = cabinetParts(geometry, null, true, 0).fronts.find(
+      (part) => part.outlined && part.box.center.x === door?.box.center.x
+    )
+    const { center, size } = leaf!.box
+    const inside = { ...center, x: center.x + size.x / 2, z: center.z - size.z / 2 }
+    expect(movedPoint(inside, leaf!.motion).x).toBeGreaterThan(0)
+  })
+
   it('does the same for a compartment', () => {
     const spec = createStarterSpec('wardrobe')
     const ids = 'parts' in spec.root ? spec.root.parts.map((part) => part.content.id) : []
