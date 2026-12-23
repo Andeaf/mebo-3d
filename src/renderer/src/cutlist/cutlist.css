@@ -69,6 +69,11 @@
   color: var(--muted);
 }
 
+.cutlist__notices p:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .cutlist__title {
   margin: 20px 0 6px;
   font-size: 17px;

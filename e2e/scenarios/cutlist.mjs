@@ -10,6 +10,7 @@ import { addItem, addPanelPiece, expectTitle, field, goToStep, setPlinth, setRoo
 const EIGHT = fileURLToPath(new URL('../fixtures/eight-cabinets.mebo', import.meta.url))
 const PROJECT = 'Keuken Jansen & Zn'
 const PIECE = '<b>Nis</b>'
+const UNCONFIRMED = 'Maten nog niet bevestigd voor het zagen.'
 const HEADER = [
   'Kast',
   'Onderdeel',
@@ -92,6 +93,7 @@ export async function cutListExport(world) {
   const heads = await page.locator('.cutlist__table--parts th').allTextContents()
   assert.deepEqual(heads, HEADER)
   assert.ok(parts.some((row) => row[1] === 'Plint'))
+  assert.equal(await page.locator('.cutlist__notices p').first().textContent(), UNCONFIRMED)
   await session.shot('cutlist-per-cabinet')
 
   await save(session, 'PDF opslaan', world.file('lijst'))
@@ -106,6 +108,7 @@ export async function cutListExport(world) {
     assert.ok(text.includes(PROJECT) && text.includes(today()), `name and date on page ${index + 1}`)
     assert.ok(!text.includes('\uFFFD') && !text.includes('€') && !/prijs/i.test(text), `no price on page ${index + 1}`)
   })
+  assert.ok(pages.every((text) => text.includes(UNCONFIRMED)), 'the warning is on every page')
   const whole = pages.join(' ')
   assert.ok(parts.some((row) => row[0] === `#9 ${PIECE}`) && whole.includes(`#9 ${PIECE}`))
   assert.ok(whole.includes('Afgewerkte maten, kantenband inbegrepen. Lengte = nerfrichting.'))
@@ -122,6 +125,9 @@ export async function cutListExport(world) {
   await save(session, 'CSV opslaan', world.file('lijst.csv'))
   const csv = csvRows(world.file('lijst.csv'))
   assert.deepEqual(csv[0], HEADER)
+  assert.deepEqual(csv.at(-4), [UNCONFIRMED])
+  assert.deepEqual(csv.at(-5), [''])
+  assert.equal(csv.filter((row) => row.includes(UNCONFIRMED)).length, 1)
   assert.deepEqual(
     csv.slice(1, parts.length + 1),
     parts.map((row) => row.map((cell) => (cell === '–' ? '' : cell)))

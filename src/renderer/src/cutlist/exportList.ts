@@ -38,6 +38,7 @@ function requestFor(kind: ExportKind, view: CutListView): ExportRequest | null {
         : cutListHtml({
             language,
             title,
+            warning: t('cutlist.unconfirmed'),
             projectName,
             date: formatDate(new Date(), language),
             pageOf: t('cutlist.page'),

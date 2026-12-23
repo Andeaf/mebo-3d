@@ -32,5 +32,5 @@ export function cutListLabels(t: Translate): CutListLabels {
 }
 
 export function cutListNotices(t: Translate): readonly string[] {
-  return [t('cutlist.noticeSizes'), t('cutlist.noticeBands')]
+  return [t('cutlist.unconfirmed'), t('cutlist.noticeSizes'), t('cutlist.noticeBands')]
 }

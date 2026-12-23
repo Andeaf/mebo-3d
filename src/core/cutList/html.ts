@@ -3,6 +3,7 @@ import { cellText, startsGroup, type ListTable } from './tables'
 export interface CutListPage {
   readonly language: string
   readonly title: string
+  readonly warning: string
   readonly projectName: string
   readonly date: string
   readonly pageOf: string
@@ -56,7 +57,7 @@ function styles(page: CutListPage): string {
   margin: 18mm 12mm 16mm;
   @top-left { width: 70%; content: ${cssString(runningName(page.projectName))}; font: 600 9pt ${font}; }
   @top-right { content: ${cssString(page.date)}; font: 9pt ${font}; }
-  @bottom-left { content: ${cssString(page.title)}; font: 9pt ${font}; }
+  @bottom-left { width: 70%; content: ${cssString(`${page.title} - ${page.warning}`)}; font: 9pt ${font}; }
   @bottom-right { content: ${pageCounter(page.pageOf)}; font: 9pt ${font}; }
 }
 @page :first {
@@ -70,6 +71,7 @@ h1 { margin: 0 0 1mm; font-size: 16pt; line-height: 1.2; overflow-wrap: anywhere
 h2 { margin: 7mm 0 2mm; font-size: 11pt; break-after: avoid; }
 p { margin: 0 0 1mm; }
 .notices { margin-top: 3mm; padding: 2mm 3mm; border: 0.5pt solid #000; break-inside: avoid; }
+.notices p:first-child { font-weight: 700; }
 .notices p:last-child { margin: 0; }
 table { width: 100%; border-collapse: collapse; }
 .worktops, .hardware { width: auto; min-width: 65%; }

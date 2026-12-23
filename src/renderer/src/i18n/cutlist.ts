@@ -7,9 +7,10 @@ export const cutlistNl = {
   'cutlist.empty': 'Nog geen kasten, dus nog geen zaaglijst.',
   'cutlist.noMaterials': 'Zonder prijslijst zijn de materiaalnamen niet bekend.',
   'cutlist.noticeSizes':
-    'Afgewerkte maten, kantenband inbegrepen. Lengte = nerfrichting. Nog te bevestigen door de werkplaats.',
+    'Afgewerkte maten, kantenband inbegrepen. Lengte = nerfrichting.',
   'cutlist.noticeBands': 'Kantenband: L = kant langs de lengte, B = kant langs de breedte.',
 
+  'cutlist.unconfirmed': 'Maten nog niet bevestigd voor het zagen.',
   'cutlist.savePdf': 'PDF opslaan',
   'cutlist.print': 'Afdrukken',
   'cutlist.saveCsv': 'CSV opslaan',
@@ -74,9 +75,10 @@ export const cutlistEn: Record<CutlistKey, string> = {
   'cutlist.empty': 'No cabinets yet, so no cutting list yet.',
   'cutlist.noMaterials': 'Without the price list the material names are unknown.',
   'cutlist.noticeSizes':
-    'Finished sizes, edge band included. Length = grain direction. To be confirmed by the workshop.',
+    'Finished sizes, edge band included. Length = grain direction.',
   'cutlist.noticeBands': 'Edge band: L = edge along the length, W = edge along the width.',
 
+  'cutlist.unconfirmed': 'Sizes not yet confirmed for cutting.',
   'cutlist.savePdf': 'Save PDF',
   'cutlist.print': 'Print',
   'cutlist.saveCsv': 'Save CSV',
@@ -139,9 +141,10 @@ export const cutlistRo: Record<CutlistKey, string> = {
   'cutlist.empty': 'Încă nu sunt corpuri, deci nici listă de debitare.',
   'cutlist.noMaterials': 'Fără lista de prețuri nu se cunosc numele materialelor.',
   'cutlist.noticeSizes':
-    'Dimensiuni finite, cu cant inclus. Lungimea = direcția fibrei. De confirmat de atelier.',
+    'Dimensiuni finite, cu cant inclus. Lungimea = direcția fibrei.',
   'cutlist.noticeBands': 'Cant: L = muchie pe lungime, Lăț = muchie pe lățime.',
 
+  'cutlist.unconfirmed': 'Dimensiuni neconfirmate pentru tăiere.',
   'cutlist.savePdf': 'Salvează PDF',
   'cutlist.print': 'Tipărește',
   'cutlist.saveCsv': 'Salvează CSV',

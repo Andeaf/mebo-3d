@@ -14,6 +14,7 @@ const table = (rows: ListTable['rows'], columns = ['Kast', 'Aantal']): ListTable
 const page = (overrides: Partial<CutListPage> = {}): CutListPage => ({
   language: 'nl',
   title: 'Zaaglijst',
+  warning: 'Niet bevestigd',
   projectName: 'Keuken Jansen',
   date: '23 december 2026',
   pageOf: 'pagina {page} van {pages}',
@@ -66,6 +67,12 @@ describe('the page for the PDF', () => {
   it('writes a CSS string that cannot end early', () => {
     expect(cssString('a"\\\n}ș')).toBe('"a\\22 \\5c  \\7d ș"')
     expect(escapeHtml('<&>')).toBe('&lt;&amp;&gt;')
+  })
+
+  it('carries the warning first on the page and at the foot of every page', () => {
+    const html = cutListHtml(page({ notices: ['Niet bevestigd', 'Afgewerkte maten'] }))
+    expect(html).toContain('<div class="notices"><p>Niet bevestigd</p>')
+    expect(html).toContain('content: "Zaaglijst \\2d  Niet bevestigd";')
   })
 
   it('counts the pages in the chosen language and repeats the header row', () => {
