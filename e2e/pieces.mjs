@@ -40,9 +40,20 @@ export async function openStarters(session, click = (locator) => locator.click()
   await click(button(session, 'Maatwerkstuk', '.catalogue'))
 }
 
-export async function startWith(session, starter) {
+export const pieceView = (session, name) => session.page.locator('.piece-bar__views').getByRole('button', { name, exact: true })
+
+export async function expectView(session, name) {
+  await session.page.locator('.piece-bar').waitFor()
+  assert.equal(await pieceView(session, name).getAttribute('aria-pressed'), 'true', `the piece is shown in ${name}`)
+}
+
+export async function startWith(session, starter, remembered = '2D') {
   await openStarters(session)
   await button(session, new RegExp(`^${starter}`), '.starters').click()
+  await expectView(session, remembered)
+  if (remembered !== '2D') {
+    await pieceView(session, '2D').click()
+  }
   await session.page.locator('.front-picture__part').first().waitFor()
 }
 

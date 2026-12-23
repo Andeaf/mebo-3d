@@ -166,6 +166,10 @@ export async function fits1280x720(world) {
   for (const tile of TILES) {
     await addItem(session, tile)
   }
+  await selectFromPriceList(session, TILES.indexOf('Onderkast met lade') + 1)
+  await page.locator('.bar__choice').getByRole('button', { name: '1', exact: true }).click()
+  assert.equal(await page.locator('.bar .door-side').count(), 1)
+  await selectFromPriceList(session, TILES.length)
   await openMore(session)
   await field(session, 'own-front').selectOption('front-blue-18')
   await addPanelPiece(session)
@@ -195,7 +199,7 @@ export async function fits1280x720(world) {
         await showView(session, '3d')
         await openMore(session)
         await check(session, `${tag} more options of cabinet ${number}`)
-        if (number === 1 || number === 2) {
+        if (number <= 3) {
           await session.shot(`${tag}-selected-${number}`)
         }
       }

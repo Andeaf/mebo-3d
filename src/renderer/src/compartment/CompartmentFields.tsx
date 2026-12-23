@@ -9,9 +9,10 @@ import {
   type ContentType,
   type SplitDirection
 } from '@core/compartment/spec'
-import { setDoors } from '@core/compartment/edit'
+import { setDoors, setHinge } from '@core/compartment/edit'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
+import { DoorSide } from '../panels/DoorSide'
 import {
   compartmentNumbers,
   contentOptions,
@@ -20,6 +21,7 @@ import {
   divideOptions,
   doorOptions,
   doorsAreAcross,
+  hingeOf,
   leafIdsIn,
   levelAround,
   type CountOptions,
@@ -180,6 +182,8 @@ function Doors({ spec, ids }: SelectedProps): ReactElement {
   const across = wished?.key === key ? wished.across : hasAcross
   const { value, neighbours, sharedWithOthers, options } = doorOptions(spec, ids, across)
 
+  const hinge = hingeOf(spec.root, ids)
+
   const setAcross = (next: boolean): void => {
     setWished({ key, across: next })
     if (value !== null && value !== 0 && next !== hasAcross) {
@@ -203,6 +207,17 @@ function Doors({ spec, ids }: SelectedProps): ReactElement {
           onChoose={(leaves) => choose(options, leaves)}
         />
       </div>
+      {hinge !== 'none' && (
+        <div className="part-panel__row">
+          <span className="part-panel__name">{t('door.opens')}</span>
+          <DoorSide
+            value={hinge}
+            onChoose={(side) =>
+              editPiece({ spec: setHinge(spec, leafIdsIn(spec.root, ids), side), selectedIds: ids })
+            }
+          />
+        </div>
+      )}
       {ids.length > 1 && (
         <Choices
           label={t('compartment.doorsSpan')}

@@ -219,11 +219,10 @@ export function doorOptions(
 }
 
 export function hingeOf(root: Compartment, ids: readonly string[]): HingeSide | null | 'none' {
-  const groups = ids.flatMap((id) => {
-    const door = doorOver(root, id)
-    return door === null || door.group.leaves !== 1 ? [] : [door.group.hinge]
-  })
-  return groups.length === 0 ? 'none' : same(groups)
+  const groups = leafIdsIn(root, ids).flatMap((id) => doorOver(root, id)?.group ?? [])
+  return groups.length === 0 || groups.some((group) => group.leaves !== 1)
+    ? 'none'
+    : same(groups.map((group) => group.hinge))
 }
 
 export interface ChainPart {

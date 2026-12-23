@@ -9,7 +9,7 @@ import {
   type WallId,
   type WallSegment
 } from '@core/room'
-import type { SceneDesign } from '@core/scene'
+import type { PlacedCabinet, SceneDesign } from '@core/scene'
 
 export interface BoundsMm {
   readonly minX: number
@@ -107,6 +107,60 @@ export function lookDirection(scene: SceneDesign): Vector3 {
   const normal = wallNormal(scene.room, wall)
   const right = rightAlongWall(normal)
   return normal
+    .multiplyScalar(Math.cos(TURN_RAD) * Math.cos(TILT_RAD))
+    .addScaledVector(right, side * Math.sin(TURN_RAD) * Math.cos(TILT_RAD))
+    .addScaledVector(UP, Math.sin(TILT_RAD))
+    .normalize()
+}
+
+export function pieceBounds(placed: PlacedCabinet, plinthMm: number): BoundsMm {
+  const { bottomMm, topMm } = placedVerticalInterval(placed, plinthMm)
+  return { ...placedCabinetRect(placed), minY: bottomMm, maxY: topMm }
+}
+
+const LEAST_TURN = Math.sin((15 * Math.PI) / 180)
+const MOST_TILT = Math.sin((60 * Math.PI) / 180)
+const BESIDE_MM = 60
+
+function frontAndRight(placed: PlacedCabinet): { readonly front: Vector3; readonly right: Vector3 } {
+  const angle = (placed.rotationDeg * Math.PI) / 180
+  const front = new Vector3(Math.sin(angle), 0, Math.cos(angle))
+  return { front, right: rightAlongWall(front) }
+}
+
+function hasNeighbour(scene: SceneDesign, placed: PlacedCabinet, towards: Vector3): boolean {
+  const own = pieceBounds(placed, scene.plinth.heightMm)
+  return scene.cabinets.some((other) => {
+    const bounds = pieceBounds(other, scene.plinth.heightMm)
+    const [dx, dz] = [towards.x * BESIDE_MM, towards.z * BESIDE_MM]
+    return (
+      other.id !== placed.id &&
+      bounds.minX < own.maxX + dx - 1 &&
+      bounds.maxX > own.minX + dx + 1 &&
+      bounds.minZ < own.maxZ + dz - 1 &&
+      bounds.maxZ > own.minZ + dz + 1 &&
+      bounds.minY < own.maxY - 1 &&
+      bounds.maxY > own.minY + 1
+    )
+  })
+}
+
+export function showsDepth(placed: PlacedCabinet, direction: Vector3): boolean {
+  const towards = direction.clone().normalize()
+  const { front, right } = frontAndRight(placed)
+  return (
+    Math.abs(towards.dot(right)) >= LEAST_TURN &&
+    Math.abs(towards.dot(front)) >= LEAST_TURN &&
+    Math.abs(towards.y) <= MOST_TILT
+  )
+}
+
+export function obliqueDirection(scene: SceneDesign, placed: PlacedCabinet, from: Vector3): Vector3 {
+  const { front, right } = frontAndRight(placed)
+  const nearest = from.dot(right) < 0 ? -1 : 1
+  const blocked = (side: 1 | -1): boolean => hasNeighbour(scene, placed, right.clone().multiplyScalar(side))
+  const side = blocked(nearest) && !blocked(nearest === 1 ? -1 : 1) ? -nearest : nearest
+  return front
     .multiplyScalar(Math.cos(TURN_RAD) * Math.cos(TILT_RAD))
     .addScaledVector(right, side * Math.sin(TURN_RAD) * Math.cos(TILT_RAD))
     .addScaledVector(UP, Math.sin(TILT_RAD))

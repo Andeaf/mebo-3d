@@ -19,13 +19,14 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
       <h2 className="piece-bar__name" title={name}>
         {name}
       </h2>
-      <div className="segmented" role="group" aria-label={t('compartment.view')}>
+      <div className="segmented piece-bar__views" role="group" aria-label={t('compartment.view')}>
         {VIEWS.map((view) => (
           <button
             key={view}
             type="button"
             className="segmented__option"
             aria-pressed={pieceView === view}
+            title={t(`pieceView.${view}`)}
             onClick={() => setPieceView(view)}
           >
             {t(`compartment.view.${view}`)}
@@ -44,7 +45,7 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
           <span data-shown={doorsHidden && hasDoors}>{t('compartment.showDoors')}</span>
         </span>
       </button>
-      <button type="button" className="button button--primary" onClick={exitPieceEditor}>
+      <button type="button" className="button button--done" onClick={exitPieceEditor}>
         {t('compartment.done')}
       </button>
     </div>
