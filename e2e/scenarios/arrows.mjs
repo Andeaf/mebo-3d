@@ -141,6 +141,31 @@ export async function arrowsHeld(world) {
   await expectValue(depth, 400)
   await page.mouse.up()
   assert.equal(await page.locator('.more-options').count(), 1)
+
+  await page.mouse.down()
+  await sleep(700)
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  const stopped = await valueOf(depth)
+  assert.ok(stopped > 400)
+  await sleep(300)
+  await expectValue(depth, stopped)
+  await undoButton(session).evaluate((one) => one.click())
+  await expectValue(depth, 400)
+  await page.mouse.up()
+
+  await depth.focus()
+  await page.evaluate(() => {
+    window.repeats = 0
+    window.addEventListener('keydown', (event) => (window.repeats += event.repeat ? 1 : 0), true)
+  })
+  for (let count = 0; count < 3; count += 1) {
+    await page.keyboard.down('ArrowUp')
+  }
+  await page.keyboard.up('ArrowUp')
+  assert.equal(await page.evaluate(() => window.repeats), 2)
+  await expectValue(depth, 410)
+  await undo(session)
+  await expectValue(depth, 400)
 }
 
 export async function arrowsStopAtARefusal(world) {
