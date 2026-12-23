@@ -11,7 +11,7 @@ tool its staff use to lay out a kitchen, build one-off pieces panel by panel
 and quote the material cost — without a CAD licence and without a
 spreadsheet.
 
-**Status:** working internal tool, version 0.14.0, in active development.
+**Status:** working internal tool, version 0.15.0, in active development.
 Everything listed under [What it does](#what-it-does) is implemented, covered
 by unit tests and shipped in the Windows installer. The source is published
 **source-available** for reference and portfolio purposes (see
@@ -47,6 +47,10 @@ by unit tests and shipped in the Windows installer. The source is published
 - **Live pricing.** The cutting list of every cabinet (m² per board, metres
   of edge band, pieces of hardware) and every worktop slab is priced against
   an editable JSON price list; the quote updates on every edit.
+- **Quotes for the customer.** Company details, markups and rates are typed
+  into the app and never stored in a project. The price step turns a design
+  into a Dutch PDF quote with a picture, scaled front views and frozen
+  versions, and a customer view hides every internal amount.
 - **Direct manipulation with a safety net.** Drag, rotate, nudge with the
   arrow keys, type the distance from the wall, a translate gizmo for panels and drawers, a
   vertical arrow for hanging cabinets — and whole-document undo/redo with

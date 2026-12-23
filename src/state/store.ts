@@ -857,7 +857,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   setPriceTab: (tab) => set((state) => ({ priceTab: state.customerView ? 'quote' : tab })),
 
-  setStep: (step) => set({ step, editor: NO_EDITOR, snapHint: null, startersOpen: false }),
+  setStep: (step) => set({ step, settingsOpen: false, editor: NO_EDITOR, snapHint: null, startersOpen: false }),
 
   setView: (view) =>
     set((state) => {

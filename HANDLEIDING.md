@@ -6,7 +6,7 @@ wie het programma installeert en gebruikt.
 
 ## Installeren
 
-1. Je krijgt een bestand `Mebo-3D-Setup-0.14.0.exe`. Dubbelklik erop.
+1. Je krijgt een bestand `Mebo-3D-Setup-0.15.0.exe`. Dubbelklik erop.
 2. Windows toont waarschijnlijk een blauw scherm **"Windows heeft uw pc
    beschermd"** (SmartScreen) met "Onbekende uitgever". Dat komt doordat het
    programma nog niet digitaal ondertekend is, niet doordat er iets mis is.
@@ -18,16 +18,18 @@ wie het programma installeert en gebruikt.
    startmenu.
 
 Een nieuwere versie installeer je gewoon over de oude heen. Je recente
-projecten, je taalkeuze, je bewaarde maatwerkstukken en je eigen prijslijst
-blijven staan — zie "Prijzen aanpassen".
+projecten, je taalkeuze, je bewaarde maatwerkstukken, je bedrijfsgegevens en
+tarieven en je eigen prijslijst blijven staan — zie "Prijzen aanpassen".
 
 ## Het scherm
 
 Bovenaan staan vier stappen: **1. Ruimte**, **2. Kasten**, **3. Afwerking**
 en **4. Prijs**. Je mag ze in elke volgorde aanklikken en altijd teruggaan.
 Links staat wat bij de stap hoort, rechts zie je de ruimte. In het gele vak
-rechtsboven staan steeds de materiaalkosten, exclusief btw. Daarnaast kies
-je de taal: NL, EN of RO. De keuze wordt onthouden.
+rechtsboven staan de materiaalkosten, exclusief btw, of in
+**Klantweergave** de prijs voor de klant, inclusief btw. Daarnaast kies je de
+taal: NL, EN of RO. De keuze wordt onthouden. De offerte zelf is altijd in het
+Nederlands.
 
 ## Stap 1: Ruimte
 
@@ -145,16 +147,73 @@ aanpassen".
 
 ## Stap 4: Prijs
 
-Hier staat de hele prijsopbouw: plaatmateriaal, kantenband, beslag,
-werkbladen en plinten, en daaronder een regel per kast. Klik op een kast om
-hem aan te passen. Alle bedragen zijn exclusief btw.
+Bovenaan staan drie tabbladen: **Offerte** (voor de klant), **Prijsopbouw**
+(alleen voor jullie) en **Zaaglijst** (voor de werkplaats).
 
-Zitten er voorbeeldprijzen in het totaal, dan staat dat links. Maak met zo'n
-totaal **geen offerte**. Ook staat er of er apparaten in de keuken zitten
-die niet zijn meegeteld.
+### Eén keer vooraf: Bedrijf en tarieven
 
-Met **Zaaglijst** bovenaan zie je alle onderdelen die gezaagd moeten worden,
-zie "Zaaglijst".
+Menu **Prijzen → Bedrijf en tarieven…**. Dit vul je één keer in; het geldt
+voor alle projecten en blijft staan na een update. Het wordt nooit in een
+projectbestand bewaard. Alles wordt meteen opgeslagen terwijl je typt.
+
+- **Bedrijf**: naam, adres, e-mail of telefoon, KvK-nummer en btw-nummer.
+  IBAN en logo hoeven niet.
+- **Prijs**: drie opslagen (plaat en kantenband, werkblad, beslag), het
+  uurtarief voor montage en de voorbereiding per offerte. Een opslag mag van
+  0 tot 1000%. **De opslag moet ook de uren in de werkplaats dekken**: die
+  staan nergens apart in de offerte.
+- **Alle prijzen in de prijslijst zijn nagekeken**: vink dit pas aan als dat
+  zo is. Tot dan staat op elke offerte groot **CONCEPT**.
+- **Vaste teksten**: betaling, levering en wat niet is inbegrepen.
+
+Bovenaan het scherm staat wat er nog mist. Zolang er iets mist, maakt het
+programma geen offerte.
+
+### Een offerte maken
+
+1. Klik op **4. Prijs**. Links vul je de klant in, rechts zie je meteen de
+   regels en het totaal.
+2. Het **nummer** stelt het programma voor; je kunt het veranderen.
+3. **Montage**: geen, een aantal uren, of een vast bedrag.
+4. **Extra regels**: bijvoorbeeld een apparaat dat jullie leveren. Met
+   **Met opslag** komt de opslag voor beslag erbij; zonder vinkje staat
+   precies het bedrag dat je typt op de offerte.
+5. **Wij leveren**: vink aan wat jullie zelf leveren. Wat niet is aangevinkt,
+   staat op de offerte bij "Niet inbegrepen". Het vinkje telt geen prijs mee:
+   zet het apparaat ook als extra regel erbij.
+6. **Prijzen op de offerte**: per regel, of alleen één prijs.
+7. **Voorbeeld** laat de PDF zien. **PDF opslaan** bewaart hem. Het project
+   wordt dan ook opgeslagen; heeft het nog geen naam, dan vraagt het
+   programma die eerst.
+
+### Na het opslaan
+
+Een opgeslagen offerte **verandert nooit vanzelf**. Verander je daarna het
+ontwerp, een prijs of een tarief, dan zegt het scherm wat de offerte nu zou
+kosten, maar het opgeslagen bedrag blijft staan. Met **Nieuwe versie** maak
+je een tweede versie onder hetzelfde nummer.
+
+Gebruik je een project als begin voor een andere klant, kies dan
+**Offerte leegmaken** onderaan links. De kasten blijven staan. Dit kun je
+niet ongedaan maken.
+
+### Klantweergave
+
+Kijkt de klant mee, klik dan bovenin op **Klantweergave**. Het gele vak laat
+dan de prijs voor de klant zien, inclusief btw. De materiaalkosten, de
+opslagen, de uren, de Prijsopbouw, de Zaaglijst en het menu Prijzen zijn dan
+niet te bereiken. De keuze blijft staan als je het programma opnieuw start.
+Klik nog een keer om terug te gaan.
+
+Laat het projectbestand (`.mebo`) niet aan de klant: daar staan de uren en de
+inkoopbedragen van extra regels in. Geef alleen de PDF.
+
+### Prijsopbouw
+
+Hier zie je per regel hoe de klantprijs ontstaat: de materiaalkosten, de
+opslag, het deel van de voorbereiding en de afronding. Daaronder staan
+plaatmateriaal, kantenband, beslag, werkbladen en plinten, en een regel per
+kast. Klik op een kast om hem aan te passen.
 
 ## Maatwerkstukken
 
@@ -341,10 +400,12 @@ wordt bij de eerste start aangemaakt uit de prijslijst van de installer.
 - **Vervang eerst de voorbeeldprijzen.** Materialen met `"example": true`
   hebben een verzonnen prijs. Vul de echte prijs in en haal bij dat materiaal
   `"example": true` weg, samen met de komma die ervoor staat. Haal ook
-  "(voorbeeldprijs)" uit de naam. Pas dan verdwijnt de waarschuwing.
+  "(voorbeeldprijs)" uit de naam. Pas dan verdwijnt de waarschuwing. Zolang een
+  gebruikt materiaal een voorbeeldprijs heeft, is de offerte een **CONCEPT**.
 - Sla op en kies **Prijzen → Prijzen herladen**. De nieuwe prijzen gelden
   meteen, ook voor het open project en voor bestaande projecten: een
-  project bewaart geen prijzen, alleen maten en materialen. (Opnieuw
+  project bewaart geen materiaalprijzen. Een opgeslagen offerte houdt wel haar
+  eigen bedragen. (Opnieuw
   starten werkt ook.)
 - Typ je per ongeluk een komma (`14,50`), dan worden er geen prijzen geladen
   en noemt de melding de regel en wat er moet staan: "materials.json, regel
@@ -370,5 +431,5 @@ wordt bij de eerste start aangemaakt uit de prijslijst van de installer.
 
 Instellingen → Apps → Geïnstalleerde apps → **Mebo 3D** → Verwijderen (of
 `Uninstall Mebo 3D.exe` in de programmamap). Je projectbestanden, je
-prijslijst, je maatwerkstukken en de lijst met recente projecten blijven
+prijslijst, je bedrijfsgegevens en tarieven, je maatwerkstukken en de lijst met recente projecten blijven
 staan.
