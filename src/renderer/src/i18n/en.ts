@@ -169,6 +169,8 @@ export const en: Record<TranslationKey, string> = {
   'gate.offerNoRoom': 'No room for {width} mm. {mm} mm is left on {row}: make it {mm}?',
   'gate.placed': 'Placed on {wall}: there was no room in the intended spot.',
   'gate.offerAccept': 'Make it {mm} mm',
+  'gate.wallHasRoom': 'There is room for {mm} mm on {wall}.',
+  'gate.wallAccept': 'Put it there, {mm} mm wide',
   'gate.dismiss': 'Close',
   'ceiling.one': '{name} reaches {top} mm. The room is {room} mm high.',
   'ceiling.many': 'These cabinets are higher than the room of {room} mm: {names}.',

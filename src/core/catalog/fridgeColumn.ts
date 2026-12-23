@@ -1,7 +1,9 @@
 import {
   clampToLimit,
-  limitViolations
+  limitViolations,
+  validateDoorHinge
 } from '../cabinet'
+import type { HingeSide } from '../panel'
 import {
   backPanel,
   bottomPanel,
@@ -37,6 +39,7 @@ export interface FridgeColumnParams {
   readonly widthMm: number
   readonly heightMm: number
   readonly depthMm: number
+  readonly doorHinge: HingeSide
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
@@ -47,6 +50,7 @@ export function createDefaultFridgeColumnParams(): FridgeColumnParams {
     widthMm: 600,
     heightMm: 2100,
     depthMm: 560,
+    doorHinge: 'left',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
     edgeBandMaterialId: 'abs-edge'
@@ -66,11 +70,14 @@ export function clampFridgeColumnParams(params: FridgeColumnParams): FridgeColum
 
 export function validateFridgeColumnParams(params: FridgeColumnParams): string[] {
   const limits = FRIDGE_COLUMN_LIMITS
-  return limitViolations([
-    ['widthMm', params.widthMm, limits.widthMm],
-    ['heightMm', params.heightMm, limits.heightMm],
-    ['depthMm', params.depthMm, limits.depthMm]
-  ])
+  return [
+    ...limitViolations([
+      ['widthMm', params.widthMm, limits.widthMm],
+      ['heightMm', params.heightMm, limits.heightMm],
+      ['depthMm', params.depthMm, limits.depthMm]
+    ]),
+    ...validateDoorHinge(params.doorHinge)
+  ]
 }
 
 export function generateFridgeColumn(params: FridgeColumnParams): CabinetBuild {

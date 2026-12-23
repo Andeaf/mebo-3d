@@ -6,7 +6,7 @@ import { filled, shownMm } from '../compartment/problemText'
 import { useT } from '../i18n'
 import { materialsErrorText } from '../panels/MaterialsStatus'
 import { ProjectNotice } from '../project/ProjectNotice'
-import { GateNotice } from '../viewport/GateNotice'
+import { GateNotice, WallOfferNotice } from '../viewport/GateNotice'
 import { Notice } from './Notice'
 import { useSharedSceneQuote } from './SceneQuoteContext'
 
@@ -57,6 +57,7 @@ export function Notices(): ReactElement {
       <PriceListNotice />
       <MissingMaterialsNotice />
       <CeilingNotice />
+      <WallOfferNotice />
       <GateNotice />
     </div>
   )

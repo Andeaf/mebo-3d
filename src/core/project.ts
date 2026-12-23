@@ -1,5 +1,5 @@
 import { decodeDesign, isCabinetKind, CABINET_KINDS } from './catalog/registry'
-import { isCompartmentPieceDesign, isCustomPieceDesign, validateDesign } from './design'
+import { isCompartmentPieceDesign, isCustomPieceDesign, isPieceDesign, validateDesign } from './design'
 import type { CabinetDesign } from './cabinet'
 import {
   CUSTOM_PANEL_ROLES,
@@ -74,10 +74,12 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * 6 = the compartment piece, and on a custom piece the grain of a panel, the
  * hinge side of a panel, the inset, rounding and front grain of a drawer, the
  * length of a hardware row and whether the piece stands on the plinth;
- * 7 = on a custom piece the hardware that belongs to a panel (a door).
+ * 7 = on a custom piece the hardware that belongs to a panel (a door);
+ * 8 = the side a single door of a catalogue cabinet hinges on, and the id that
+ * links a piece to its entry in the list of saved pieces.
  */
 
-export const PROJECT_SCHEMA_VERSION = 7
+export const PROJECT_SCHEMA_VERSION = 8
 export const PROJECT_FILE_EXTENSION = 'mebo'
 
 export interface ProjectMetadata {
@@ -137,7 +139,8 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
   },
   migrateTo5,
   migrateTo6,
-  migrateTo7
+  migrateTo7,
+  migrateTo8
 ]
 
 const V3_WORKTOP = {
@@ -357,6 +360,54 @@ function migrateTo7(document: unknown): unknown {
   return { ...record, schemaVersion: 7, scene: { ...scene, cabinets } }
 }
 
+const V7_DOOR_HINGE = 'left'
+const V7_KINDS_WITH_DOORS: readonly unknown[] = [
+  'base-cabinet',
+  'wall-cabinet',
+  'tall-cabinet',
+  'drawer-door-cabinet',
+  'sink-cabinet',
+  'fridge-column'
+]
+
+function migrateCabinetTo8(entry: unknown, index: number, createdAt: unknown): unknown {
+  if (!isRecord(entry)) {
+    return entry
+  }
+  const label = typeof entry.id === 'string' ? `cabinet ${entry.id}: ` : ''
+  const refuse = (field: string): never =>
+    fail(`${label}scene.cabinets[${index}].${field} is not a known field in schema 7`)
+  if (entry.pieceId !== undefined) {
+    refuse('pieceId')
+  }
+  const { design } = entry
+  if (!isRecord(design)) {
+    return { ...entry, pieceId: null }
+  }
+  if (V7_KINDS_WITH_DOORS.includes(design.kind) && isRecord(design.params)) {
+    if (design.params.doorHinge !== undefined) {
+      refuse('design.params.doorHinge')
+    }
+    return {
+      ...entry,
+      design: { ...design, params: { ...design.params, doorHinge: V7_DOOR_HINGE } },
+      pieceId: null
+    }
+  }
+  const isPiece = design.kind === CUSTOM_PIECE_KIND || design.kind === COMPARTMENT_PIECE_KIND
+  return { ...entry, pieceId: isPiece ? `${String(createdAt)}/${String(entry.id)}` : null }
+}
+
+function migrateTo8(document: unknown): unknown {
+  const record = requireRecord(document, 'project file')
+  const scene = requireRecord(record.scene, 'scene')
+  const createdAt = isRecord(record.metadata) ? record.metadata.createdAt : undefined
+  const cabinets = Array.isArray(scene.cabinets)
+    ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo8(entry, index, createdAt))
+    : scene.cabinets
+  return { ...record, schemaVersion: 8, scene: { ...scene, cabinets } }
+}
+
 function migrateToCurrent(document: unknown, from: number): unknown {
   let current = document
   for (let version = from; version < PROJECT_SCHEMA_VERSION; version += 1) {
@@ -377,7 +428,7 @@ function migrateToCurrent(document: unknown, from: number): unknown {
  * order); a custom piece is rebuilt field by field so the key order of the
  * spec, its panels and their nested objects is fixed by this code.
  */
-function serializeDesign(design: CabinetDesign): CabinetDesign {
+export function serializeDesign(design: CabinetDesign): CabinetDesign {
   if (isCompartmentPieceDesign(design)) {
     return { kind: COMPARTMENT_PIECE_KIND, spec: serializeCompartmentPieceSpec(design.spec) }
   }
@@ -463,7 +514,8 @@ export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata):
         positionX: cabinet.positionX,
         positionZ: cabinet.positionZ,
         rotationDeg: cabinet.rotationDeg,
-        frontMaterialId: cabinet.frontMaterialId
+        frontMaterialId: cabinet.frontMaterialId,
+        pieceId: cabinet.pieceId
       }))
     }
   }
@@ -479,7 +531,7 @@ const SCENE_KEYS = ['room', 'worktop', 'frontMaterialId', 'plinth', 'cabinets'] 
 const PLINTH_KEYS = ['heightMm', 'materialId'] as const
 const ROOM_KEYS = ['widthMm', 'lengthMm', 'wallHeightMm'] as const
 const WORKTOP_KEYS = ['enabled', 'materialId', 'frontOverhangMm'] as const
-const CABINET_KEYS = ['id', 'design', 'positionX', 'positionZ', 'rotationDeg', 'frontMaterialId'] as const
+const CABINET_KEYS = ['id', 'design', 'positionX', 'positionZ', 'rotationDeg', 'frontMaterialId', 'pieceId'] as const
 const DESIGN_KEYS = ['kind', 'params'] as const
 const CUSTOM_DESIGN_KEYS = ['kind', 'spec'] as const
 const SPEC_KEYS = [
@@ -713,7 +765,7 @@ function decodeCustomPieceSpec(raw: unknown, path: string): CustomPieceSpec {
 
 // --- both families -----------------------------------------------------------
 
-function decodeCabinetDesign(raw: unknown, path: string): CabinetDesign {
+export function decodeCabinetDesign(raw: unknown, path: string): CabinetDesign {
   const record = requireRecord(raw, path)
   const kind = requireString(record.kind, `${path}.kind`)
   let design: CabinetDesign
@@ -778,13 +830,19 @@ function decodeCabinet(raw: unknown, index: number, seen: Set<string>): PlacedCa
     if (isCustomPieceDesign(design) && frontMaterialId !== null) {
       fail(`${path}.frontMaterialId must be null on a custom piece`)
     }
+    const pieceId =
+      record.pieceId === null ? null : requireString(record.pieceId, `${path}.pieceId`)
+    if (isPieceDesign(design) !== (pieceId !== null && pieceId !== '')) {
+      fail(`${path}.pieceId must be ${isPieceDesign(design) ? 'an id' : 'null'} on ${design.kind}`)
+    }
     return {
       id,
       design,
       positionX: requireFiniteNumber(record.positionX, `${path}.positionX`),
       positionZ: requireFiniteNumber(record.positionZ, `${path}.positionZ`),
       rotationDeg,
-      frontMaterialId
+      frontMaterialId,
+      pieceId
     }
   })
 }

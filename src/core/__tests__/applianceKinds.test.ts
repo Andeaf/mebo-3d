@@ -244,7 +244,7 @@ describe('appliances on the worktop', () => {
     positionX: 0,
     positionZ: 0,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
   const sceneWith = (enabled: boolean): SceneDesign => ({
     room: createDefaultRoom(),

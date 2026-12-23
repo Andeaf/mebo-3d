@@ -57,7 +57,7 @@ const kitchen: SceneDesign = {
     positionX,
     positionZ,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }))
 }
 

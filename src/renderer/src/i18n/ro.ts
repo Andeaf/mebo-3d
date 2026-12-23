@@ -168,6 +168,8 @@ export const ro: Record<TranslationKey, string> = {
   'gate.offerNoRoom': 'Nu este loc pentru {width} mm. Pe {row} au rămas {mm} mm: îl faci de {mm}?',
   'gate.placed': 'Așezat pe {wall}: în locul dorit nu era spațiu.',
   'gate.offerAccept': 'Fă-l de {mm} mm',
+  'gate.wallHasRoom': 'Pe {wall} este loc pentru {mm} mm.',
+  'gate.wallAccept': 'Pune-l acolo, lat de {mm} mm',
   'gate.dismiss': 'Închide',
   'ceiling.one': '{name} ajunge la {top} mm. Camera are înălțimea de {room} mm.',
   'ceiling.many': 'Aceste corpuri sunt mai înalte decât camera de {room} mm: {names}.',

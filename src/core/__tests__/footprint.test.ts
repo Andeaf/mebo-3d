@@ -32,7 +32,7 @@ export function makePlaced(
     positionX,
     positionZ,
     rotationDeg,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

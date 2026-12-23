@@ -25,6 +25,7 @@ export interface PlacedCabinet {
   readonly positionZ: number
   readonly rotationDeg: RotationDegrees
   readonly frontMaterialId: string | null
+  readonly pieceId: string | null
 }
 
 /**

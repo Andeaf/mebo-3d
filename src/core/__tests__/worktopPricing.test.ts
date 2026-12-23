@@ -42,7 +42,7 @@ function base(id: string, positionX: number, params: Partial<BaseCabinetParams> 
     positionX,
     positionZ: -1220,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 
@@ -112,7 +112,7 @@ describe('worktop lines in the scene quote', () => {
     expect(off.totalEur).toBeCloseTo(3 * CABINET_EUR, 6)
 
     const tallOnly = sceneOf([
-      { id: 'cab-1', design: createDefaultDesign('tall-cabinet'), positionX: 0, positionZ: -1220, rotationDeg: 0, frontMaterialId: null }
+      { id: 'cab-1', design: createDefaultDesign('tall-cabinet'), positionX: 0, positionZ: -1220, rotationDeg: 0, frontMaterialId: null, pieceId: null }
     ])
     expect(quoteForScene(tallOnly, fixtureDb).worktops).toEqual([])
   })

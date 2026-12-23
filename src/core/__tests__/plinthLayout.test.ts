@@ -25,12 +25,12 @@ function base(
     positionX,
     positionZ,
     rotationDeg,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 
 function ofKind(kind: CabinetKind, id: string, positionX: number, positionZ: number): PlacedCabinet {
-  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg: 0, frontMaterialId: null }
+  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg: 0, frontMaterialId: null, pieceId: null }
 }
 
 function piece(id: string, positionX: number, positionZ: number, mountingHeightMm: number): PlacedCabinet {
@@ -49,7 +49,7 @@ function piece(id: string, positionX: number, positionZ: number, mountingHeightM
     positionX,
     positionZ,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

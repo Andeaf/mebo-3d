@@ -11,6 +11,7 @@ import {
   clampDesign,
   compartmentPieceOf,
   designFootprintSize,
+  designResizedToWidth,
   designMountingHeightMm,
   designMustHangOnWall,
   designVerticalExtent,
@@ -18,6 +19,7 @@ import {
   designWithWidthMm,
   isCompartmentPieceDesign,
   isCustomPieceDesign,
+  isPieceDesign,
   sameDesign
 } from '@core/design'
 import {
@@ -37,12 +39,14 @@ import {
   nudgeCabinet,
   placeFree,
   placeNew,
+  placeOnAnotherWall,
   resizeInRow,
   resizeRoom,
   setDistanceFromWall,
   wallOf,
   type LineUp,
   type PlacementResult,
+  type Refusal,
   type RowOffer,
   type WallSide
 } from '@core/placement'
@@ -64,6 +68,7 @@ import { clampWorktopSettings, type WorktopSettings } from '@core/worktop'
 import {
   endBurst,
   record,
+  recordChange,
   redo as redoHistory,
   undo as undoHistory,
   type History,
@@ -115,6 +120,20 @@ export interface SnapHint {
   readonly kind: SnapKind
 }
 
+interface WidthRun {
+  readonly id: string
+  readonly base: SceneDesign
+  readonly last: SceneDesign
+}
+
+export interface WallOffer {
+  readonly cabinetId: string
+  readonly fromWidthMm: number
+  readonly widthMm: number
+  readonly wallId: WallId
+  readonly refusal: Pick<Refusal, 'reason' | 'missingMm' | 'wallId'>
+}
+
 interface AppState {
   readonly scene: SceneDesign
   /**
@@ -159,6 +178,8 @@ interface AppState {
    * The nonce lets a repeated refusal restart the notice.
    */
   readonly gateNotice: GateNotice | null
+  readonly widthRun: WidthRun | null
+  readonly wallOffer: WallOffer | null
   readonly step: WorkflowStep
   readonly view: ViewMode
   readonly frontWall: WallId
@@ -174,6 +195,8 @@ interface AppState {
   editWidthOf: (id: string) => void
   clearWidthEdit: () => void
   acceptRowOffer: () => void
+  acceptWallOffer: () => void
+  dismissWallOffer: () => void
   setSelectedDistance: (side: WallSide, mm: number, coalesceKey?: string) => void
   setProjectFront: (materialId: string) => void
   setSelectedFront: (materialId: string | null) => void
@@ -214,6 +237,7 @@ interface AppState {
    * is one undo entry; without one every call is its own entry.
    */
   updateSelectedDesign: (design: CabinetDesign, coalesceKey?: string) => void
+  resizeSelectedWidth: (widthMm: number, coalesceKey?: string) => void
   /**
    * Resizes the selected compartment piece. Inside a gesture every frame is
    * computed from the scene the gesture started with, so passing a limit and
@@ -278,6 +302,7 @@ export interface PendingOffer {
   readonly placedOn: WallId | null
   readonly design: CabinetDesign
   readonly frontMaterialId: string | null
+  readonly pieceId: string | null
 }
 
 export interface GateNotice {
@@ -311,6 +336,7 @@ function samePlacement(a: PlacedCabinet, b: PlacedCabinet): boolean {
     a.positionZ === b.positionZ &&
     a.rotationDeg === b.rotationDeg &&
     a.frontMaterialId === b.frontMaterialId &&
+    a.pieceId === b.pieceId &&
     (a.design === b.design || sameDesign(a.design, b.design))
   )
 }
@@ -370,7 +396,11 @@ function sceneChange(state: SceneState, scene: SceneDesign, key: string | null =
   if (state.gestureBase !== null) {
     return { scene, ...withoutNotice(state) }
   }
-  return { scene, history: record(state.history, state.scene, key, Date.now()), ...withoutNotice(state) }
+  return {
+    scene,
+    history: recordChange(state.history, state.scene, scene, key, Date.now()),
+    ...withoutNotice(state)
+  }
 }
 
 /** The gate said no: only the notice changes (scene, history and dirty flag stay as they are). */
@@ -504,9 +534,10 @@ function addDesign(
   const beside = selectedOf(state)
   const meant = (beside === undefined ? null : wallOf(state.scene, beside)) ?? shown ?? 'back'
   const id = `cab-${state.nextCabinetNumber}`
+  const pieceId = isPieceDesign(design) ? crypto.randomUUID() : null
   const result = placeNew(
     state.scene,
-    { id, design, frontMaterialId },
+    { id, design, frontMaterialId, pieceId },
     {
       besideId: state.selectedCabinetId,
       wallId: shown,
@@ -521,7 +552,8 @@ function addDesign(
           cabinetId: result.ok ? id : null,
           placedOn: result.ok ? result.wallId : null,
           design,
-          frontMaterialId
+          frontMaterialId,
+          pieceId
         }
   if (!result.ok) {
     return offer === null
@@ -544,14 +576,13 @@ function addDesign(
 function openEditor(
   id: string,
   design: CabinetDesign
-): Pick<AppState, 'editor' | 'step' | 'view' | 'startersOpen' | 'pieceView' | 'pieceDoorsHidden'> {
+): Pick<AppState, 'editor' | 'step' | 'view' | 'startersOpen' | 'pieceDoorsHidden'> {
   const root = isCompartmentPieceDesign(design) ? design.spec.root : null
   return {
     editor: selectCompartments(enterEditor(id), root === null || isSplit(root) ? [] : [root.id]),
     step: 'cabinets',
     view: '3d',
     startersOpen: false,
-    pieceView: 'front',
     pieceDoorsHidden: false
   }
 }
@@ -587,8 +618,19 @@ function placeThroughGate(
 /** A fresh document: the given scene is both the present and the saved reference, with no history and no notice. */
 function freshDocument(
   scene: SceneDesign
-): Pick<AppState, 'scene' | 'savedScene' | 'history' | 'gestureBase' | 'gateNotice'> {
-  return { scene, savedScene: scene, history: EMPTY_HISTORY, gestureBase: null, gateNotice: null }
+): Pick<
+  AppState,
+  'scene' | 'savedScene' | 'history' | 'gestureBase' | 'gateNotice' | 'widthRun' | 'wallOffer'
+> {
+  return {
+    scene,
+    savedScene: scene,
+    history: EMPTY_HISTORY,
+    gestureBase: null,
+    gateNotice: null,
+    widthRun: null,
+    wallOffer: null
+  }
 }
 
 function startOfWork(
@@ -601,7 +643,8 @@ function designChange(
   state: AppState,
   selected: PlacedCabinet,
   design: CabinetDesign,
-  coalesceKey: string | undefined
+  coalesceKey: string | undefined,
+  shown: CabinetDesign = selected.design
 ): Partial<AppState> {
   const clamped = clampDesign(design)
   const problem = problemOf(clamped)
@@ -631,12 +674,84 @@ function designChange(
   if (change.scene === undefined) {
     return change
   }
-  const doubled = doubledDoors(selected.design, clamped)
+  const doubled = doubledDoors(shown, clamped)
   const told = doubled === null ? change : { ...change, ...pieceRefused(state, doubled) }
   return {
     ...(after.widthMm === before.widthMm || hangs(updated) ? told : withLineUp(state, told)),
     editor: reconcileEditor(state.editor, clamped)
   }
+}
+
+function rowBefore(state: Pick<AppState, 'scene' | 'widthRun'>, id: string): SceneDesign {
+  const run = state.widthRun
+  return run !== null && run.id === id && run.last === state.scene ? run.base : state.scene
+}
+
+function wallOfferFor(
+  state: Pick<AppState, 'scene' | 'widthRun'>,
+  id: string,
+  widthMm: number
+): { readonly offer: WallOffer; readonly scene: SceneDesign } | null {
+  const scene = rowBefore(state, id)
+  const placed = findPlacedCabinet(scene, id)
+  const shown = findPlacedCabinet(state.scene, id)
+  if (placed === undefined || shown === undefined || wallOf(scene, placed) === null) {
+    return null
+  }
+  const design = clampDesign(designResizedToWidth(placed.design, widthMm))
+  if (designFootprintSize(design).widthMm !== widthMm || problemOf(design) !== null) {
+    return null
+  }
+  const updated = { ...placed, design }
+  const refusal = resizeInRow(scene, updated)
+  const moved = refusal.ok ? null : placeOnAnotherWall(scene, updated)
+  return refusal.ok || moved === null || moved.wallId === null
+    ? null
+    : {
+        scene: moved.scene,
+        offer: {
+          cabinetId: id,
+          fromWidthMm: designFootprintSize(shown.design).widthMm,
+          widthMm,
+          wallId: moved.wallId,
+          refusal: {
+            reason: refusal.reason,
+            missingMm: refusal.missingMm,
+            wallId: refusal.wallId
+          }
+        }
+      }
+}
+
+function widthChange(
+  state: AppState,
+  widthMm: number,
+  coalesceKey: string | undefined
+): Partial<AppState> {
+  const current = selectedOf(state)
+  if (current === undefined) {
+    return {}
+  }
+  const base = rowBefore(state, current.id)
+  const selected = findPlacedCabinet(base, current.id) ?? current
+  const design = designResizedToWidth(selected.design, Math.round(widthMm))
+  const change = designChange({ ...state, scene: base }, selected, design, coalesceKey, state.gestureBase === null ? current.design : selected.design)
+  if (change.scene === undefined && change.gateNotice !== undefined) {
+    const found = wallOfferFor(state, current.id, designFootprintSize(clampDesign(design)).widthMm)
+    return found === null
+      ? { ...change, wallOffer: null }
+      : { ...withLineUpOnly(state), wallOffer: found.offer }
+  }
+  const scene = change.scene ?? base
+  const landing = sceneChange(state, scene, scoped(current.id, coalesceKey))
+  return landing.scene === undefined
+    ? {}
+    : {
+        ...landing,
+        ...((change.gateNotice ?? null) === null ? {} : { gateNotice: change.gateNotice }),
+        editor: change.editor ?? reconcileEditor(state.editor, selected.design),
+        widthRun: { id: current.id, base, last: scene }
+      }
 }
 
 // Scene invariant: every mutation that adds or moves a cabinet goes through
@@ -709,6 +824,28 @@ export const useAppStore = create<AppState>((set) => ({
 
   clearWidthEdit: () => set({ widthEditId: null }),
 
+  acceptWallOffer: () =>
+    set((state) => {
+      const { wallOffer } = state
+      if (wallOffer === null) {
+        return {}
+      }
+      const found = wallOfferFor(state, wallOffer.cabinetId, wallOffer.widthMm)
+      if (found === null) {
+        return { wallOffer: null }
+      }
+      const { editingPieceId } = state.editor
+      return {
+        ...sceneChange(state, found.scene),
+        ...(editingPieceId === null || editingPieceId === wallOffer.cabinetId
+          ? { selectedCabinetId: wallOffer.cabinetId, ...shownWall(state, found.offer.wallId) }
+          : {}),
+        wallOffer: null
+      }
+    }),
+
+  dismissWallOffer: () => set({ wallOffer: null }),
+
   acceptRowOffer: () =>
     set((state) => {
       const offer = state.gateNotice?.offer ?? null
@@ -723,7 +860,7 @@ export const useAppStore = create<AppState>((set) => ({
       const id = offer.cabinetId ?? `cab-${state.nextCabinetNumber}`
       const result = acceptOffer(
         { ...state.scene, cabinets: state.scene.cabinets.filter((cabinet) => cabinet.id !== id) },
-        { id, design, frontMaterialId: offer.frontMaterialId },
+        { id, design, frontMaterialId: offer.frontMaterialId, pieceId: offer.pieceId },
         offer.row
       )
       if (!result.ok) {
@@ -940,8 +1077,14 @@ export const useAppStore = create<AppState>((set) => ({
       }
     }),
 
+  resizeSelectedWidth: (widthMm, coalesceKey) =>
+    set((state) => widthChange(state, widthMm, coalesceKey)),
+
   resizeSelectedPiece: (size, coalesceKey) =>
     set((state) => {
+      if (size.widthMm !== undefined && size.heightMm === undefined && size.depthMm === undefined) {
+        return widthChange(state, size.widthMm, coalesceKey)
+      }
       const base = state.gestureBase ?? state.scene
       const selected = base.cabinets.find((cabinet) => cabinet.id === state.selectedCabinetId)
       if (selected === undefined || !isCompartmentPieceDesign(selected.design)) {
@@ -1098,6 +1241,7 @@ export const useAppStore = create<AppState>((set) => ({
       return {
         scene: step.present,
         history: step.history,
+        widthRun: null,
         ...withoutNotice(state),
         ...reconcileWith(state, step.present)
       }
@@ -1115,6 +1259,7 @@ export const useAppStore = create<AppState>((set) => ({
       return {
         scene: step.present,
         history: step.history,
+        widthRun: null,
         ...withoutNotice(state),
         ...reconcileWith(state, step.present)
       }
@@ -1201,3 +1346,21 @@ export const useAppStore = create<AppState>((set) => ({
       return state.gateNotice.reason === 'line-up' ? { gateNotice: null } : withLineUpOnly(state)
     })
 }))
+
+useAppStore.subscribe((state, before) => {
+  const changed: Partial<AppState> = {}
+  if (state.widthRun !== null && state.selectedCabinetId !== before.selectedCabinetId) {
+    Object.assign(changed, { widthRun: null })
+  }
+  const { wallOffer } = state
+  if (wallOffer !== null && state.scene !== before.scene) {
+    const placed = findPlacedCabinet(state.scene, wallOffer.cabinetId)
+    const waiting =
+      placed !== undefined && designFootprintSize(placed.design).widthMm === wallOffer.fromWidthMm
+    const next = waiting ? wallOfferFor(state, wallOffer.cabinetId, wallOffer.widthMm) : null
+    Object.assign(changed, { wallOffer: next?.offer ?? null })
+  }
+  if (Object.keys(changed).length > 0) {
+    useAppStore.setState(changed)
+  }
+})

@@ -25,7 +25,7 @@ export function unit(id: string, kind: CabinetKind = 'base-cabinet', widthMm?: n
   return {
     id,
     design: widthMm === undefined ? design : designWithWidthMm(design, widthMm),
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

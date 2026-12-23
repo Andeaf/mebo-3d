@@ -11,8 +11,7 @@ import {
   designFootprintSize,
   designOwnName,
   designVerticalExtent,
-  designWidthLimits,
-  designWithWidthMm
+  designWidthLimits
 } from '@core/design'
 import { SINK_DOOR_COUNTS } from '@core/catalog/sinkCabinet'
 import type { PlacedCabinet } from '@core/scene'
@@ -42,7 +41,7 @@ function WidthControl({
   readonly max: number
 }): ReactElement {
   const t = useT()
-  const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
+  const resizeSelectedWidth = useAppStore((state) => state.resizeSelectedWidth)
   const widthEditId = useAppStore((state) => state.widthEditId)
   const clearWidthEdit = useAppStore((state) => state.clearWidthEdit)
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -57,7 +56,7 @@ function WidthControl({
   }, [widthEditId, id, clearWidthEdit])
 
   const stepBy = (delta: number): void =>
-    updateSelectedDesign(designWithWidthMm(design, Math.min(max, Math.max(min, widthMm + delta))))
+    resizeSelectedWidth(Math.min(max, Math.max(min, widthMm + delta)))
 
   return (
     <div className="bar__width">
@@ -80,7 +79,7 @@ function WidthControl({
         value={widthMm}
         min={min}
         max={max}
-        onCommit={(value) => updateSelectedDesign(designWithWidthMm(design, value), 'widthMm')}
+        onCommit={(value) => resizeSelectedWidth(value, 'widthMm')}
       />
       <button
         type="button"

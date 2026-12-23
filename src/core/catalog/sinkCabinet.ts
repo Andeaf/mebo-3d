@@ -2,8 +2,10 @@ import {
   clampDoorCountForWidth,
   clampToLimit,
   limitViolations,
-  validateDoorCountForWidth
+  validateDoorCountForWidth,
+  validateDoorHinge
 } from '../cabinet'
+import type { HingeSide } from '../panel'
 import {
   backPanel,
   bottomPanel,
@@ -44,6 +46,7 @@ export interface SinkCabinetParams {
   readonly heightMm: number
   readonly depthMm: number
   readonly doorCount: SinkDoorCount
+  readonly doorHinge: HingeSide
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
@@ -55,6 +58,7 @@ export function createDefaultSinkCabinetParams(): SinkCabinetParams {
     heightMm: 720,
     depthMm: 560,
     doorCount: 2,
+    doorHinge: 'left',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
     edgeBandMaterialId: 'abs-edge'
@@ -83,7 +87,11 @@ export function validateSinkCabinetParams(params: SinkCabinetParams): string[] {
   if (!SINK_DOOR_COUNTS.includes(params.doorCount)) {
     return [...errors, `doorCount must be one of ${SINK_DOOR_COUNTS.join(', ')} (got ${params.doorCount})`]
   }
-  return [...errors, ...validateDoorCountForWidth(params.widthMm, params.doorCount)]
+  return [
+    ...errors,
+    ...validateDoorCountForWidth(params.widthMm, params.doorCount),
+    ...validateDoorHinge(params.doorHinge)
+  ]
 }
 
 function sinkAndTap(params: SinkCabinetParams): ApplianceVisual[] {

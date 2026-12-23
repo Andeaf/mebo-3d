@@ -3,9 +3,10 @@ import {
   clampToLimit,
   limitViolations,
   validateDoorCountForWidth,
+  validateDoorHinge,
   type DoorCount
 } from '../cabinet'
-import type { HardwareItem, Panel } from '../panel'
+import type { HingeSide, HardwareItem, Panel } from '../panel'
 import {
   backPanel,
   bottomPanel,
@@ -41,6 +42,7 @@ export interface WallCabinetParams {
   readonly mountingHeightMm: number
   readonly shelfCount: number
   readonly doorCount: DoorCount
+  readonly doorHinge: HingeSide
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
@@ -62,6 +64,7 @@ export function createDefaultWallCabinetParams(): WallCabinetParams {
     mountingHeightMm: 1480,
     shelfCount: 2,
     doorCount: 2,
+    doorHinge: 'left',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
     edgeBandMaterialId: 'abs-edge'
@@ -95,7 +98,10 @@ export function validateWallCabinetParams(params: WallCabinetParams): string[] {
   if (!Number.isInteger(params.shelfCount)) {
     errors.push(`shelfCount must be an integer (got ${params.shelfCount})`)
   }
-  errors.push(...validateDoorCountForWidth(params.widthMm, params.doorCount))
+  errors.push(
+    ...validateDoorCountForWidth(params.widthMm, params.doorCount),
+    ...validateDoorHinge(params.doorHinge)
+  )
   return errors
 }
 

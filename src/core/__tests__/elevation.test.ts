@@ -21,7 +21,7 @@ function place(
   positionZ: number,
   rotationDeg: RotationDegrees = 0
 ): PlacedCabinet {
-  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg, frontMaterialId: null }
+  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg, frontMaterialId: null, pieceId: null }
 }
 
 /** A wall cabinet at a specific mounting height (defaults hang at 1450). */
@@ -35,7 +35,7 @@ function wall(id: string, positionX: number, positionZ: number, mountingHeightMm
     positionX,
     positionZ,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

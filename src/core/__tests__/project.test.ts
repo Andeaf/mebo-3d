@@ -17,15 +17,15 @@ const room = { widthMm: 5000, lengthMm: 4000, wallHeightMm: 2400 }
 
 const cabinets: readonly PlacedCabinet[] = [
   // Back wall, back to the wall.
-  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1000, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1000, positionZ: -1720, rotationDeg: 0, frontMaterialId: null, pieceId: null },
   // Hanging over cab-1: same floor rect, disjoint vertical interval.
-  { id: 'cab-2', design: createDefaultDesign('wall-cabinet'), positionX: -1000, positionZ: -1840, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-2', design: createDefaultDesign('wall-cabinet'), positionX: -1000, positionZ: -1840, rotationDeg: 0, frontMaterialId: null, pieceId: null },
   // Left wall, turned to face +X (rotated footprint 560 × 600).
-  { id: 'cab-3', design: createDefaultDesign('tall-cabinet'), positionX: -2220, positionZ: 0, rotationDeg: 90, frontMaterialId: null },
+  { id: 'cab-3', design: createDefaultDesign('tall-cabinet'), positionX: -2220, positionZ: 0, rotationDeg: 90, frontMaterialId: null, pieceId: null },
   // Front wall, facing -Z.
-  { id: 'cab-4', design: createDefaultDesign('drawer-cabinet'), positionX: 500, positionZ: 1720, rotationDeg: 180, frontMaterialId: null },
+  { id: 'cab-4', design: createDefaultDesign('drawer-cabinet'), positionX: 500, positionZ: 1720, rotationDeg: 180, frontMaterialId: null, pieceId: null },
   // Right wall, facing -X; id skips ahead.
-  { id: 'cab-7', design: createDefaultDesign('base-cabinet'), positionX: 2220, positionZ: 800, rotationDeg: 270, frontMaterialId: null }
+  { id: 'cab-7', design: createDefaultDesign('base-cabinet'), positionX: 2220, positionZ: 800, rotationDeg: 270, frontMaterialId: null, pieceId: null }
 ]
 
 const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
@@ -97,7 +97,7 @@ describe('project round trip', () => {
 
   it('writes pretty-printed JSON with a fixed key order', () => {
     const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 7,\n')
+    expect(text).toContain('\n  "schemaVersion": 8,\n')
     const document: unknown = JSON.parse(text)
     expect(Object.keys(node(document))).toEqual(['schemaVersion', 'metadata', 'scene'])
     expect(Object.keys(node(document, 'metadata'))).toEqual([
@@ -120,7 +120,8 @@ describe('project round trip', () => {
       'positionX',
       'positionZ',
       'rotationDeg',
-      'frontMaterialId'
+      'frontMaterialId',
+      'pieceId'
     ])
     expect(Object.keys(node(document, 'scene', 'cabinets', 0, 'design'))).toEqual(['kind', 'params'])
   })
@@ -140,10 +141,10 @@ describe('schema version', () => {
   it('refuses a file from a newer app', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 8
+        document.schemaVersion = 9
       }),
       /newer version/,
-      /schema 8/
+      /schema 9/
     )
   })
 

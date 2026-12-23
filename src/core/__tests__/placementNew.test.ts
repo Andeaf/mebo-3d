@@ -137,7 +137,7 @@ describe('A2: a new wall cabinet', () => {
         kind: 'custom-piece',
         spec: { ...createDefaultCustomPieceSpec(''), widthMm: 500, heightMm: 400, depthMm: 300, mountingHeightMm: 1500 }
       },
-      frontMaterialId: null
+      frontMaterialId: null, pieceId: null
     }
     expect(spanX(placed(add(sceneOf(KITCHEN), piece)).scene, 'p')).toEqual([-1400, -900])
   })
@@ -208,7 +208,7 @@ describe('A7: the remainder of a row', () => {
     const piece: NewCabinet = {
       id: 'p',
       design: { kind: 'custom-piece', spec: createDefaultCustomPieceSpec('') },
-      frontMaterialId: null
+      frontMaterialId: null, pieceId: null
     }
     expect(placed(add(full, piece, { besideId: 'cab-3' })).offer).toBeNull()
   })

@@ -63,9 +63,9 @@ const hangingShelves: CabinetDesign = {
 }
 
 const cabinets: readonly PlacedCabinet[] = [
-  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
-  { id: 'cab-2', design: piece, positionX: -300, positionZ: -1800, rotationDeg: 0, frontMaterialId: null },
-  { id: 'cab-3', design: hangingShelves, positionX: -300, positionZ: -1875, rotationDeg: 0, frontMaterialId: null }
+  { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null, pieceId: null },
+  { id: 'cab-2', design: piece, positionX: -300, positionZ: -1800, rotationDeg: 0, frontMaterialId: null, pieceId: 'piece-2' },
+  { id: 'cab-3', design: hangingShelves, positionX: -300, positionZ: -1875, rotationDeg: 0, frontMaterialId: null, pieceId: 'piece-3' }
 ]
 
 const scene: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets, ...WHITE_WITHOUT_PLINTH }
@@ -134,7 +134,7 @@ describe('custom pieces round-trip through the project file', () => {
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
-    expect(text).toContain('\n  "schemaVersion": 7,\n')
+    expect(text).toContain('\n  "schemaVersion": 8,\n')
   })
 
   it('writes the spec, its panels and their nested objects in a fixed key order', () => {
@@ -191,7 +191,7 @@ describe('custom pieces round-trip through the project file', () => {
 })
 
 describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
-  it('opens a Phase 5 file through the stamping migrations and re-saves it as v6', () => {
+  it('opens a Phase 5 file through the stamping migrations and re-saves it in the current one', () => {
     // A Phase 5 writer knew neither custom pieces nor worktop settings; the
     // migrated file gets the default settings, which the fixture also carries.
     const catalogOnly: SceneDesign = { room, worktop: createDefaultWorktopSettings(), cabinets: [cabinets[0]], ...WHITE_WITHOUT_PLINTH }
@@ -204,10 +204,10 @@ describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
     const document = parseProject(v1)
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene).toEqual(catalogOnly)
-    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 7')
+    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 8')
   })
 
-  it('still refuses schema 0 (no migration) and schema 8 (newer)', () => {
+  it('still refuses schema 0 (no migration) and schema 9 (newer)', () => {
     expectRefusal(
       edited((document) => {
         document.schemaVersion = 0
@@ -216,7 +216,7 @@ describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
     )
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 8
+        document.schemaVersion = 9
       }),
       /newer version/
     )

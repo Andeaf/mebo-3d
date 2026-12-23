@@ -6,7 +6,8 @@ import {
   designMustHangOnWall,
   designWithMountingHeightMm,
   designWithWidthMm,
-  isCompartmentPieceDesign
+  isCompartmentPieceDesign,
+  isPieceDesign
 } from '@core/design'
 import { placedCabinetRect, sceneHasOverlap } from '@core/footprint'
 import { wallOf } from '@core/placement'
@@ -37,7 +38,8 @@ function startWith(scene: Partial<SceneDesign>): void {
 }
 
 function at(id: string, design: PlacedCabinet['design'], x: number, z: number): PlacedCabinet {
-  return { id, design, positionX: x, positionZ: z, rotationDeg: 0, frontMaterialId: null }
+  const pieceId = isPieceDesign(design) ? `piece-${id}` : null
+  return { id, design, positionX: x, positionZ: z, rotationDeg: 0, frontMaterialId: null, pieceId }
 }
 
 const base = (widthMm: number) => designWithWidthMm(createDefaultDesign('base-cabinet'), widthMm)

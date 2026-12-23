@@ -26,7 +26,6 @@ import {
   type WallRect
 } from './rowFrame'
 import {
-  endOf,
   latestEnd,
   meetsAt,
   mirrored,
@@ -90,6 +89,7 @@ export interface NewCabinet {
   readonly id: string
   readonly design: CabinetDesign
   readonly frontMaterialId: string | null
+  readonly pieceId: string | null
 }
 
 export interface PlacementTarget {
@@ -554,6 +554,34 @@ export function placeNew(scene: SceneDesign, added: NewCabinet, target: Placemen
   return { ...noPlace(scene, candidate, walls), offer }
 }
 
+export function placeOnAnotherWall(scene: SceneDesign, updated: PlacedCabinet): Placed | null {
+  const current = findPlacedCabinet(scene, updated.id)
+  const own = current === undefined ? null : wallOf(scene, current)
+  if (own === null) {
+    return null
+  }
+  const without = {
+    ...scene,
+    cabinets: scene.cabinets.filter((cabinet) => cabinet.id !== updated.id)
+  }
+  for (const wallId of new Set([...wallsToTry(without, updated, null), 'front' as const])) {
+    const next =
+      wallId === own ? null : firstFree(without, wallFrame(scene.room, wallId), updated)
+    if (next !== null) {
+      return {
+        ok: true,
+        scene: {
+          ...scene,
+          cabinets: scene.cabinets.map((cabinet) => (cabinet.id === updated.id ? next : cabinet))
+        },
+        wallId,
+        offer: null
+      }
+    }
+  }
+  return null
+}
+
 export function acceptOffer(scene: SceneDesign, added: NewCabinet, offer: RowOffer): PlacementResult {
   const candidate: PlacedCabinet = { ...added, positionX: 0, positionZ: 0, rotationDeg: 0 }
   const frame = wallFrame(scene.room, offer.wallId)
@@ -603,7 +631,6 @@ function narrowed(
   items: readonly RowItem[],
   id: string,
   widthMm: number,
-  lengthMm: number,
   meets: Meets
 ): readonly (readonly RowItem[])[] {
   const own = items.find((item) => item.cabinet.id === id)
@@ -612,29 +639,11 @@ function narrowed(
   }
   const freedMm = own.widthMm - widthMm
   const right = touchingAfter(items, id, meets)
-  const heldAtEnd = items.some(
-    (item) =>
-      (item.cabinet.id === id || right.has(item.cabinet.id)) &&
-      endOf(item) >= item.maxMm - FLUSH_TOLERANCE_MM
-  )
   const inPlace = items.map((item) => (item.cabinet.id === id ? { ...item, widthMm } : item))
-  const shifted = (ids: ReadonlySet<string>, byMm: number, ownFromMm: number): readonly RowItem[] =>
-    items.map((item) =>
-      item.cabinet.id === id
-        ? { ...item, fromMm: ownFromMm, widthMm }
-        : ids.has(item.cabinet.id)
-          ? { ...item, fromMm: item.fromMm + byMm }
-          : item
-    )
-  if (!heldAtEnd) {
-    return [pushLeft(shifted(right, -freedMm, own.fromMm), right, meets), inPlace]
-  }
-  const left = touchingAfter(mirrored(items, lengthMm), id, meets)
-  return [
-    pushRight(shifted(left, freedMm, own.fromMm + freedMm), left, meets),
-    shifted(new Set(), 0, own.fromMm + freedMm),
-    inPlace
-  ]
+  const closedUp = inPlace.map((item) =>
+    right.has(item.cabinet.id) ? { ...item, fromMm: item.fromMm - freedMm } : item
+  )
+  return [pushLeft(closedUp, right, meets), inPlace]
 }
 
 export function resizeInRow(scene: SceneDesign, updated: PlacedCabinet): PlacementResult {
@@ -667,7 +676,7 @@ export function resizeInRow(scene: SceneDesign, updated: PlacedCabinet): Placeme
 
   if (extraMm <= 0) {
     const options =
-      extraMm === 0 ? [items] : narrowed(items, id, widthMm, frame.lengthMm, meets)
+      extraMm === 0 ? [items] : narrowed(items, id, widthMm, meets)
     for (const option of options) {
       const result = rowResult(scene, frame, option, updated)
       if (result !== null) {
@@ -677,33 +686,34 @@ export function resizeInRow(scene: SceneDesign, updated: PlacedCabinet): Placeme
     return REFUSED
   }
 
-  const pushing = new Set([id])
   const freeRightIn = (row: readonly RowItem[]): number =>
     Math.max(0, latestEnd(row, id, meets) - oldRect.toMm)
   const freeLeftIn = (row: readonly RowItem[]): number =>
     Math.max(0, latestEnd(mirrored(row, frame.lengthMm), id, meets) - (frame.lengthMm - oldRect.fromMm))
   const freeRight = freeRightIn(items)
-  const flipped = mirrored(items, frame.lengthMm)
   const freeLeft = freeLeftIn(items)
-  const widened = (row: readonly RowItem[]): readonly RowItem[] =>
+  const widened = (row: readonly RowItem[], byMm: number): readonly RowItem[] =>
     pushRight(
-      row.map((item) => (item.cabinet.id === id ? { ...item, widthMm } : item)),
-      pushing,
+      row.map((item) =>
+        item.cabinet.id === id ? { ...item, widthMm: item.widthMm + byMm } : item
+      ),
+      new Set([id]),
       meets
     )
-  if (extraMm <= freeRight + FIT_EPSILON_MM) {
-    return rowResult(scene, frame, widened(items), updated) ?? REFUSED
+  const missingMm = extraMm - freeRight - freeLeft
+  if (missingMm <= FIT_EPSILON_MM) {
+    const toRight = extraMm <= freeRight + FIT_EPSILON_MM ? extraMm : freeRight
+    const pushedRight = widened(items, toRight)
+    const pushed =
+      toRight === extraMm
+        ? pushedRight
+        : mirrored(widened(mirrored(pushedRight, frame.lengthMm), extraMm - toRight), frame.lengthMm)
+    return rowResult(scene, frame, pushed, updated) ?? REFUSED
   }
-  if (extraMm <= freeLeft + FIT_EPSILON_MM) {
-    return rowResult(scene, frame, mirrored(widened(flipped), frame.lengthMm), updated) ?? REFUSED
-  }
-  const missingMm = extraMm - Math.max(freeRight, freeLeft)
   const loose = rowItems(asBefore, frame, members, 0)
-  if (freeRight >= freeLeft && extraMm <= freeRightIn(loose) + FIT_EPSILON_MM) {
-    return refusedAtCorner(frame, 'end', missingMm)
-  }
-  if (freeLeft >= freeRight && extraMm <= freeLeftIn(loose) + FIT_EPSILON_MM) {
-    return refusedAtCorner(frame, 'start', missingMm)
+  const looseRight = freeRightIn(loose)
+  if (extraMm <= looseRight + freeLeftIn(loose) + FIT_EPSILON_MM) {
+    return refusedAtCorner(frame, looseRight > freeRight + FIT_EPSILON_MM ? 'end' : 'start', missingMm)
   }
   return refusedFor(missingMm)
 }

@@ -100,7 +100,8 @@ describe.each(pieces)('%s as loose panels', (_name, spec) => {
           positionX: 0,
           positionZ: 0,
           rotationDeg: 0 as const,
-          frontMaterialId: null
+          frontMaterialId: null,
+          pieceId: 'piece-1'
         }
       ]
     }

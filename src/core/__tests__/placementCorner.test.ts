@@ -88,11 +88,11 @@ describe('the width of a compartment piece', () => {
 
   it('takes the width of the unit below when its compartments allow it, and skips the unit otherwise', () => {
     const wide = sceneOf([onBack(unit('b', 'base-cabinet', 1200), -1000, 1200)])
-    const over = placed(add(wide, { id: 'p', design: upper(1800), frontMaterialId: null })).scene
+    const over = placed(add(wide, { id: 'p', design: upper(1800), frontMaterialId: null, pieceId: null })).scene
     expect(find(over, 'p').design).toMatchObject({ spec: { widthMm: 1200 } })
     expect(find(over, 'p').positionX).toBe(-400)
     const narrow = sceneOf([onBack(unit('b', 'base-cabinet', 300), -1000, 300)])
-    const beside = placed(add(narrow, { id: 'p', design: upper(1800), frontMaterialId: null })).scene
+    const beside = placed(add(narrow, { id: 'p', design: upper(1800), frontMaterialId: null, pieceId: null })).scene
     expect(find(beside, 'p').design).toMatchObject({ spec: { widthMm: 1800 } })
     expect(validateDesign(find(beside, 'p').design)).toEqual([])
   })
@@ -105,7 +105,7 @@ describe('the width of a compartment piece', () => {
       const last = taken - 3600
       const cabinets = last > 0 ? [...row, onBack(unit('x', 'base-cabinet', last), 1600, last)] : row
       const bench = { ...createStarterSpec('tv-bench') }
-      const result = add(sceneOf(cabinets), { id: 'p', design: compartmentPieceOf(bench), frontMaterialId: null })
+      const result = add(sceneOf(cabinets), { id: 'p', design: compartmentPieceOf(bench), frontMaterialId: null, pieceId: null })
       if (result.offer !== null) {
         const offered = designWithWidthMm(compartmentPieceOf(bench), result.offer.widthMm)
         expect(offered.kind === 'compartment-piece' && checkCompartmentPiece(offered.spec)).toBeNull()

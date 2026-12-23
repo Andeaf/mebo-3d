@@ -30,7 +30,7 @@ function base(
     positionX,
     positionZ,
     rotationDeg,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 
@@ -41,7 +41,7 @@ function ofKind(
   positionZ: number,
   rotationDeg: RotationDegrees = 0
 ): PlacedCabinet {
-  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg, frontMaterialId: null }
+  return { id, design: createDefaultDesign(kind), positionX, positionZ, rotationDeg, frontMaterialId: null, pieceId: null }
 }
 
 /** A 600 × 720 × 560 custom block, standing or hanging. */
@@ -61,7 +61,7 @@ function piece(id: string, positionX: number, positionZ: number, mountingHeightM
     positionX,
     positionZ,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

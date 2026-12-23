@@ -59,6 +59,19 @@ export function record(
   }
 }
 
+export function recordChange(
+  history: History,
+  before: SceneDesign,
+  after: SceneDesign,
+  key: string | null,
+  now: number
+): History {
+  const recorded = record(history, before, key, now)
+  return recorded.past.length === history.past.length && recorded.past.at(-1) === after
+    ? { past: recorded.past.slice(0, -1), future: [], lastKey: null, lastAt: now }
+    : recorded
+}
+
 /** A burst must not continue across whatever called this (a gesture, an undo). */
 export function endBurst(history: History): History {
   return history.lastKey === null ? history : { ...history, lastKey: null }

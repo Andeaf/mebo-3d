@@ -332,7 +332,7 @@ function packedRoom(): void {
       positionX,
       positionZ,
       rotationDeg: 0,
-      frontMaterialId: null
+      frontMaterialId: null, pieceId: null
     }))
   }
   expect(sceneHasOverlap(scene)).toBe(false)
@@ -435,7 +435,7 @@ describe('rejected updates', () => {
         cabinetId: 'cab-5',
         placedOn: 'left',
         design: elsewhere.design,
-        frontMaterialId: null
+        frontMaterialId: null, pieceId: null
       },
       ...NO_DETAIL,
       nonce: 1

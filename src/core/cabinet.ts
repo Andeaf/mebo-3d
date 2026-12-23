@@ -1,3 +1,5 @@
+import { HINGE_SIDES, type HingeSide } from './panel'
+
 export type DoorCount = 0 | 1 | 2
 
 /** Every legal door count; checked at validation so a hostile file cannot smuggle in a 5. */
@@ -17,6 +19,7 @@ export interface BaseCabinetParams {
   readonly depthMm: number
   readonly shelfCount: number
   readonly doorCount: DoorCount
+  readonly doorHinge: HingeSide
   readonly topConstruction: TopConstruction
   readonly carcassMaterialId: string
   readonly backMaterialId: string
@@ -37,6 +40,7 @@ export function createDefaultBaseCabinetParams(): BaseCabinetParams {
     depthMm: 560,
     shelfCount: 1,
     doorCount: 2,
+    doorHinge: 'left',
     topConstruction: 'stretchers',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
@@ -74,6 +78,12 @@ export function validateDoorCountForWidth(widthMm: number, doorCount: DoorCount)
   return [
     `doorCount 1 needs a width of at most ${MAX_SINGLE_DOOR_CABINET_WIDTH_MM} mm (got ${widthMm})`
   ]
+}
+
+export function validateDoorHinge(doorHinge: HingeSide): string[] {
+  return HINGE_SIDES.includes(doorHinge)
+    ? []
+    : [`doorHinge must be one of ${HINGE_SIDES.join(', ')} (got ${String(doorHinge)})`]
 }
 
 /** An inclusive numeric range from a kind's `*_LIMITS` table. */
@@ -131,7 +141,10 @@ export function validateBaseCabinetParams(params: BaseCabinetParams): string[] {
   if (!Number.isInteger(params.shelfCount)) {
     errors.push(`shelfCount must be an integer (got ${params.shelfCount})`)
   }
-  errors.push(...validateDoorCountForWidth(params.widthMm, params.doorCount))
+  errors.push(
+    ...validateDoorCountForWidth(params.widthMm, params.doorCount),
+    ...validateDoorHinge(params.doorHinge)
+  )
   // Unreachable from the typed UI; reachable from a hand-edited project file.
   if (!TOP_CONSTRUCTIONS.includes(params.topConstruction)) {
     errors.push(

@@ -252,7 +252,7 @@ describe('the onderkast met lade in a run', () => {
     const combined: CabinetDesign = createDefaultDesign('drawer-door-cabinet')
     let scene: SceneDesign = { room, worktop, cabinets: [], ...WHITE_WITHOUT_PLINTH }
     for (const [id, design, besideId] of [['cab-1', base, null], ['cab-2', combined, 'cab-1']] as const) {
-      const result = placeNew(scene, { id, design, frontMaterialId: null }, { besideId, wallId: null, matchBelow: true })
+      const result = placeNew(scene, { id, design, frontMaterialId: null, pieceId: null }, { besideId, wallId: null, matchBelow: true })
       if (!result.ok) {
         throw new Error('refused')
       }

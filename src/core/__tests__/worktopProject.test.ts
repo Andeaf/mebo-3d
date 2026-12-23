@@ -22,8 +22,8 @@ const scene: SceneDesign = {
   room: { widthMm: 4000, lengthMm: 3000, wallHeightMm: 2600 },
   worktop,
   cabinets: [
-    { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1700, positionZ: -1220, rotationDeg: 0, frontMaterialId: null },
-    { id: 'cab-2', design: createDefaultDesign('drawer-cabinet'), positionX: -1100, positionZ: -1220, rotationDeg: 0, frontMaterialId: null }
+    { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: -1700, positionZ: -1220, rotationDeg: 0, frontMaterialId: null, pieceId: null },
+    { id: 'cab-2', design: createDefaultDesign('drawer-cabinet'), positionX: -1100, positionZ: -1220, rotationDeg: 0, frontMaterialId: null, pieceId: null }
   ],
   ...WHITE_WITHOUT_PLINTH
 }
@@ -123,12 +123,12 @@ describe('schema 2 → 3', () => {
     })
   }
 
-  it('fills the default settings for a v2 file and re-saves it as v6', () => {
+  it('fills the default settings for a v2 file and re-saves it in the current one', () => {
     const document = parseProject(olderFile(2))
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene.worktop).toEqual(createDefaultWorktopSettings())
     expect(document.scene.cabinets).toEqual(scene.cabinets)
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 7,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 8,\n')
   })
 
   it('walks a v1 file through every migration', () => {
@@ -147,13 +147,13 @@ describe('schema 2 → 3', () => {
     )
   })
 
-  it('refuses schema 8 as made with a newer version', () => {
+  it('refuses schema 9 as made with a newer version', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 8
+        document.schemaVersion = 9
       }),
       /newer version/,
-      /schema 8/
+      /schema 9/
     )
   })
 })

@@ -21,7 +21,7 @@ const cabinet = (id: string, positionX: number, positionZ: number, rotationDeg: 
     positionX,
     positionZ,
     rotationDeg,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

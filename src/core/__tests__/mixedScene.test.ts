@@ -33,7 +33,7 @@ function placed(kind: CabinetKind, index: number): PlacedCabinet {
     positionX: index * 600,
     positionZ: 0,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 
@@ -111,7 +111,7 @@ describe('pricing a scene that holds a custom piece', () => {
     // Worktops off: these tests are about cabinet materials, and the default
     // worktop material is not in this fixture database (it would be reported missing).
     worktop: { ...createDefaultWorktopSettings(), enabled: false },
-    cabinets: [...mixedScene.cabinets, { id: 'cab-5', design: piece, positionX: 3000, positionZ: 0, rotationDeg: 0, frontMaterialId: null }],
+    cabinets: [...mixedScene.cabinets, { id: 'cab-5', design: piece, positionX: 3000, positionZ: 0, rotationDeg: 0, frontMaterialId: null, pieceId: 'piece-5' }],
     ...WHITE_WITHOUT_PLINTH
   }
 

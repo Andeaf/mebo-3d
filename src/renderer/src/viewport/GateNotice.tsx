@@ -2,7 +2,7 @@ import { useEffect, type ReactElement } from 'react'
 import { designFootprintSize } from '@core/design'
 import { DEAD_CORNER_CLEARANCE_MM } from '@core/geometry/cornerJoint'
 import type { LineUp } from '@core/placement'
-import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer } from '@state/store'
+import { useAppStore, type GateNotice as GateNoticeData, type PendingOffer, type WallOffer } from '@state/store'
 import { problemText } from '../compartment/problemText'
 import { useT, type Translate } from '../i18n'
 import './viewport.css'
@@ -62,6 +62,44 @@ function refusalText(t: Translate, notice: GateNoticeData): string {
     default:
       return t(`gate.${notice.reason}`)
   }
+}
+
+function wallOfferText(t: Translate, { refusal, wallId, widthMm }: WallOffer): string {
+  const refused =
+    refusal.reason === 'corner' && refusal.missingMm !== null && refusal.wallId !== null
+      ? t('gate.corner')
+          .replace('{mm}', String(refusal.missingMm))
+          .replace('{wall}', t(`wall.${refusal.wallId}`))
+          .replace('{clear}', String(DEAD_CORNER_CLEARANCE_MM))
+      : refusal.missingMm !== null
+        ? t('gate.missing').replace('{mm}', String(refusal.missingMm))
+        : t(refusal.reason === 'front-zone' || refusal.reason === 'no-wall' ? `gate.${refusal.reason}` : 'gate.change')
+  const room = t('gate.wallHasRoom')
+    .replace('{wall}', t(`wall.${wallId}`))
+    .replace('{mm}', String(widthMm))
+  return `${refused} ${room}`
+}
+
+export function WallOfferNotice(): ReactElement | null {
+  const t = useT()
+  const offer = useAppStore((state) => state.wallOffer)
+  const accept = useAppStore((state) => state.acceptWallOffer)
+  const dismiss = useAppStore((state) => state.dismissWallOffer)
+  return offer === null ? null : (
+    <div className="v-msg v-msg--wall" role="status">
+      <div>
+        <p>{wallOfferText(t, offer)}</p>
+        <div className="v-msg__actions">
+          <button type="button" onClick={accept}>
+            {t('gate.wallAccept').replace('{mm}', String(offer.widthMm))}
+          </button>
+          <button type="button" className="v-msg__quiet" onClick={dismiss}>
+            {t('gate.dismiss')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export function GateNotice(): ReactElement | null {

@@ -47,9 +47,9 @@ const drawerBlock: CustomPieceSpec = {
 const room = { widthMm: 5000, lengthMm: 4000, wallHeightMm: 2400 }
 
 const cabinets: readonly PlacedCabinet[] = [
-  { id: 'cab-1', design: ladekast, positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
-  { id: 'cab-2', design: { kind: 'custom-piece', spec: drawerBlock }, positionX: -900, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
-  { id: 'cab-3', design: { kind: 'custom-piece', spec: floatingTvUnit() }, positionX: 800, positionZ: -1800, rotationDeg: 0, frontMaterialId: null },
+  { id: 'cab-1', design: ladekast, positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null, pieceId: null },
+  { id: 'cab-2', design: { kind: 'custom-piece', spec: drawerBlock }, positionX: -900, positionZ: -1720, rotationDeg: 0, frontMaterialId: null, pieceId: 'piece-2' },
+  { id: 'cab-3', design: { kind: 'custom-piece', spec: floatingTvUnit() }, positionX: 800, positionZ: -1800, rotationDeg: 0, frontMaterialId: null, pieceId: 'piece-3' },
   // Kind #5: needs nothing in the file format but its own template.
   {
     id: 'cab-4',
@@ -60,7 +60,7 @@ const cabinets: readonly PlacedCabinet[] = [
     positionX: 2200,
     positionZ: -1720,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 ]
 
@@ -145,7 +145,7 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 describe('drawers round-trip through the project file', () => {
   it('parses what it serialized, byte-identically on a second pass', () => {
     const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 7,\n')
+    expect(text).toContain('\n  "schemaVersion": 8,\n')
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
@@ -186,6 +186,7 @@ describe('drawers round-trip through the project file', () => {
       'drawerFrontHeightMm',
       'shelfCount',
       'doorCount',
+      'doorHinge',
       'carcassMaterialId',
       'backMaterialId',
       'edgeBandMaterialId'
@@ -211,7 +212,7 @@ describe('schema 3 → 4', () => {
     room,
     worktop: createDefaultWorktopSettings(),
     cabinets: [
-      { id: 'cab-1', design: createDefaultDesign('drawer-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null },
+      { id: 'cab-1', design: createDefaultDesign('drawer-cabinet'), positionX: -1500, positionZ: -1720, rotationDeg: 0, frontMaterialId: null, pieceId: null },
       {
         id: 'cab-2',
         design: {
@@ -221,7 +222,8 @@ describe('schema 3 → 4', () => {
         positionX: -800,
         positionZ: -1800,
         rotationDeg: 0,
-        frontMaterialId: null
+        frontMaterialId: null,
+        pieceId: `${metadata.createdAt}/cab-2`
       }
     ],
     ...WHITE_WITHOUT_PLINTH
@@ -251,7 +253,7 @@ describe('schema 3 → 4', () => {
     const equal = drawerFrontHeightMm(loaded.params, 3)
     expect(drawerFrontLayout(loaded.params).map((slot) => slot.heightMm)).toEqual([equal, equal, equal])
     expect(generateCabinet(loaded, WHITE)).toEqual(generateDrawerCabinet(createDefaultDrawerCabinetParams()))
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 7,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 8,\n')
   })
 
   it('gives a v3 custom piece an empty drawer list', () => {

@@ -3,9 +3,10 @@ import {
   clampToLimit,
   limitViolations,
   validateDoorCountForWidth,
+  validateDoorHinge,
   type DoorCount
 } from '../cabinet'
-import type { Panel } from '../panel'
+import type { HingeSide, Panel } from '../panel'
 import {
   backPanel,
   bottomPanel,
@@ -40,6 +41,7 @@ export interface TallCabinetParams {
   readonly depthMm: number
   readonly shelfCount: number
   readonly doorCount: DoorCount
+  readonly doorHinge: HingeSide
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
@@ -64,6 +66,7 @@ export function createDefaultTallCabinetParams(): TallCabinetParams {
     depthMm: 560,
     shelfCount: 4,
     doorCount: 2,
+    doorHinge: 'left',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
     edgeBandMaterialId: 'abs-edge'
@@ -95,7 +98,10 @@ export function validateTallCabinetParams(params: TallCabinetParams): string[] {
   if (!Number.isInteger(params.shelfCount)) {
     errors.push(`shelfCount must be an integer (got ${params.shelfCount})`)
   }
-  errors.push(...validateDoorCountForWidth(params.widthMm, params.doorCount))
+  errors.push(
+    ...validateDoorCountForWidth(params.widthMm, params.doorCount),
+    ...validateDoorHinge(params.doorHinge)
+  )
   return errors
 }
 

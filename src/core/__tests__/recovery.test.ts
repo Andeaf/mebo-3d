@@ -28,14 +28,15 @@ function sceneWithPiece(): SceneDesign {
     room: createDefaultRoom(),
     worktop: createDefaultWorktopSettings(),
     cabinets: [
-      { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: 0, positionZ: 0, rotationDeg: 0, frontMaterialId: null },
+      { id: 'cab-1', design: createDefaultDesign('base-cabinet'), positionX: 0, positionZ: 0, rotationDeg: 0, frontMaterialId: null, pieceId: null },
       {
         id: 'cab-4',
         design: { kind: CUSTOM_PIECE_KIND, spec: withDrawer.spec },
         positionX: 1500,
         positionZ: 0,
         rotationDeg: 90,
-        frontMaterialId: null
+        frontMaterialId: null,
+        pieceId: 'piece-4'
       }
     ],
     ...WHITE_WITHOUT_PLINTH

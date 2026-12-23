@@ -1,4 +1,4 @@
-import type { EdgeBanding, HardwareItem, Panel, PanelEdgeId, PanelRole } from '../panel'
+import type { EdgeBanding, HardwareItem, HingeSide, Panel, PanelEdgeId, PanelRole } from '../panel'
 import type { Box3, Size3, Vec3 } from '../units'
 
 /**
@@ -83,6 +83,7 @@ export interface CarcassSpec {
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
+  readonly doorHinge?: HingeSide
 }
 
 export function bandOf(spec: CarcassSpec, edges: readonly PanelEdgeId[]): EdgeBanding {
@@ -300,7 +301,8 @@ function doorRow(
           z: spec.depthMm + DOOR_THICKNESS_MM / 2
         },
         size: { x: doorWidth, y: doorHeight, z: DOOR_THICKNESS_MM }
-      }
+      },
+      ...(doorCount === 1 && spec.doorHinge === 'right' ? { hinge: 'right' as const } : {})
     })
   }
   return panels

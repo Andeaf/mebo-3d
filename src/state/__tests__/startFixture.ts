@@ -13,7 +13,7 @@ export function startWithBaseCabinet(): void {
         positionX: 0,
         positionZ: -1220,
         rotationDeg: 0,
-        frontMaterialId: null
+        frontMaterialId: null, pieceId: null
       }
     ]
   }

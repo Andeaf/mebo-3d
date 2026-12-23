@@ -98,9 +98,14 @@ describe('what the open piece tells and offers', () => {
     expect(state().gateNotice).toBeNull()
   })
 
-  it('keeps the doubled doors when the piece is made narrow again in a second step', () => {
+  it('takes the doubled doors away again when the piece goes back to its first width', () => {
     state().addCompartmentPiece('wardrobe', '')
     state().resizeSelectedPiece({ widthMm: 2000 })
+    expect(leaves()).toEqual([2, 2, 2])
+    state().resizeSelectedPiece({ widthMm: 1800 })
+    expect(leaves()).toEqual([1, 1, 1])
+    state().resizeSelectedPiece({ widthMm: 2000 })
+    state().resizeSelectedPiece({ heightMm: 2300 })
     state().resizeSelectedPiece({ widthMm: 1800 })
     expect(leaves()).toEqual([2, 2, 2])
   })

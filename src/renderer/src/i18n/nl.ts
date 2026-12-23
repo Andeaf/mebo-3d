@@ -172,6 +172,8 @@ export const nl = {
   'gate.offerNoRoom': 'Geen plek voor {width} mm. Langs {row} is nog {mm} mm over. Zal ik hem {mm} mm breed maken?',
   'gate.placed': 'Geplaatst tegen {wall}: op de bedoelde plek was geen ruimte.',
   'gate.offerAccept': 'Maak {mm} mm',
+  'gate.wallHasRoom': 'Er is wel plek tegen {wall} voor {mm} mm.',
+  'gate.wallAccept': 'Zet hem daar, {mm} mm breed',
   'gate.dismiss': 'Sluiten',
   'ceiling.one': '{name} komt tot {top} mm. De ruimte is {room} mm hoog.',
   'ceiling.many': 'Deze kasten zijn hoger dan de ruimte van {room} mm: {names}.',

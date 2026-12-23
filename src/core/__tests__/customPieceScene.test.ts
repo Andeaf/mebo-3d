@@ -37,7 +37,7 @@ function place(
   positionZ: number,
   rotationDeg: RotationDegrees = 0
 ): PlacedCabinet {
-  return { id, design, positionX, positionZ, rotationDeg, frontMaterialId: null }
+  return { id, design, positionX, positionZ, rotationDeg, frontMaterialId: null, pieceId: null }
 }
 
 const room = createDefaultRoom()
@@ -94,7 +94,7 @@ describe('a custom piece in the scene', () => {
   it('starts in the left corner of the back wall like any first cabinet', () => {
     const result = placeNew(
       scene(),
-      { id: 'cab-1', design: tvUnit(), frontMaterialId: null },
+      { id: 'cab-1', design: tvUnit(), frontMaterialId: null, pieceId: null },
       { besideId: null, wallId: null, matchBelow: true }
     )
     expect(result.ok && result.scene.cabinets[0]).toMatchObject({ positionX: -1100, positionZ: -1300, rotationDeg: 0 })

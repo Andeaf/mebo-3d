@@ -11,11 +11,13 @@ import {
   customPieceFootprintSize,
   customPieceVerticalExtent,
   generateCustomPiece,
+  resizeEnvelope,
   validateCustomPieceSpec,
   withMountingHeight,
   CUSTOM_PIECE_KIND,
   type CustomPieceDesign
 } from './customPiece'
+import { commitPieceEdit } from './customPieceFit'
 import { resizePiece } from './compartment/edit'
 import { smallestPieceMm, validateCompartmentPieceSpec } from './compartment/check'
 import {
@@ -29,6 +31,7 @@ import {
   type CompartmentPieceDesign,
   type CompartmentPieceSpec
 } from './compartment/spec'
+import type { HingeSide } from './panel'
 import type { FootprintSize, VerticalExtentMm } from './footprint'
 import { FRONT_ROLES } from './geometry/fronts'
 
@@ -51,6 +54,44 @@ export function compartmentPieceOf(spec: CompartmentPieceSpec): CompartmentPiece
 export function designOwnName(design: CabinetDesign): string | null {
   const named = isCustomPieceDesign(design) || isCompartmentPieceDesign(design)
   return named && design.spec.name !== '' ? design.spec.name : null
+}
+
+export function isPieceDesign(design: CabinetDesign): design is CustomPieceDesign | CompartmentPieceDesign {
+  return isCustomPieceDesign(design) || isCompartmentPieceDesign(design)
+}
+
+export function designDoorHinge(design: CabinetDesign): HingeSide | null {
+  switch (design.kind) {
+    case 'base-cabinet':
+    case 'wall-cabinet':
+    case 'tall-cabinet':
+    case 'drawer-door-cabinet':
+    case 'sink-cabinet':
+      return design.params.doorCount === 1 ? design.params.doorHinge : null
+    case 'fridge-column':
+      return design.params.doorHinge
+    default:
+      return null
+  }
+}
+
+export function designWithDoorHinge(design: CabinetDesign, doorHinge: HingeSide): CabinetDesign {
+  switch (design.kind) {
+    case 'base-cabinet':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    case 'wall-cabinet':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    case 'tall-cabinet':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    case 'drawer-door-cabinet':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    case 'sink-cabinet':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    case 'fridge-column':
+      return { kind: design.kind, params: { ...design.params, doorHinge } }
+    default:
+      return design
+  }
 }
 
 export function designMustHangOnWall(design: CabinetDesign): boolean {
@@ -237,4 +278,13 @@ export function designWithWidthMm(design: CabinetDesign, widthMm: number): Cabin
     return compartmentPieceOf(resizePiece(design.spec, { widthMm }))
   }
   return visitDesign(design, (definition, params) => definition.designOf({ ...params, widthMm }))
+}
+
+export function designResizedToWidth(design: CabinetDesign, widthMm: number): CabinetDesign {
+  return isCustomPieceDesign(design)
+    ? {
+        kind: CUSTOM_PIECE_KIND,
+        spec: commitPieceEdit(design.spec, resizeEnvelope(design.spec, { widthMm }))
+      }
+    : designWithWidthMm(design, widthMm)
 }

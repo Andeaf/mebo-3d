@@ -3,9 +3,10 @@ import {
   clampToLimit,
   limitViolations,
   validateDoorCountForWidth,
+  validateDoorHinge,
   type DoorCount
 } from '../cabinet'
-import type { Panel } from '../panel'
+import type { HingeSide, Panel } from '../panel'
 import { buildDrawer, DRAWER_FRONT_MIN_HEIGHT_MM } from './drawer'
 import {
   backPanel,
@@ -47,6 +48,7 @@ export interface DrawerDoorCabinetParams {
   /** Adjustable shelves behind the doors. */
   readonly shelfCount: number
   readonly doorCount: DoorCount
+  readonly doorHinge: HingeSide
   readonly carcassMaterialId: string
   readonly backMaterialId: string
   readonly edgeBandMaterialId: string
@@ -68,6 +70,7 @@ export function createDefaultDrawerDoorCabinetParams(): DrawerDoorCabinetParams 
     drawerFrontHeightMm: 150,
     shelfCount: 1,
     doorCount: 1,
+    doorHinge: 'left',
     carcassMaterialId: 'melamine-white-18',
     backMaterialId: 'hdf-back-3',
     edgeBandMaterialId: 'abs-edge'
@@ -120,7 +123,10 @@ export function validateDrawerDoorCabinetParams(params: DrawerDoorCabinetParams)
   if (!Number.isInteger(params.shelfCount)) {
     errors.push(`shelfCount must be an integer (got ${params.shelfCount})`)
   }
-  errors.push(...validateDoorCountForWidth(params.widthMm, params.doorCount))
+  errors.push(
+    ...validateDoorCountForWidth(params.widthMm, params.doorCount),
+    ...validateDoorHinge(params.doorHinge)
+  )
   // Judged only between a legal height and a legal front, so one mistake gives one message.
   const inRange = (value: number, limit: { readonly min: number; readonly max: number }): boolean =>
     value >= limit.min && value <= limit.max

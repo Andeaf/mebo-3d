@@ -64,7 +64,7 @@ describe('lining up the wall cabinets', () => {
     const bench = {
       id: 'p',
       design: compartmentPieceOf({ ...createStarterSpec('tv-bench'), widthMm: 600, mountingHeightMm: 1400 }),
-      frontMaterialId: null
+      frontMaterialId: null, pieceId: null
     }
     const piece = sceneOf([...backRow(-2000, 600, 600), onBack(bench, -2000, 600)])
     expect(lineUpAfter(piece, widened(piece, 'cab-1', 400))).toMatchObject({ count: 1, scene: null })

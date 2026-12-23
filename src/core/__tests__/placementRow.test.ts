@@ -97,7 +97,7 @@ describe('A3: widening', () => {
     const right = placed(resize(scene, 'a', 650)).scene
     expect([spanX(right, 'a'), spanX(right, 'b'), spanX(right, 'tall')]).toEqual([[-1000, -350], [-350, 250], [250, 850]])
     const left = placed(resize(scene, 'b', 700)).scene
-    expect([spanX(left, 'a'), spanX(left, 'b')]).toEqual([[-1100, -500], [-500, 200]])
+    expect([spanX(left, 'a'), spanX(left, 'b')]).toEqual([[-1050, -450], [-450, 250]])
   })
 })
 
@@ -108,10 +108,9 @@ describe('narrowing', () => {
     expect(spansX(placed(resize(wide, 'cab-3', 800)).scene)).toEqual(spansX(start))
   })
 
-  it('keeps the right edge of a row that ends against the right wall', () => {
+  it('keeps the left edge, also when the row ends against the right wall', () => {
     const start = sceneOf(backRow(-1000, 600, 800, 1000, 600))
-    const wide = placed(resize(start, 'cab-2', 1000)).scene
-    expect(spansX(placed(resize(wide, 'cab-2', 800)).scene)).toEqual(spansX(start))
+    expect(spansX(placed(resize(start, 'cab-2', 600)).scene)).toEqual(spansX(sceneOf(backRow(-1000, 600, 600, 1000, 600))))
   })
 
   it('leaves cabinets beyond a gap where they are', () => {

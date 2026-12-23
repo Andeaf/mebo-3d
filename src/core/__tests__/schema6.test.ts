@@ -19,7 +19,7 @@ const placed = (id: string, design: PlacedCabinet['design'], positionX: number):
   positionX,
   positionZ: 0,
   rotationDeg: 0,
-  frontMaterialId: null
+  frontMaterialId: null, pieceId: `${metadata.createdAt}/${id}`
 })
 
 const sceneWith = (cabinets: readonly PlacedCabinet[]): SceneDesign => ({

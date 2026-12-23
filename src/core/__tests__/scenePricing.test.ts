@@ -33,7 +33,7 @@ function placed(id: string, positionX: number): PlacedCabinet {
     positionX,
     positionZ: 0,
     rotationDeg: 0,
-    frontMaterialId: null
+    frontMaterialId: null, pieceId: null
   }
 }
 

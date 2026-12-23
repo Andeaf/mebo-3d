@@ -37,7 +37,8 @@ const scene: SceneDesign = {
     positionX: -2000 + index * 900,
     positionZ: 0,
     rotationDeg: 0,
-    frontMaterialId: index === 1 ? 'front-oak-18' : null
+    frontMaterialId: index === 1 ? 'front-oak-18' : null,
+    pieceId: null
   }))
 }
 
@@ -80,7 +81,7 @@ describe('schema 4 → 5', () => {
     refused((old) => (old.plinth = {}), /scene\.plinth is not a known field in schema 4/)
     refused((old) => (old.frontMaterialId = 'x'), /scene\.frontMaterialId is not a known field in schema 4/)
     refused((old) => {
-      old.cabinets = [{ id: 'cab-1', frontMaterialId: null }]
+      old.cabinets = [{ id: 'cab-1', frontMaterialId: null, pieceId: null }]
     }, /cabinet cab-1: scene\.cabinets\[0\]\.frontMaterialId is not a known field in schema 4/)
     refused((old) => {
       old.worktop = { ...(old.worktop as object), thicknessMm: 80 }

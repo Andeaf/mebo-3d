@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { designFootprintSize, type CabinetDesign } from '@core/design'
+import { designFootprintSize, isPieceDesign, type CabinetDesign } from '@core/design'
 import { parsePriceDatabase, type PriceDatabase } from '@core/materials'
 import type { CutListLabels } from '@core/cutList/tables'
 import { CUT_PARTS, type CutPart } from '@core/cutList/cutList'
@@ -30,7 +30,7 @@ export function sceneInARow(
         positionX: left + widthMm / 2,
         positionZ: depthMm / 2,
         rotationDeg: 0 as const,
-        frontMaterialId: null
+        frontMaterialId: null, pieceId: isPieceDesign(design) ? `2026-12-23T08:00:00.000Z/cab-${index + 1}` : null
       }
       left += widthMm
       return placed

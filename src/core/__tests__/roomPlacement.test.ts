@@ -110,7 +110,7 @@ describe('adding inside the room', () => {
   const add = (current: SceneDesign, id: string, besideId: string | null): SceneDesign => {
     const result = placeNew(
       current,
-      { id, design: createDefaultDesign('base-cabinet'), frontMaterialId: null },
+      { id, design: createDefaultDesign('base-cabinet'), frontMaterialId: null, pieceId: null },
       { besideId, wallId: null, matchBelow: true }
     )
     return result.ok ? result.scene : current

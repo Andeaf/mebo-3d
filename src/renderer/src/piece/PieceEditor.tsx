@@ -51,6 +51,7 @@ interface PieceEditorProps {
 export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
   const t = useT()
   const updateSelectedDesign = useAppStore((state) => state.updateSelectedDesign)
+  const resizeSelectedWidth = useAppStore((state) => state.resizeSelectedWidth)
   const selectElement = useAppStore((state) => state.selectElement)
   const selectedElementId = useAppStore((state) => state.editor.selectedElementId)
   const limits = CUSTOM_PIECE_LIMITS
@@ -145,7 +146,7 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
             value={spec.widthMm}
             min={envelope.widthMm.min}
             max={envelope.widthMm.max}
-            onChange={(widthMm) => onSpec(resizeEnvelope(spec, { widthMm }), 'widthMm')}
+            onChange={(widthMm) => resizeSelectedWidth(widthMm, 'widthMm')}
           />
           <DimensionField
             labelKey="params.height"
