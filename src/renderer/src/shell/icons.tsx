@@ -28,3 +28,7 @@ export const ChevronIcon = ({ to }: { readonly to: keyof typeof CHEVRONS }): Rea
 export const CloseIcon = (): ReactElement => <Icon path="m6 6 12 12M18 6 6 18" />
 
 export const RotateIcon = (): ReactElement => <Icon path="M20 5v5h-5M20 10a8 8 0 1 0 .5 5" />
+
+export const CustomerIcon = (): ReactElement => (
+  <Icon path="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20a8 6 0 0 1 16 0" />
+)

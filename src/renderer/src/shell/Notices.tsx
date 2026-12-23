@@ -15,9 +15,17 @@ function PriceListNotice(): ReactElement | null {
   const t = useT()
   const failed = useAppStore((state) => state.materialsState === 'error')
   const error = useAppStore((state) => state.materialsError)
-  return failed && error !== null ? (
-    <Notice text={`${t('price.loadError')} ${materialsErrorText(t, error)}`} />
-  ) : null
+  const customerView = useAppStore((state) => state.customerView)
+  if (!failed || error === null) {
+    return null
+  }
+  return (
+    <Notice
+      text={
+        customerView ? t('customerView.priceList') : `${t('price.loadError')} ${materialsErrorText(t, error)}`
+      }
+    />
+  )
 }
 
 function MissingMaterialsNotice(): ReactElement | null {

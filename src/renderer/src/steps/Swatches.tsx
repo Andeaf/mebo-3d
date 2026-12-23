@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react'
 import { findMaterial } from '@core/materials'
 import { useAppStore } from '@state/store'
-import { shortMaterialName, type MaterialFilter } from '../panels/materialChoices'
+import type { MaterialFilter } from '../panels/materialChoices'
+import { useMaterialNames } from '../panels/useMaterialNames'
 
 const DRAWN_AS_WOOD: readonly string[] = ['worktop-oak-40']
 
@@ -14,6 +15,7 @@ interface SwatchesProps {
 }
 
 export function Swatches({ label, accepts, columns = 3, value, onChange }: SwatchesProps): ReactElement {
+  const names = useMaterialNames()
   const priceDb = useAppStore((state) => state.priceDb)
   const offered = priceDb?.materials.filter(accepts) ?? []
   const current = priceDb === null || value === null ? undefined : findMaterial(priceDb, value)
@@ -26,7 +28,7 @@ export function Swatches({ label, accepts, columns = 3, value, onChange }: Swatc
           type="button"
           className="swatch"
           aria-pressed={material.id === value}
-          title={material.name}
+          title={names.full(material)}
           onClick={() => onChange(material.id)}
         >
           <span
@@ -38,8 +40,8 @@ export function Swatches({ label, accepts, columns = 3, value, onChange }: Swatc
             style={{ backgroundColor: material.color ?? '#cccccc' }}
           />
           <span className="swatch__name">
-            {shortMaterialName(material)}
-            {material.example === true && '*'}
+            {names.short(material)}
+            {names.isExample(material) && '*'}
           </span>
         </button>
       ))}

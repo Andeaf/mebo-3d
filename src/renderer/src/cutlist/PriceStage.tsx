@@ -2,8 +2,9 @@ import { useState, type ReactElement } from 'react'
 import type { CutListView } from '@core/cutList/tables'
 import { useAppStore } from '@state/store'
 import { useT, type TranslationKey } from '../i18n'
-import { PricePanel } from '../panels/PricePanel'
 import { Segmented } from '../panels/Segmented'
+import { BuildUpStage } from '../quote/BuildUpStage'
+import { QuoteActions } from '../quote/QuoteActions'
 import { QuoteStage } from '../quote/QuoteStage'
 import { CutListPanel } from './CutListPanel'
 import './cutlist.css'
@@ -32,7 +33,8 @@ function outcomeText(t: (key: TranslationKey) => string, outcome: Outcome): stri
 
 export function PriceStage(): ReactElement {
   const t = useT()
-  const tab = useAppStore((state) => state.priceTab)
+  const customerView = useAppStore((state) => state.customerView)
+  const tab = useAppStore((state) => (state.customerView ? 'quote' : state.priceTab))
   const setTab = useAppStore((state) => state.setPriceTab)
   const [view, setView] = useState<CutListView>('per-cabinet')
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -52,16 +54,21 @@ export function PriceStage(): ReactElement {
   return (
     <div className="price-stage">
       <div className="price-stage__bar">
-        <Segmented
-          label={t('cutlist.tabs')}
-          options={[
-            { value: 'quote', label: t('quote.title') },
-            { value: 'build-up', label: t('price.title') },
-            { value: 'cut-list', label: t('cutlist.title') }
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        {customerView ? (
+          <span />
+        ) : (
+          <Segmented
+            label={t('cutlist.tabs')}
+            options={[
+              { value: 'quote', label: t('quote.title') },
+              { value: 'build-up', label: t('price.title') },
+              { value: 'cut-list', label: t('cutlist.title') }
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        )}
+        {tab === 'quote' && <QuoteActions />}
         {tab === 'cut-list' && (
           <div className="price-stage__actions">
             {EXPORTS.map(([kind, label]) => (
@@ -84,7 +91,7 @@ export function PriceStage(): ReactElement {
         </p>
       )}
       {tab === 'quote' && <QuoteStage />}
-      {tab === 'build-up' && <PricePanel />}
+      {tab === 'build-up' && <BuildUpStage />}
       {tab === 'cut-list' && <CutListPanel view={view} setView={setView} />}
     </div>
   )

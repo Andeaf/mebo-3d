@@ -28,10 +28,11 @@ import { useSelectedWallDistance } from '@state/selectors'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
-import { isCarcassBoard, isFrontBoard, shortMaterialName } from '../panels/materialChoices'
+import { isCarcassBoard, isFrontBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
 import { Segmented } from '../panels/Segmented'
 import { Stepper } from '../panels/Stepper'
+import { useMaterialNames } from '../panels/useMaterialNames'
 import { CloseIcon, RotateIcon } from '../shell/icons'
 
 const burstKey = (next: object): string => Object.keys(next).join('+')
@@ -310,10 +311,12 @@ function KindFields({ design }: { readonly design: CatalogDesign }): ReactElemen
 
 function OwnFront({ placed }: { readonly placed: PlacedCabinet }): ReactElement {
   const t = useT()
+  const names = useMaterialNames()
   const priceDb = useAppStore((state) => state.priceDb)
   const setSelectedFront = useAppStore((state) => state.setSelectedFront)
   const options = priceDb?.materials.filter(isFrontBoard) ?? []
   const own = placed.frontMaterialId
+  const known = priceDb === null || own === null ? undefined : findMaterial(priceDb, own)
   return (
     <div className="field">
       <label className="field__label" htmlFor="own-front">
@@ -327,12 +330,12 @@ function OwnFront({ placed }: { readonly placed: PlacedCabinet }): ReactElement 
       >
         <option value="">{t('selection.frontDefault')}</option>
         {own !== null && options.every((material) => material.id !== own) && (
-          <option value={own}>{(priceDb === null ? undefined : findMaterial(priceDb, own))?.name ?? own}</option>
+          <option value={own}>{known === undefined ? own : names.full(known)}</option>
         )}
         {options.map((material) => (
           <option key={material.id} value={material.id}>
-            {shortMaterialName(material)}
-            {material.example === true && ` (${t('finishes.example')})`}
+            {names.short(material)}
+            {names.isExample(material) && ` (${t('finishes.example')})`}
           </option>
         ))}
       </select>

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { holdPendingField, releasePendingField, type PendingField } from './pendingField'
 
+type TextElement = HTMLInputElement | HTMLTextAreaElement
+
 interface DraftInputProps {
   readonly value: string
-  readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  readonly onChange: (event: ChangeEvent<TextElement>) => void
   readonly onBlur: () => void
-  readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
+  readonly onKeyDown: (event: KeyboardEvent<TextElement>) => void
 }
 
 interface Draft {
@@ -45,7 +47,7 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
     }
   }
 
-  const setText = (element: HTMLInputElement, text: string): void => {
+  const setText = (element: TextElement, text: string): void => {
     if (text === shown) {
       drop()
       return

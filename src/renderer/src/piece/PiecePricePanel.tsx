@@ -2,13 +2,12 @@ import { useMemo, useState, type ReactElement } from 'react'
 import type { CabinetDesign } from '@core/cabinet'
 import { quoteForDesign } from '@core/pricing'
 import { useAppStore } from '@state/store'
-import { formatEur } from '../format'
 import { useT } from '../i18n'
+import { formatInternalEur } from '../internalMoney'
 import { QuoteTable } from '../panels/PricePanel'
 import { ChevronIcon } from '../shell/icons'
 
-/** The price of the piece being edited, live with every panel edit; opens into its itemised list. */
-export function PiecePricePanel({ design }: { readonly design: CabinetDesign }): ReactElement {
+function PiecePrice({ design }: { readonly design: CabinetDesign }): ReactElement {
   const t = useT()
   const priceDb = useAppStore((state) => state.priceDb)
   const frontMaterialId = useAppStore((state) => state.scene.frontMaterialId)
@@ -32,9 +31,15 @@ export function PiecePricePanel({ design }: { readonly design: CabinetDesign }):
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
         <span>{t('piecePrice.title')}</span>
-        <strong>{quote === null ? '–' : formatEur(quote.totalEur)}</strong>
+        <strong>{quote === null ? '–' : formatInternalEur(quote.totalEur)}</strong>
         <ChevronIcon to={open ? 'down' : 'up'} />
       </button>
     </section>
   )
+}
+
+/** The price of the piece being edited, live with every panel edit; opens into its itemised list. */
+export function PiecePricePanel({ design }: { readonly design: CabinetDesign }): ReactElement | null {
+  const customerView = useAppStore((state) => state.customerView)
+  return customerView ? null : <PiecePrice design={design} />
 }
