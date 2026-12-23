@@ -94,9 +94,9 @@ function SceneContents({ visible: inView, labels, labelLayerRef }: SceneContents
   const scene = useAppStore((state) => state.scene)
   const picturing = usePictureRequest((state) => state.request !== null)
   const visible = picturing ? scene.cabinets : inView
-  const selectedCabinetId = useAppStore((state) => state.selectedCabinetId)
-  const editingPieceId = useAppStore((state) => state.editor.editingPieceId)
-  const selectedElementId = useAppStore((state) => state.editor.selectedElementId)
+  const selectedCabinetId = useAppStore((state) => (picturing ? null : state.selectedCabinetId))
+  const editingPieceId = useAppStore((state) => (picturing ? null : state.editor.editingPieceId))
+  const selectedElementId = useAppStore((state) => (picturing ? null : state.editor.selectedElementId))
   const selectCabinet = useAppStore((state) => state.selectCabinet)
   const selectElement = useAppStore((state) => state.selectElement)
   const enterPieceEditor = useAppStore((state) => state.enterPieceEditor)
@@ -158,7 +158,7 @@ function SceneContents({ visible: inView, labels, labelLayerRef }: SceneContents
 
   useLayoutEffect(() => {
     gl.shadowMap.needsUpdate = true
-  }, [gl, scene, visible, slabs, plinths, priceDb, doorsOpen, view, frontWall, editingPieceId, pieceDoorsHidden])
+  }, [gl, scene, visible, slabs, plinths, priceDb, doorsOpen, view, frontWall, editingPieceId, pieceDoorsHidden, picturing])
 
   useLayoutEffect(() => invalidate())
 
