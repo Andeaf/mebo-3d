@@ -110,3 +110,7 @@
 .saved-piece__actions .button {
   padding: 0 4px;
 }
+
+.saved-piece__drawing [data-hinge] {
+  display: none;
+}
