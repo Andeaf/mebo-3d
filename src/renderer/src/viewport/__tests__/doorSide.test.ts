@@ -59,16 +59,23 @@ describe('the side a door opens to', () => {
     expectOpensTo('right', designWithDoorHinge(design, 'right'))
   })
 
-  it('keeps an open door out of the wall beside the cabinet', () => {
-    const build = generateCabinet(singleDoor('base-cabinet'), FRONT)
+  it.each(['left', 'right'] as const)('keeps an open door within the width of the cabinet: %s', (side) => {
+    const build = generateCabinet(designWithDoorHinge(singleDoor('base-cabinet'), side), FRONT)
     const geometry = new GeneratedGeometry(build).describe()
     const door = build.panels.find((panel) => panel.role === 'door')
     const leaf = cabinetParts(geometry, null, true, 0).fronts.find(
       (part) => part.outlined && part.box.center.x === door?.box.center.x
     )
     const { center, size } = leaf!.box
-    const inside = { ...center, x: center.x + size.x / 2, z: center.z - size.z / 2 }
-    expect(movedPoint(inside, leaf!.motion).x).toBeGreaterThan(0)
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        const corner = { ...center, x: center.x + (x * size.x) / 2, z: center.z + (z * size.z) / 2 }
+        const opened = movedPoint(corner, leaf!.motion)
+        expect(opened.x).toBeGreaterThanOrEqual(0)
+        expect(opened.x).toBeLessThanOrEqual(500)
+        expect(opened.z).toBeGreaterThanOrEqual(center.z - size.z / 2 - 0.001)
+      }
+    }
   })
 
   it('does the same for a compartment', () => {

@@ -74,9 +74,7 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * 6 = the compartment piece, and on a custom piece the grain of a panel, the
  * hinge side of a panel, the inset, rounding and front grain of a drawer, the
  * length of a hardware row and whether the piece stands on the plinth;
- * 7 = on a custom piece the hardware that belongs to a panel (a door);
- * 8 = the side a single door of a catalogue cabinet hinges on, and the id that
- * links a piece to its entry in the list of saved pieces.
+ * 7 = on a custom piece the hardware that belongs to a panel (a door).
  */
 
 export const PROJECT_SCHEMA_VERSION = 8

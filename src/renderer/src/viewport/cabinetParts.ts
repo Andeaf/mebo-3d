@@ -68,8 +68,8 @@ function doorMotion(motion: FrontMotion, box: Box3): PartMotion | null {
   const side = motion === 'hinge-left' ? -1 : 1
   return {
     kind: 'turn',
-    pivotX: box.center.x + (side * box.size.x) / 2,
-    pivotZ: box.center.z - box.size.z / 2,
+    pivotX: box.center.x + (side * (box.size.x - box.size.z)) / 2,
+    pivotZ: box.center.z,
     angleRad: (side * DOOR_OPEN_DEG * Math.PI) / 180
   }
 }

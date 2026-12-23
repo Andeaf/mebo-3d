@@ -9,7 +9,6 @@ interface DimensionFieldProps {
   readonly value: number
   readonly min: number
   readonly max: number
-  /** Slider step in mm; 10 for the sizes of a custom piece. */
   readonly step?: number
   readonly slider?: boolean
   readonly onChange: (value: number) => void
