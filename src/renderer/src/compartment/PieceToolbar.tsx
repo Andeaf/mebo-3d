@@ -44,7 +44,7 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
           <span data-shown={doorsHidden && hasDoors}>{t('compartment.showDoors')}</span>
         </span>
       </button>
-      <button type="button" className="button button--primary" onClick={exitPieceEditor}>
+      <button type="button" className="button button--done" onClick={exitPieceEditor}>
         {t('compartment.done')}
       </button>
     </div>

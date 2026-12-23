@@ -47,7 +47,7 @@ export function PieceBar({ spec }: { readonly spec: CustomPieceSpec }): ReactEle
         <button type="button" className="button" aria-pressed={showDimensions} onClick={toggleDimensions}>
           {t('toolbar.dimensions')}
         </button>
-        <button type="button" className="button button--primary" onClick={exitPieceEditor}>
+        <button type="button" className="button button--done" onClick={exitPieceEditor}>
           {t('piece.done')}
         </button>
       </div>

@@ -15,6 +15,13 @@
   --control-line: #8f8f88;
   --yellow: #ffe600;
   --error: #b3261e;
+  --done: #1b7a3d;
+  --done-hover: #155f30;
+  --danger: #b3261e;
+  --danger-line: #dca6a1;
+  --danger-soft: #fbe9e7;
+  --danger-on-dark: #ff9a90;
+  --danger-soft-on-dark: #4a1a16;
   --focus: #2f6df6;
   --stage: #e9e7e1;
   --shadow: 0 6px 24px rgb(0 0 0 / 18%);
@@ -109,12 +116,26 @@ p {
   width: 100%;
 }
 
+.button--done {
+  background: var(--done);
+  border-color: var(--done);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.button--done:hover:not(:disabled) {
+  background: var(--done-hover);
+  border-color: var(--done-hover);
+}
+
 .button--danger {
-  color: var(--error);
+  border-color: var(--danger-line);
+  color: var(--danger);
 }
 
 .button--danger:hover:not(:disabled) {
-  border-color: var(--error);
+  background: var(--danger-soft);
+  border-color: var(--danger);
 }
 
 .button--disclosure {
@@ -1086,16 +1107,21 @@ p {
   padding: 0;
   background: none;
   border: none;
-  color: var(--error);
+  border-radius: 0 7px 7px 0;
+  color: var(--danger);
   cursor: pointer;
 }
 
-.panel-list__row--active .panel-list__delete {
-  color: #ff9a90;
+.panel-list__delete:hover {
+  background: var(--danger-soft);
 }
 
-.panel-list__delete:hover {
-  font-weight: 700;
+.panel-list__row--active .panel-list__delete {
+  color: var(--danger-on-dark);
+}
+
+.panel-list__row--active .panel-list__delete:hover {
+  background: var(--danger-soft-on-dark);
 }
 
 .hardware-row {

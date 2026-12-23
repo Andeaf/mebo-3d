@@ -302,7 +302,7 @@ function Bar({ placed, more, setMore }: SelectionBarProps & { readonly placed: P
         </button>
         <button
           type="button"
-          className="button bar__action"
+          className="button button--danger bar__action"
           title={`${t('toolbar.delete')} (Del)`}
           aria-label={t('toolbar.delete')}
           onClick={deleteSelected}
