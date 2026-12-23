@@ -387,3 +387,16 @@
 .piece-bar__either > [data-shown='false'] {
   visibility: hidden;
 }
+
+@media (max-height: 700px) {
+  .part-panel,
+  .part-panel__section {
+    gap: 6px;
+  }
+
+  .part-panel .segmented__option,
+  .part-panel .button--square,
+  .part-panel__more > .button {
+    min-height: 40px;
+  }
+}

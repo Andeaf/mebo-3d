@@ -5,10 +5,13 @@ import { createEmptyScene, type PlacedCabinet, type RotationDegrees, type SceneD
 import {
   kitchenSide,
   lookDirection,
+  obliqueDirection,
   orthographicFrame,
   perspectiveFrame,
+  pieceBounds,
   rightAlongWall,
   sceneBounds,
+  showsDepth,
   wallNormal,
   type BoundsMm
 } from '../framing'
@@ -117,5 +120,68 @@ describe('orthographicFrame', () => {
     expect(uneven.target.y).toBeCloseTo(1.25 + 30 / 184, 6)
     const wide = orthographicFrame(9000, 2500, centre, up, size, { top: 100, bottom: 100, side: 50 })
     expect(wide.pixelsPerMeter).toBe(100)
+  })
+})
+
+describe('the direction a piece is seen from', () => {
+  const turnedTo = (rotationDeg: RotationDegrees): Vector3 =>
+    new Vector3(Math.sin((rotationDeg * Math.PI) / 180), 0, Math.cos((rotationDeg * Math.PI) / 180))
+
+  it.each([0, 90, 180, 270] as const)('is oblique to a piece turned by %d degrees, from its front', (rotationDeg) => {
+    const piece = cabinet('cab-1', 0, 0, rotationDeg)
+    const front = turnedTo(rotationDeg)
+    expect(showsDepth(piece, front)).toBe(false)
+    expect(showsDepth(piece, new Vector3(0.05, 1, 0.05))).toBe(false)
+    for (const from of [front, front.clone().negate(), new Vector3(1, 0.4, 1), new Vector3(-1, 0.4, 0.2)]) {
+      const direction = obliqueDirection(sceneOf(piece), piece, from)
+      expect(direction.dot(front)).toBeGreaterThan(0.8)
+      expect(direction.y).toBeGreaterThan(0.2)
+      expect(showsDepth(piece, direction)).toBe(true)
+    }
+  })
+
+  it('stays on the side it was on, unless a neighbour hides that side', () => {
+    const fromRight = new Vector3(0.6, 0.3, 1)
+    expect(obliqueDirection(sceneOf(BACK_A), BACK_A, fromRight).x).toBeGreaterThan(0)
+    expect(obliqueDirection(sceneOf(BACK_A, BACK_B), BACK_A, fromRight).x).toBeLessThan(0)
+    expect(obliqueDirection(sceneOf(BACK_A, BACK_B), BACK_B, fromRight).x).toBeGreaterThan(0)
+  })
+
+  it.each([
+    [300, 400, 250],
+    [1800, 2700, 900],
+    [3600, 400, 400],
+    [400, 2400, 1000]
+  ])('shows all of a piece of %d x %d x %d, and its depth', (widthMm, heightMm, depthMm) => {
+    const size = { width: 714, height: 513 }
+    const insets = { top: 100, bottom: 40, side: 60 }
+    const base = cabinet('cab-1', 0, 0, 90)
+    const { kind, params } = createDefaultDesign('base-cabinet')
+    const piece = { ...base, design: { kind, params: { ...params, widthMm, heightMm, depthMm } } } as PlacedCabinet
+    const bounds = pieceBounds(piece, 0)
+    expect([bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ]).toEqual([depthMm, heightMm, widthMm])
+    const frame = perspectiveFrame(bounds, obliqueDirection(sceneOf(piece), piece, new Vector3(1, 0, 0)), 36, size, insets)
+    const camera = new PerspectiveCamera(36, size.width / size.height, 0.01, 100)
+    camera.position.copy(frame.position)
+    camera.lookAt(frame.target)
+    camera.updateMatrixWorld()
+    const pixel = (x: number, y: number, z: number): [number, number] => {
+      const seen = new Vector3(x / 1000, y / 1000, z / 1000).project(camera)
+      return [((seen.x + 1) / 2) * size.width, ((1 - seen.y) / 2) * size.height]
+    }
+    for (const z of [bounds.minZ, bounds.maxZ]) {
+      for (const y of [bounds.minY, bounds.maxY]) {
+        for (const x of [bounds.minX, bounds.maxX]) {
+          const [across, down] = pixel(x, y, z)
+          expect(across).toBeGreaterThan(insets.side - 3)
+          expect(across).toBeLessThan(size.width - insets.side + 3)
+          expect(down).toBeGreaterThan(insets.top - 3)
+          expect(down).toBeLessThan(size.height - insets.bottom + 3)
+        }
+        const [front] = pixel(bounds.maxX, y, z)
+        const [back] = pixel(bounds.minX, y, z)
+        expect(Math.abs(front - back)).toBeGreaterThan(8)
+      }
+    }
   })
 })

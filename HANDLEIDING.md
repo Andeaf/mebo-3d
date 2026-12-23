@@ -67,6 +67,7 @@ die er nog geen heeft, en wordt even breed.
   breder. Koelkastkolom en oven hebben een vaste breedte;
 - het aantal **deuren** of **lades**. Een kast breder dan 600 mm krijgt
   altijd twee deuren;
+- bij één deur: of hij naar **links** of **rechts** opendraait;
 - **Dupliceren** en **Verwijderen** (in een smal venster alleen de
   pictogrammen);
 - **Meer**, voor alle andere opties. Die komen links te staan, op de plaats
@@ -161,7 +162,8 @@ weer met **Vakken bewerken** in de balk, of met een dubbelklik op het stuk.
    elkaar** of **boven elkaar**. Een vak kun je daarna opnieuw verdelen.
 3. Kies wat erin komt: **Planken**, **Lades**, **Roede** of **Leeg**, en
    hoeveel.
-4. Kies **Deuren**: geen, 1 of 2.
+4. Kies **Deuren**: geen, 1 of 2. Bij 1 deur kies je eronder of hij naar
+   **links** of **rechts** opendraait.
 
 - Met **Shift** en een klik, of met **Kies alle**, pas je meer vakken
   tegelijk aan. Liggen ze naast elkaar, dan loopt een deur er met **Deuren
@@ -169,12 +171,13 @@ weer met **Vakken bewerken** in de balk, of met een dubbelklik op het stuk.
 - Vakken zijn eerst even groot. Klik op een maat in de tekening en typ een
   andere: dat vak houdt die maat, de rest wordt opnieuw verdeeld. Met het
   slotje wordt het vak weer gelijk aan de andere.
-- **Deuren verbergen** laat zien wat erachter zit. **3D** toont het meubel
-  in de ruimte; ook daar klik je een vak aan.
+- **Deuren verbergen** laat zien wat erachter zit. Met **2D** en **3D** naast de
+  naam wissel je tussen de tekening van voren en het meubel in de ruimte;
+  ook daar klik je een vak aan.
 - Kan iets niet, dan verandert er niets en zegt een melding welke maat wel
   kan.
-- Onder **Meer** staan de kant van de scharnieren, de **houtnerf van de
-  fronten** (staand of liggend), de plint, de materialen en de naam.
+- Onder **Meer** staan de **houtnerf van de fronten** (staand of liggend),
+  de plint, de materialen en de naam.
 - Is een meubel hoger dan de ruimte, dan zie je een waarschuwing. Je kunt
   gewoon doorwerken.
 - **Klaar** of **Esc** sluit de editor.

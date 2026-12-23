@@ -148,6 +148,12 @@ describe('what the panel offers', () => {
     expect(hingeOf(wardrobe.root, [columns[2]])).toBe('right')
     expect(hingeOf(wardrobe.root, columns)).toBeNull()
     expect(hingeOf(createStarterSpec('bookcase').root, ['c-1'])).toBe('none')
+    const pair = doorOptions(wardrobe, [columns[0]], false).options[2].edit.spec
+    expect(hingeOf(pair.root, [columns[0]])).toBe('none')
+    expect(hingeOf(pair.root, columns)).toBe('none')
+    expect(hingeOf(pair.root, columns.slice(1))).toBeNull()
+    const stacked = divideOptions(wardrobe, [columns[2]], 'rows').options[1].edit
+    expect(hingeOf(stacked.spec.root, [columns[0], ...stacked.selectedIds])).toBeNull()
   })
 
   it('numbers the compartments from left to right and finds the level around one', () => {

@@ -7,6 +7,7 @@ import {
   choice,
   counted,
   expectTidy,
+  expectView,
   group,
   labelIn3D,
   openStarters,
@@ -175,7 +176,7 @@ export async function sameCompartmentInBothViews(world) {
     }
   }
   await session.shot('wardrobe-3d-open')
-  await choice(session, 'Weergave', 'Voorkant').click()
+  await choice(session, 'Weergave', '2D').click()
   assert.deepEqual(await selectedNumbers(session), [3])
   assert.equal(await page.locator('[data-role="door"]').count(), 0)
   await button(session, 'Deuren tonen').click()
@@ -518,11 +519,11 @@ export async function grainOfTheFronts(world) {
 export async function keysLeaveThePieceAlone(world) {
   const session = await world.open()
   const { page } = session
-  for (const starter of ['Tv-meubel', 'Kledingkast']) {
-    await startWith(session, starter)
+  for (const [starter, remembered] of [['Tv-meubel', '2D'], ['Kledingkast', '3D']]) {
+    await startWith(session, starter, remembered)
     await part(session, 2).click()
     const before = await saveTo(session, world.file(`${starter}-1.mebo`), `${starter}-1`)
-    for (const view of ['Voorkant', '3D']) {
+    for (const view of ['2D', '3D']) {
       await choice(session, 'Weergave', view).click()
       await page.evaluate(() => document.activeElement?.blur())
       for (const key of ['ArrowLeft', 'Shift+ArrowUp', 'PageUp', 'PageDown', 'Delete', 'r', 'm', 'Control+d']) {
@@ -547,6 +548,8 @@ export async function openThePieceAgain(world) {
   await still(session)
   await session.shot('tv-bench-scene')
   await button(session, 'Vakken bewerken').click()
+  await expectView(session, '3D')
+  await choice(session, 'Weergave', '2D').click()
   await leafCount(session, 3)
   assert.deepEqual(await selectedNumbers(session), [])
   await part(session, 2).click()
