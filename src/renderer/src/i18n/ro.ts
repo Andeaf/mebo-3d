@@ -1,11 +1,17 @@
 import { compartmentRo } from './compartment'
 import { cutlistRo } from './cutlist'
+import { doorsRo } from './doors'
+import { numbersRo } from './numbers'
+import { savedPiecesRo } from './savedPieces'
 import type { TranslationKey } from './nl'
 
 /** Romanian dictionary; must cover every TranslationKey (compile-time checked). */
 export const ro: Record<TranslationKey, string> = {
   ...compartmentRo,
   ...cutlistRo,
+  ...doorsRo,
+  ...numbersRo,
+  ...savedPiecesRo,
 
   'app.title': 'Mebo 3D',
   'app.language': 'Limbă',

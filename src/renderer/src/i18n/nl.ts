@@ -1,5 +1,8 @@
 import { compartmentNl } from './compartment'
 import { cutlistNl } from './cutlist'
+import { doorsNl } from './doors'
+import { numbersNl } from './numbers'
+import { savedPiecesNl } from './savedPieces'
 
 /**
  * Dutch is the reference dictionary: its keys define the TranslationKey set
@@ -9,6 +12,9 @@ import { cutlistNl } from './cutlist'
 export const nl = {
   ...compartmentNl,
   ...cutlistNl,
+  ...doorsNl,
+  ...numbersNl,
+  ...savedPiecesNl,
 
   'app.title': 'Mebo 3D',
   'app.language': 'Taal',
@@ -172,7 +178,7 @@ export const nl = {
   'gate.offerNoRoom': 'Geen plek voor {width} mm. Langs {row} is nog {mm} mm over. Zal ik hem {mm} mm breed maken?',
   'gate.placed': 'Geplaatst tegen {wall}: op de bedoelde plek was geen ruimte.',
   'gate.offerAccept': 'Maak {mm} mm',
-  'gate.wallHasRoom': 'Er is wel plek tegen {wall} voor {mm} mm.',
+  'gate.wallHasRoom': 'Tegen {wall} is wel plek voor {mm} mm.',
   'gate.wallAccept': 'Zet hem daar, {mm} mm breed',
   'gate.dismiss': 'Sluiten',
   'ceiling.one': '{name} komt tot {top} mm. De ruimte is {room} mm hoog.',

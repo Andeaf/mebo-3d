@@ -12,8 +12,12 @@ import * as views from './scenarios/views.mjs'
 import * as compartments from './scenarios/compartments.mjs'
 import * as cutlist from './scenarios/cutlist.mjs'
 import * as placement from './scenarios/placement.mjs'
+import * as widths from './scenarios/widths.mjs'
+import * as arrows from './scenarios/arrows.mjs'
+import * as doors from './scenarios/doors.mjs'
+import * as savedPieces from './scenarios/savedPieces.mjs'
 
-const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views, ...compartments, ...cutlist, ...placement }
+const scenarios = { ...fields, ...recovery, ...designs, ...drawing, ...texts, ...layout, ...kitchen, ...views, ...compartments, ...cutlist, ...placement, ...widths, ...arrows, ...doors, ...savedPieces }
 const wanted = process.argv.slice(2)
 const unknown = wanted.filter((name) => !(name in scenarios))
 if (unknown.length > 0) {
