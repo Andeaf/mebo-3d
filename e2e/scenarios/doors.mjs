@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { poll } from '../harness.mjs'
 import { button, choice, expectTidy, expectView, labelIn3D, part, pieceView, setContentSize, startWith, still } from '../pieces.mjs'
 import {
   addItem,
@@ -424,6 +425,21 @@ function expectInView({ size, front, whole }, what) {
   assert.ok(Math.max(front.left - whole.left, whole.right - front.right) > 12, `the side is visible, ${text}`)
 }
 
+async function atRest(session) {
+  let last = null
+  await poll(
+    async () => {
+      const { png } = await picture(session)
+      const same = png === last
+      last = png
+      return same
+    },
+    (same) => same,
+    'the picture to stand still',
+    30000
+  )
+}
+
 export async function resizeIn3d(world) {
   const session = await world.open()
   const { page } = session
@@ -464,9 +480,9 @@ export async function resizeIn3d(world) {
   const [x, y] = [rightSide.size.x + 60, rightSide.size.y + rightSide.size.height - 60]
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x + 190, y, { steps: 10 })
+  await page.mouse.move(x + 120, y, { steps: 10 })
   await page.mouse.up()
-  await new Promise((settle) => setTimeout(settle, 700))
+  await atRest(session)
   const turned = await pieceOnScreen(session)
   assert.ok(turned.front.left - turned.whole.left > 12, `turned to the left side, ${JSON.stringify(turned)}`)
   await size('width', 1000)
@@ -476,7 +492,7 @@ export async function resizeIn3d(world) {
   assert.ok(kept.front.left - kept.whole.left > 12, 'the side turned to by hand stays')
   await page.mouse.move(kept.size.x + 60, kept.size.y + kept.size.height - 60)
   await page.mouse.wheel(0, 240)
-  await new Promise((settle) => setTimeout(settle, 700))
+  await atRest(session)
   const zoomed = await pieceOnScreen(session)
   const furthest = (one, other) => Math.max(...Object.keys(one.whole).map((edge) => Math.abs(one.whole[edge] - other.whole[edge])))
   assert.ok(furthest(zoomed, kept) > 10, 'the wheel changes the distance')
