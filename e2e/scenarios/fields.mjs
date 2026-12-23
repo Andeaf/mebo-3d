@@ -175,13 +175,15 @@ export async function numbersReadTheSameEverywhere(world) {
       await type(session, width, text)
       await expectValue(width, value)
     }
-    await width.fill('700')
+    await width.fill('700,5')
     await session.page.keyboard.press('ArrowUp')
+    await expectValue(width, '711')
     await session.page.keyboard.press('ArrowUp')
-    await session.page.keyboard.press('ArrowDown')
-    await expectValue(width, '701')
-    await session.page.keyboard.press('Enter')
-    await expectValue(width, '701')
+    await expectValue(width, '721')
+    await session.page.keyboard.press('Shift+ArrowDown')
+    await expectValue(width, '720')
+    await session.page.keyboard.press('Escape')
+    await expectValue(width, '720')
     await session.kill()
   }
 }
