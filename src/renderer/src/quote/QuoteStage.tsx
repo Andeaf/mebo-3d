@@ -113,7 +113,9 @@ export function QuoteStage(): ReactElement {
     <section className="quote-sheet" aria-label={t('quote.title')}>
       <ResultNotice />
       {locked !== null && <SavedNotice version={locked} />}
-      {quote.editing && outcome !== null && outcome.block !== null && <BlockNotice block={outcome.block} />}
+      {outcome !== null && outcome.block !== null && (quote.editing || outcome.block.kind !== 'nameless-extra') && (
+        <BlockNotice block={outcome.block} />
+      )}
       {customerView && quote.editing && quote.extras.some(({ description }) => description === '') && (
         <p className="quote-notice">{t('quote.namelessExtra')}</p>
       )}

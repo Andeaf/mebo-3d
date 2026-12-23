@@ -11,6 +11,7 @@ import { addPanelPiece, expectTitle, goToStep, openMore, openPriceTab, sleep, ST
 
 const fixture = (name) => fileURLToPath(new URL(`../fixtures/${name}.mebo`, import.meta.url))
 const PRICES = fileURLToPath(new URL('../../src/core/__tests__/fixtures/quotePrices.json', import.meta.url))
+const PRICES_MENU = /^(Bedrijf en tarieven|Company and rates|Firmă și tarife)…$/m
 const HOURS = 6.75
 const PURCHASE = 473.19
 const RATES = {
@@ -79,7 +80,14 @@ async function rulesOf(session, rates) {
 }
 
 async function expectNoLeak(session, rules, where) {
-  const leaks = leaksIn(await pageContent(session.page), rules)
+  const menu = await session.app.evaluate(({ BrowserWindow, Menu }) => {
+    const labels = (items) => items.flatMap(({ label, sublabel, submenu }) => [label, sublabel ?? '', ...labels(submenu?.items ?? [])])
+    return [BrowserWindow.getAllWindows()[0].getTitle(), ...labels(Menu.getApplicationMenu().items)].join('\n')
+  })
+  const leaks = [
+    ...leaksIn(await pageContent(session.page), rules),
+    ...leaksIn(menu.replace(PRICES_MENU, ''), rules)
+  ]
   assert.deepEqual(leaks, [], where)
 }
 
@@ -91,17 +99,17 @@ async function walk(session, rules, { shots }) {
       await goToStep(session, step)
       await sleep(80)
       await expectNoLeak(session, rules, `${language} ${step}`)
+      if (step !== 'price') {
+        for (const index of [1, 2, 0]) {
+          await page.locator('.v-bar__group').last().locator('button').nth(index).click()
+          await sleep(80)
+          await expectNoLeak(session, rules, `${language} ${step} view ${index}`)
+        }
+      }
       if (shots) {
         await session.shot(`customer-view-${language.toLowerCase()}-${step}`)
       }
     }
-  }
-  await goToStep(session, 'cabinets')
-  const views = page.locator('.v-bar__group').last().locator('button')
-  for (const index of [1, 2, 0]) {
-    await views.nth(index).click()
-    await sleep(80)
-    await expectNoLeak(session, rules, `view ${index}`)
   }
 }
 
@@ -195,6 +203,21 @@ export async function refusedProjectShowsNoAmount(world) {
   await page.getByText('47319', { exact: false }).waitFor()
 }
 
+export async function customerSeesNoCostAbove100(world) {
+  const { session } = await open(world, RATES.above100)
+  const rules = await rulesOf(session, RATES.above100)
+  await session.page.locator('.customer-switch').click()
+  await walk(session, rules, { shots: false })
+}
+
+const metadataText = (value) => {
+  if (!value.startsWith('<')) {
+    return value.slice(1, -1)
+  }
+  const bytes = Buffer.from(value.slice(1, -1), 'hex')
+  return bytes[0] === 0xfe && bytes[1] === 0xff ? Buffer.from(bytes.subarray(2)).swap16().toString('utf16le') : bytes.toString('latin1')
+}
+
 async function pdfWithoutCost(world, rates, name) {
   const { session } = await open(world, rates)
   const { page } = session
@@ -222,8 +245,9 @@ async function pdfWithoutCost(world, rates, name) {
     }
     const raw = bytes.toString('latin1')
     const metadata = [...raw.matchAll(/\/(Title|Author|Subject|Keywords|Creator|Producer)\s*(\([^)]*\)|<[^>]*>)/g)]
-      .map(([whole]) => whole)
+      .map(([, key, value]) => `${key} ${metadataText(value)}`)
       .join('\n')
+    assert.match(metadata, /^Title \S*\d/m)
     assert.deepEqual(leaksIn(metadata, rules), [], 'metadata')
     assert.doesNotMatch(metadata, /Author|Keywords|Subject/)
   }

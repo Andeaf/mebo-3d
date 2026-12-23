@@ -221,3 +221,23 @@ describe('what a quote may not promise', () => {
     expect([...sizes.values()].filter((size) => size.split(' × ').length === 2)).toHaveLength(3)
   })
 })
+
+describe('a whole quote with markups above 100%', () => {
+  const pricing = { ...FILLED_SETTINGS.pricing, boardMarkup: 23725, worktopMarkup: 15050, hardwareMarkup: 100000 }
+  const { buildUp } = quoteOutcome(kitchenScene(), QUOTE_PRICES, kitchenQuote(), { ...FILLED_SETTINGS, pricing }, TEST_NAMES)
+
+  it('marks every part up by its own percentage and still adds up to the cent', () => {
+    if (buildUp === null) {
+      throw new Error('blocked')
+    }
+    for (const { kind, cost, markedUpCents } of buildUp.lines) {
+      if (cost !== null) {
+        const wanted = cost.board * 3.3725 + cost.worktop * 2.505 + cost.hardware * 11
+        expect(Math.abs(markedUpCents - wanted), kind).toBeLessThan(2)
+      }
+    }
+    expect(buildUp.lines.reduce((sum, { customerCents }) => sum + customerCents, 0)).toBe(buildUp.exclCents)
+    expect(buildUp.feeCents).toBe(FILLED_SETTINGS.pricing.preparationFeeCents)
+    expect(buildUp.inclCents).toBe(buildUp.exclCents + buildUp.btwCents)
+  })
+})
