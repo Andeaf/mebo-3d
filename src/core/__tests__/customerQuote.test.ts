@@ -5,7 +5,8 @@ import { buildUpQuote, customerQuoteOf, quoteNameOf, type BuildUpQuote } from '@
 import { centsOf, divide, divideInProportion, roundToStep, withMarkup } from '@core/customerQuote/cents'
 import { quoteOutcome } from '@core/customerQuote/outcome'
 import { createEmptyQuote, type ProjectQuote } from '@core/customerQuote/types'
-import type { SceneDesign } from '@core/scene'
+import { designFootprintSize, designMountingHeightMm, type CabinetDesign } from '@core/design'
+import type { PlacedCabinet, SceneDesign } from '@core/scene'
 import { quoteForScene } from '@core/scenePricing'
 import {
   atBack,
@@ -56,6 +57,8 @@ describe('the kitchen of the plan', () => {
     ])
     expect(buildUp).toMatchObject({
       costCents: 49446,
+      markupCents: 16548,
+      extrasMarkupCents: 12000,
       feeCents: 30000,
       roundingCents: 1006,
       exclCents: 199500,
@@ -203,11 +206,23 @@ function randomFrom(seed: number): () => number {
   }
 }
 
+function row(designs: readonly CabinetDesign[]): readonly PlacedCabinet[] {
+  const next = { floor: -6000, wall: -6000 }
+  return designs.map((design, index) => {
+    const place = (designMountingHeightMm(design) ?? 0) > 0 ? 'wall' : 'floor'
+    const placed = atBack(index + 1, design, next[place])
+    next[place] += designFootprintSize(design).widthMm
+    return placed
+  })
+}
+
 describe('any project', () => {
   it('keeps every rule of the calculation in 5,000 random projects', () => {
     const random = randomFrom(20261223)
     const whole = (min: number, max: number): number => min + Math.floor(random() * (max - min + 1))
     const chance = (): boolean => random() < 0.5
+    let sharedWorktops = 0
+    let plinths = 0
     const designs = CABINET_KINDS.flatMap((kind) => [designOf(kind)]).concat(
       wardrobeScene().cabinets.map(({ design }) => design),
       [300, 450, 750, 1000].flatMap((widthMm) => [
@@ -218,9 +233,8 @@ describe('any project', () => {
     for (let round = 0; round < 5000; round += 1) {
       const scene: SceneDesign = {
         ...kitchenScene(),
-        cabinets: Array.from({ length: whole(1, 7) }, (_none, index) =>
-          atBack(index + 1, designs[whole(0, designs.length - 1)], index * 1900 - 6000)
-        )
+        room: { widthMm: 14_000, lengthMm: 3000, wallHeightMm: 2600 },
+        cabinets: row(Array.from({ length: whole(1, 7) }, () => designs[whole(0, designs.length - 1)]))
       }
       const step = [1, 100, 500, 1000, 2500][whole(0, 4)]
       const pricing: FilledPricing = {
@@ -239,6 +253,8 @@ describe('any project', () => {
         extras: [{ id: 'extra-1', description: 'Extra', cents: whole(0, 99_999), withMarkup: chance() }]
       }
       const buildUp = built(scene, quote, pricing)
+      sharedWorktops += quoteForScene(scene, QUOTE_PRICES).worktops.some(({ lengthMm }) => lengthMm > 1000) ? 1 : 0
+      plinths += buildUp.lines.some(({ kind }) => kind === 'plinth') ? 1 : 0
       const furniture = buildUp.lines.filter(({ cost }) => cost !== null)
       const sum = (read: (line: (typeof furniture)[number]) => number): number =>
         furniture.reduce((total, line) => total + read(line), 0)
@@ -248,7 +264,7 @@ describe('any project', () => {
         expect(customerCents % step).toBe(0)
         expect(customerCents === step || Math.abs(customerCents - exactCents) <= step / 2).toBe(true)
       }
-      expect(buildUp.costCents + buildUp.markupCents + buildUp.feeCents + buildUp.roundingCents).toBe(
+      expect(buildUp.costCents + buildUp.markupCents + buildUp.extrasMarkupCents + buildUp.feeCents + buildUp.roundingCents).toBe(
         buildUp.exclCents - buildUp.lines.filter(({ cost }) => cost === null).reduce((a, line) => a + line.costCents, 0)
       )
       if (round % 10 === 0) {
@@ -258,5 +274,7 @@ describe('any project', () => {
         expect(prices(turned)).toEqual(prices(buildUp))
       }
     }
+    expect(sharedWorktops).toBeGreaterThan(1000)
+    expect(plinths).toBeGreaterThan(1000)
   }, 60_000)
 })

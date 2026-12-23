@@ -4,6 +4,7 @@ import { useAppStore } from '@state/store'
 import { useT, type TranslationKey } from '../i18n'
 import { PricePanel } from '../panels/PricePanel'
 import { Segmented } from '../panels/Segmented'
+import { QuoteStage } from '../quote/QuoteStage'
 import { CutListPanel } from './CutListPanel'
 import './cutlist.css'
 import { exportCutList, type ExportKind } from './exportList'
@@ -54,6 +55,7 @@ export function PriceStage(): ReactElement {
         <Segmented
           label={t('cutlist.tabs')}
           options={[
+            { value: 'quote', label: t('quote.title') },
             { value: 'build-up', label: t('price.title') },
             { value: 'cut-list', label: t('cutlist.title') }
           ]}
@@ -81,7 +83,9 @@ export function PriceStage(): ReactElement {
           {outcome === null ? '' : outcomeText(t, outcome)}
         </p>
       )}
-      {tab === 'cut-list' ? <CutListPanel view={view} setView={setView} /> : <PricePanel />}
+      {tab === 'quote' && <QuoteStage />}
+      {tab === 'build-up' && <PricePanel />}
+      {tab === 'cut-list' && <CutListPanel view={view} setView={setView} />}
     </div>
   )
 }

@@ -113,6 +113,7 @@ describe('the quote in a project file', () => {
     ['a day that does not exist', (q) => (q.date = '2026-02-30'), /must be a date/],
     ['locked without a version', (q) => (q.versions = []), /editing/],
     ['the same extra twice', (q) => (q.extras[1].id = q.extras[0].id), /same id/],
+    ['an extra with the id of a cabinet', (q) => (q.extras[0].id = 'cab-1'), /extra-<number>/],
     ['half a cent', (q) => (q.extras[0].cents = 0.5), /whole number/],
     ['too much', (q) => (q.extras[0].cents = 100_000_001), /whole number/],
     ['an unknown appliance', (q) => (q.suppliedAppliances = ['robot']), /suppliedAppliances/]

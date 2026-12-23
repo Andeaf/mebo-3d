@@ -26,6 +26,7 @@ import {
 const APPLIANCES: readonly ApplianceKind[] = ['sink', 'tap', 'oven', 'hob', 'fridge', 'dishwasher']
 const NOT_INCLUDED: readonly NotIncluded[] = [...APPLIANCES, 'installation']
 const INSTALLATIONS: readonly Installation['type'][] = ['none', 'hours', 'amount']
+const EXTRA_ID = /^extra-\d{1,9}$/
 const LONGEST_LINE_TEXT = 4000
 const LARGEST_TOTAL_CENTS = 1_000_000_000_000
 const LARGEST_BASIS_POINTS = 10_000
@@ -129,8 +130,12 @@ function decodeInstallation(raw: unknown, path: string): Installation {
 function decodeExtra(raw: unknown, path: string): ExtraLine {
   const record = requireRecord(raw, path)
   rejectUnknownKeys(record, path, EXTRA_KEYS)
+  const id = requireString(record.id, `${path}.id`)
+  if (!EXTRA_ID.test(id)) {
+    fail(`${path}.id must be extra-<number> (got ${show(id)})`)
+  }
   return {
-    id: text(record.id, `${path}.id`, QUOTE_LIMITS.number),
+    id,
     description: text(record.description, `${path}.description`, QUOTE_LIMITS.description),
     cents: whole(record.cents, `${path}.cents`, QUOTE_LIMITS.cents),
     withMarkup: requireBoolean(record.withMarkup, `${path}.withMarkup`)

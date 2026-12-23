@@ -49,6 +49,7 @@ export interface BuildUpQuote {
   readonly notIncluded: readonly NotIncluded[]
   readonly costCents: number
   readonly markupCents: number
+  readonly extrasMarkupCents: number
   readonly feeCents: number
   readonly roundingCents: number
   readonly exclCents: number
@@ -305,6 +306,8 @@ export function buildUpQuote(
     ...extraLines(quote, pricing)
   ]
   const sum = (read: (line: BuildUpLine) => number): number => lines.reduce((total, line) => total + read(line), 0)
+  const markupOf = (some: readonly BuildUpLine[]): number =>
+    some.reduce((total, { markedUpCents, costCents }) => total + markedUpCents - costCents, 0)
   const exclCents = sum(({ customerCents }) => customerCents)
   const btwCents = share(exclCents, pricing.btwBasisPoints)
   const supplied = new Set<NotIncluded>(quote.suppliedAppliances)
@@ -319,7 +322,8 @@ export function buildUpQuote(
       lines,
       notIncluded,
       costCents: furnitureLines.reduce((total, { costCents }) => total + costCents, 0),
-      markupCents: sum(({ markedUpCents, costCents }) => markedUpCents - costCents),
+      markupCents: markupOf(furnitureLines),
+      extrasMarkupCents: markupOf(lines) - markupOf(furnitureLines),
       feeCents: sum(({ feeCents }) => feeCents),
       roundingCents: sum(({ customerCents, exactCents }) => customerCents - exactCents),
       exclCents,
