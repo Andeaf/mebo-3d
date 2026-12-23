@@ -39,7 +39,7 @@ function runningName(name: string): string {
     : `${characters.slice(0, RUNNING_NAME_LENGTH - 1).join('')}…`
 }
 
-function pageCounter(pageOf: string): string {
+export function pageCounter(pageOf: string): string {
   return pageOf
     .split(/(\{pages?\})/)
     .filter((piece) => piece !== '')
