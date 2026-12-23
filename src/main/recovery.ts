@@ -2,11 +2,8 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { ProjectWriteResult, RecoveryReadResult, RecoverySetAsideResult } from '../preload/api'
 import { atomicWrite } from './atomicWrite'
+import { codeOf, createFileQueue, messageOf, retryWhileLocked } from './fileQueue'
 import { recoveryFileNames } from './recoveryFiles'
-
-const ATTEMPTS = 4
-const RETRY_DELAY_MS = 75
-const LOCKED_CODES: readonly string[] = ['EPERM', 'EBUSY', 'EACCES']
 
 export interface RecoveryStore {
   readonly read: () => Promise<RecoveryReadResult>
@@ -17,46 +14,13 @@ export interface RecoveryStore {
   readonly whenIdle: () => Promise<void>
 }
 
-function codeOf(error: unknown): string | null {
-  return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
-    ? error.code
-    : null
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
-async function retryWhileLocked<T>(action: () => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await action()
-    } catch (error) {
-      if (attempt === ATTEMPTS || !LOCKED_CODES.includes(codeOf(error) ?? '')) {
-        throw error
-      }
-      await new Promise((done) => setTimeout(done, RETRY_DELAY_MS))
-    }
-  }
-}
-
 export function createRecoveryStore(userDataDir: string, packaged: boolean): RecoveryStore {
   const names = recoveryFileNames(packaged)
   const path = join(userDataDir, names.recovery)
   const damagedPath = join(userDataDir, names.damaged)
 
-  let queue: Promise<unknown> = Promise.resolve()
-  let pending = 0
+  const { enqueue, isIdle, whenIdle } = createFileQueue()
   let mustSetAside = false
-
-  const enqueue = <T>(action: () => Promise<T>): Promise<T> => {
-    pending += 1
-    const next = queue.then(action).finally(() => {
-      pending -= 1
-    })
-    queue = next.catch(() => undefined)
-    return next
-  }
 
   const moveAside = async (): Promise<void> => {
     mustSetAside = true
@@ -109,11 +73,7 @@ export function createRecoveryStore(userDataDir: string, packaged: boolean): Rec
           return { ok: false, path, message: messageOf(error) }
         }
       }),
-    isIdle: () => pending === 0,
-    whenIdle: async () => {
-      while (pending > 0) {
-        await queue
-      }
-    }
+    isIdle,
+    whenIdle
   }
 }

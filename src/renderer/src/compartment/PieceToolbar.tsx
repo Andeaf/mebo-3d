@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { compartmentsOf, type CompartmentPieceSpec } from '@core/compartment/spec'
 import { useAppStore, type PieceView } from '@state/store'
 import { useT } from '../i18n'
+import { finishPiece } from '../savedPieces/savedPieces'
 
 const VIEWS: readonly PieceView[] = ['front', '3d']
 
@@ -11,7 +12,6 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
   const doorsHidden = useAppStore((state) => state.pieceDoorsHidden)
   const setPieceView = useAppStore((state) => state.setPieceView)
   const togglePieceDoors = useAppStore((state) => state.togglePieceDoors)
-  const exitPieceEditor = useAppStore((state) => state.exitPieceEditor)
   const name = spec.name === '' ? t('kind.compartment-piece') : spec.name
   const hasDoors = compartmentsOf(spec.root).some((node) => node.doors.length > 0)
   return (
@@ -45,7 +45,7 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
           <span data-shown={doorsHidden && hasDoors}>{t('compartment.showDoors')}</span>
         </span>
       </button>
-      <button type="button" className="button button--done" onClick={exitPieceEditor}>
+      <button type="button" className="button button--done" onClick={finishPiece}>
         {t('compartment.done')}
       </button>
     </div>

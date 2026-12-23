@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { SavedPieceChange } from '../core/savedPieces'
 import type {
   ExportRequest,
   ExportResult,
@@ -10,6 +11,7 @@ import type {
   RecoveryDialogLabels,
   RecoveryReadResult,
   RecoverySetAsideResult,
+  SavedPiecesResult,
   SaveDialogOptions,
   UnsavedChoice,
   UnsavedDialogLabels
@@ -39,6 +41,10 @@ const api: MeboApi = {
   setAsideRecovery: (): Promise<RecoverySetAsideResult> => ipcRenderer.invoke('recovery:set-aside'),
   confirmRecovery: (labels: RecoveryDialogLabels): Promise<'restore' | 'discard'> =>
     ipcRenderer.invoke('recovery:confirm', labels),
+
+  readSavedPieces: (): Promise<SavedPiecesResult> => ipcRenderer.invoke('saved-pieces:read'),
+  changeSavedPieces: (change: SavedPieceChange): Promise<SavedPiecesResult> =>
+    ipcRenderer.invoke('saved-pieces:change', change),
 
   setProjectDirty: (dirty: boolean): void => {
     ipcRenderer.send('project:set-dirty', dirty)
