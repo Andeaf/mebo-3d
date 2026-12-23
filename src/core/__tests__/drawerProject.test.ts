@@ -145,7 +145,7 @@ function expectRefusal(text: string, ...fragments: readonly (string | RegExp)[])
 describe('drawers round-trip through the project file', () => {
   it('parses what it serialized, byte-identically on a second pass', () => {
     const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 6,\n')
+    expect(text).toContain('\n  "schemaVersion": 7,\n')
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
@@ -251,7 +251,7 @@ describe('schema 3 → 4', () => {
     const equal = drawerFrontHeightMm(loaded.params, 3)
     expect(drawerFrontLayout(loaded.params).map((slot) => slot.heightMm)).toEqual([equal, equal, equal])
     expect(generateCabinet(loaded, WHITE)).toEqual(generateDrawerCabinet(createDefaultDrawerCabinetParams()))
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 6,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 7,\n')
   })
 
   it('gives a v3 custom piece an empty drawer list', () => {

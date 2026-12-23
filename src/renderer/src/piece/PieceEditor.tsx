@@ -333,6 +333,9 @@ export function PieceEditor({ placed, spec }: PieceEditorProps): ReactElement {
         </>
       )}
 
+      {spec.panels.some((panel) => panel.hardware.length > 0) && (
+        <p className="field__hint">{t('hardware.panelHint')}</p>
+      )}
       <HardwareFields
         hardware={spec.hardware}
         onChange={(hardware, coalesceKey) => onSpec({ ...spec, hardware }, coalesceKey)}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { poll } from '../harness.mjs'
-import { addPanelPiece, expectTitle, field, saveTo, total, undoButton } from '../world.mjs'
+import { addPanelPiece, expectTitle, field, goToStep, saveTo, total, undoButton } from '../world.mjs'
 import {
   amount,
   button,
@@ -368,6 +368,57 @@ export async function convertPiece(world) {
   await undoButton(session).click()
   await leafCount(session, 3)
   assert.equal(await total(session), before)
+}
+
+export async function deleteConvertedDoor(world) {
+  const session = await world.open()
+  const { page } = session
+  await startWith(session, 'Kledingkast')
+  const before = await total(session)
+  await button(session, 'Meer', '.column--parts').click()
+  await button(session, 'Omzetten in losse panelen…').click()
+  await button(session, 'Omzetten', '.dialog').click()
+  await page.getByText('Maatwerk bewerken').waitFor()
+  const hinges = page.locator('.column--piece .hardware-row', { has: page.locator('option:checked', { hasText: 'Scharnier' }) })
+  assert.equal(await hinges.count(), 0)
+  await page.locator('.panel-list__select', { hasText: 'Deur' }).first().click()
+  assert.equal(await hinges.count(), 1)
+  assert.equal(await hinges.locator('.field__number').inputValue(), '5')
+  await hinges.scrollIntoViewIfNeeded()
+  await still(session)
+  await session.shot('converted-door')
+  await page.keyboard.press('Delete')
+  await poll(() => total(session), (now) => now !== before, 'a lower price')
+  await goToStep(session, 'price')
+  await button(session, 'Zaaglijst', '.price-stage').click()
+  const row = page.locator('.cutlist__table--hardware tr', { hasText: 'Scharnier' }).locator('td').nth(1)
+  assert.equal(await row.textContent(), '10')
+  await undoButton(session).click()
+  await poll(() => row.textContent(), (count) => count === '15', 'the hinges to be back')
+  assert.equal(await total(session), before)
+}
+
+async function setSize(session, name, mm) {
+  await field(session, `compartment-${name}`).fill(String(mm))
+  await session.page.keyboard.press('Enter')
+  assert.equal(await field(session, `compartment-${name}`).inputValue(), String(mm))
+}
+
+export async function higherThanTheRoom(world) {
+  const session = await world.open()
+  const { page } = session
+  await startWith(session, 'Kledingkast')
+  const warning = page.locator('.notice__text')
+  assert.equal(await warning.count(), 0)
+  await setSize(session, 'heightMm', 2700)
+  await warning.waitFor()
+  assert.equal(await warning.textContent(), '#1 Kledingkast komt tot 2700 mm. De ruimte is 2600 mm hoog.')
+  await expectTidy(session, 'the warning')
+  await session.shot('higher-than-the-room')
+  await setSize(session, 'widthMm', 1700)
+  assert.equal(await warning.count(), 1)
+  await setSize(session, 'heightMm', 2600)
+  await warning.waitFor({ state: 'detached' })
 }
 
 export async function deletePanelElement(world) {

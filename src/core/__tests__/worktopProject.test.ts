@@ -128,7 +128,7 @@ describe('schema 2 → 3', () => {
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene.worktop).toEqual(createDefaultWorktopSettings())
     expect(document.scene.cabinets).toEqual(scene.cabinets)
-    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 6,\n')
+    expect(serializeProject(document.scene, document.metadata)).toContain('\n  "schemaVersion": 7,\n')
   })
 
   it('walks a v1 file through every migration', () => {
@@ -147,13 +147,13 @@ describe('schema 2 → 3', () => {
     )
   })
 
-  it('refuses schema 7 as made with a newer version', () => {
+  it('refuses schema 8 as made with a newer version', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 7
+        document.schemaVersion = 8
       }),
       /newer version/,
-      /schema 7/
+      /schema 8/
     )
   })
 })

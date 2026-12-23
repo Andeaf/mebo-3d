@@ -73,10 +73,11 @@ import { validateWorktopSettings, type WorktopSettings } from './worktop'
  * moved to the worktop material;
  * 6 = the compartment piece, and on a custom piece the grain of a panel, the
  * hinge side of a panel, the inset, rounding and front grain of a drawer, the
- * length of a hardware row and whether the piece stands on the plinth.
+ * length of a hardware row and whether the piece stands on the plinth;
+ * 7 = on a custom piece the hardware that belongs to a panel (a door).
  */
 
-export const PROJECT_SCHEMA_VERSION = 6
+export const PROJECT_SCHEMA_VERSION = 7
 export const PROJECT_FILE_EXTENSION = 'mebo'
 
 export interface ProjectMetadata {
@@ -135,7 +136,8 @@ const MIGRATIONS: ReadonlyArray<Migration | undefined> = [
     return { ...record, schemaVersion: 4, scene: { ...scene, cabinets } }
   },
   migrateTo5,
-  migrateTo6
+  migrateTo6,
+  migrateTo7
 ]
 
 const V3_WORKTOP = {
@@ -268,7 +270,7 @@ const V5_PANEL = { grain: 'length', hinge: null } as const
 const V5_DRAWER = { insetMm: 0, roundSizes: false, frontGrain: 'vertical' } as const
 const V5_HARDWARE = { lengthMm: null } as const
 
-function migrateRowsTo6(
+function withAddedFields(
   rows: unknown,
   added: Readonly<Record<string, unknown>>,
   refuse: (field: string) => never,
@@ -313,9 +315,9 @@ function migrateCabinetTo6(entry: unknown, index: number): unknown {
       spec: {
         ...spec,
         ...V5_SPEC,
-        panels: migrateRowsTo6(spec.panels, V5_PANEL, refuse, 'panels'),
-        drawers: migrateRowsTo6(spec.drawers, V5_DRAWER, refuse, 'drawers'),
-        hardware: migrateRowsTo6(spec.hardware, V5_HARDWARE, refuse, 'hardware')
+        panels: withAddedFields(spec.panels, V5_PANEL, refuse, 'panels'),
+        drawers: withAddedFields(spec.drawers, V5_DRAWER, refuse, 'drawers'),
+        hardware: withAddedFields(spec.hardware, V5_HARDWARE, refuse, 'hardware')
       }
     }
   }
@@ -328,6 +330,31 @@ function migrateTo6(document: unknown): unknown {
     ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo6(entry, index))
     : scene.cabinets
   return { ...record, schemaVersion: 6, scene: { ...scene, cabinets } }
+}
+
+function migrateCabinetTo7(entry: unknown, index: number): unknown {
+  if (!isRecord(entry) || !isRecord(entry.design)) {
+    return entry
+  }
+  const { design } = entry
+  if (design.kind !== CUSTOM_PIECE_KIND || !isRecord(design.spec)) {
+    return entry
+  }
+  const { spec } = design
+  const label = typeof entry.id === 'string' ? `cabinet ${entry.id}: ` : ''
+  const refuse = (field: string): never =>
+    fail(`${label}scene.cabinets[${index}].design.spec.${field} is not a known field in schema 6`)
+  const panels = withAddedFields(spec.panels, { hardware: [] }, refuse, 'panels')
+  return { ...entry, design: { ...design, spec: { ...spec, panels } } }
+}
+
+function migrateTo7(document: unknown): unknown {
+  const record = requireRecord(document, 'project file')
+  const scene = requireRecord(record.scene, 'scene')
+  const cabinets = Array.isArray(scene.cabinets)
+    ? scene.cabinets.map((entry: unknown, index) => migrateCabinetTo7(entry, index))
+    : scene.cabinets
+  return { ...record, schemaVersion: 7, scene: { ...scene, cabinets } }
 }
 
 function migrateToCurrent(document: unknown, from: number): unknown {
@@ -380,6 +407,7 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
             : { materialId: panel.edgeBanding.materialId, edges: [...panel.edgeBanding.edges] },
         grain: panel.grain,
         hinge: panel.hinge,
+        hardware: panel.hardware.map(serializeHardwareRow),
         orientation: panel.orientation,
         originMm: { x: panel.originMm.x, y: panel.originMm.y, z: panel.originMm.z }
       })),
@@ -396,13 +424,13 @@ function serializeDesign(design: CabinetDesign): CabinetDesign {
         bottomMaterialId: drawer.bottomMaterialId,
         edgeBandMaterialId: drawer.edgeBandMaterialId
       })),
-      hardware: spec.hardware.map((item) => ({
-        materialId: item.materialId,
-        quantity: item.quantity,
-        lengthMm: item.lengthMm
-      }))
+      hardware: spec.hardware.map(serializeHardwareRow)
     }
   }
+}
+
+function serializeHardwareRow({ materialId, quantity, lengthMm }: CustomHardwareRow): CustomHardwareRow {
+  return { materialId, quantity, lengthMm }
 }
 
 export function serializeProject(scene: SceneDesign, metadata: ProjectMetadata): string {
@@ -475,6 +503,7 @@ const PANEL_KEYS = [
   'edgeBanding',
   'grain',
   'hinge',
+  'hardware',
   'orientation',
   'originMm'
 ] as const
@@ -618,6 +647,9 @@ function decodeCustomPanel(raw: unknown, path: string): CustomPanelSpec {
     edgeBanding: decodeEdgeBanding(record.edgeBanding, `${path}.edgeBanding`),
     grain: requireOneOf(record.grain, `${path}.grain`, PANEL_GRAINS),
     hinge: record.hinge === null ? null : requireOneOf(record.hinge, `${path}.hinge`, HINGE_SIDES),
+    hardware: requireArray(record.hardware, `${path}.hardware`).map((entry, index) =>
+      decodeHardwareItem(entry, `${path}.hardware[${index}]`)
+    ),
     orientation: requireOneOf(record.orientation, `${path}.orientation`, PANEL_ORIENTATIONS),
     originMm: decodeVec3(record.originMm, `${path}.originMm`)
   }

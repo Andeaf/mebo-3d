@@ -175,11 +175,16 @@ weer met **Vakken bewerken** in de balk, of met een dubbelklik op het stuk.
   kan.
 - Onder **Meer** staan de kant van de scharnieren, de **houtnerf van de
   fronten** (staand of liggend), de plint, de materialen en de naam.
+- Is een meubel hoger dan de ruimte, dan zie je een waarschuwing. Je kunt
+  gewoon doorwerken.
 - **Klaar** of **Esc** sluit de editor.
 
 **Omzetten in losse panelen** (onder **Meer**) maakt van het meubel losse
 panelen die je apart kunt verschuiven. De prijs blijft gelijk, maar in vakken
 verdelen kan daarna niet meer. Met **Ctrl+Z** draai je het terug.
+
+Het beslag van een deur staat daarna bij die deur. Verwijder je de deur, dan
+verdwijnen haar scharnieren en greep ook uit de lijst en de prijs.
 
 ### Paneel voor paneel
 
@@ -222,7 +227,9 @@ knop maakt panelen alleen korter, nooit langer.
 Ga naar **4. Prijs** en klik op **Zaaglijst**. Per onderdeel staan er het
 aantal, de lengte, breedte en dikte, het materiaal en de kantenband.
 
-- **Laat de werkplaats de lijst eerst bevestigen.** De maten zijn afgewerkte
+- **Laat de werkplaats de lijst eerst bevestigen.** Daarom staat er op het
+  scherm, op elke PDF-pagina en onderaan het CSV-bestand: "Maten nog niet
+  bevestigd voor het zagen." De maten zijn afgewerkte
   maten, dus met kantenband. Trek zelf de banddikte eraf als jullie zo zagen.
 - **Lengte is altijd de nerfrichting.** Bij een liggend front kan de lengte
   dus de breedte van het front zijn.

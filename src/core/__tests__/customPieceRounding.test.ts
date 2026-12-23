@@ -28,6 +28,7 @@ const door: CustomPanelSpec = {
   edgeBanding: null,
   grain: 'length',
   hinge: null,
+  hardware: [],
   orientation: 'xy',
   originMm: { x: 604.5, y: 2.3, z: 400 }
 }

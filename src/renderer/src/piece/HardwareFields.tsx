@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react'
 import { hardwareRowKey, CUSTOM_PIECE_LIMITS, type CustomHardwareRow } from '@core/customPiece'
 import { useAppStore } from '@state/store'
-import { useT } from '../i18n'
+import { useT, type TranslationKey } from '../i18n'
 import { NumberInput } from '../panels/NumberInput'
 import { shownMm } from './shownMm'
 
 interface HardwareFieldsProps {
+  readonly titleKey?: TranslationKey
   readonly hardware: readonly CustomHardwareRow[]
   /** The key names the row whose quantity changed, so quick successive edits are one undo entry. */
   readonly onChange: (hardware: readonly CustomHardwareRow[], coalesceKey?: string) => void
@@ -17,7 +18,7 @@ interface HardwareFieldsProps {
  * add button offers the next material not yet listed and disables when there
  * is none.
  */
-export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): ReactElement {
+export function HardwareFields({ titleKey = 'hardware.title', hardware, onChange }: HardwareFieldsProps): ReactElement {
   const t = useT()
   const priceDb = useAppStore((state) => state.priceDb)
   const options = priceDb?.materials.filter((material) => material.category === 'hardware') ?? []
@@ -34,7 +35,7 @@ export function HardwareFields({ hardware, onChange }: HardwareFieldsProps): Rea
   return (
     <div className="field">
       <div className="field__head">
-        <span className="field__label">{t('hardware.title')}</span>
+        <span className="field__label">{t(titleKey)}</span>
         <button
           type="button"
           className="button"

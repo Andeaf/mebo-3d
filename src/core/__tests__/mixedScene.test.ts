@@ -91,6 +91,7 @@ describe('pricing a scene that holds a custom piece', () => {
     edgeBanding: { materialId: 'abs-edge', edges: ['length-1'] },
     grain: 'length',
     hinge: null,
+    hardware: [],
     orientation: 'yz',
     originMm: { x, y: 0, z: 0 }
   })

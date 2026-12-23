@@ -98,6 +98,8 @@ export const en: Record<TranslationKey, string> = {
   'hardware.quantity': 'Quantity',
   'hardware.remove': 'Remove',
   'hardware.none': 'No hardware.',
+  'hardware.ofPanel': 'Hardware of this panel',
+  'hardware.panelHint': 'The hardware of a door is listed with that door and goes when you delete it.',
 
   'piecePrice.title': 'Price of this piece',
 
@@ -168,6 +170,8 @@ export const en: Record<TranslationKey, string> = {
   'gate.placed': 'Placed on {wall}: there was no room in the intended spot.',
   'gate.offerAccept': 'Make it {mm} mm',
   'gate.dismiss': 'Close',
+  'ceiling.one': '{name} reaches {top} mm. The room is {room} mm high.',
+  'ceiling.many': 'These cabinets are higher than the room of {room} mm: {names}.',
   'gate.corner': 'Does not fit: {mm} mm short. The corner with {wall} stays free by {clear} mm, so that doors and drawers there can open.',
   'gate.no-wall': 'No wall has room for this piece at this height.',
   'gate.lineUpOne': '1 wall cabinet no longer lines up with the units below.',

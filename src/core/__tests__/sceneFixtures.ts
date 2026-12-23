@@ -15,7 +15,16 @@ function records(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isRecord) : []
 }
 
+export function withoutSchema7Fields(document: Record<string, unknown>): void {
+  const scene = isRecord(document.scene) ? document.scene : {}
+  for (const cabinet of records(scene.cabinets)) {
+    const spec = isRecord(cabinet.design) && isRecord(cabinet.design.spec) ? cabinet.design.spec : {}
+    records(spec.panels).forEach((panel) => delete panel.hardware)
+  }
+}
+
 export function withoutSchema6Fields(document: Record<string, unknown>): void {
+  withoutSchema7Fields(document)
   const scene = isRecord(document.scene) ? document.scene : {}
   for (const cabinet of records(scene.cabinets)) {
     const spec = isRecord(cabinet.design) && isRecord(cabinet.design.spec) ? cabinet.design.spec : {}

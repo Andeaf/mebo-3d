@@ -55,6 +55,7 @@ function panel(overrides: Partial<CustomPanelSpec> = {}): CustomPanelSpec {
     edgeBanding: { materialId: 'abs-edge', edges: ['length-1'] },
     grain: 'length',
     hinge: null,
+    hardware: [],
     orientation: 'xz',
     originMm: { x: 100, y: 200, z: 50 },
     ...overrides

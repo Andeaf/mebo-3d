@@ -62,7 +62,7 @@ export async function everyKind(world) {
   assert.notEqual(await total(session), before)
   await session.shot('every-kind')
   const saved = await saveTo(session, world.file('Alles.mebo'), 'Alles')
-  assert.equal(saved.schemaVersion, 6)
+  assert.equal(saved.schemaVersion, 7)
   assert.deepEqual(
     saved.scene.cabinets.map((cabinet) => cabinet.design.kind),
     KINDS.map(([, kind]) => kind)

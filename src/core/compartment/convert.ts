@@ -1,5 +1,5 @@
 import { DRAWER_SLIDE_MATERIAL_ID } from '../catalog/drawer'
-import { HANDLE_MATERIAL_ID, type CabinetBuild } from '../catalog/parts'
+import { doorHardware, hingesPerDoor, HANDLE_MATERIAL_ID, type CabinetBuild } from '../catalog/parts'
 import {
   axesOf,
   clampCustomPieceSpec,
@@ -40,6 +40,12 @@ function cornerOf({ box: { center, size } }: Panel): Vec3 {
   return { x: center.x - size.x / 2, y: center.y - size.y / 2, z: center.z - size.z / 2 }
 }
 
+function hardwareOf(panel: Panel): readonly CustomHardwareRow[] {
+  return panel.role === 'door'
+    ? doorHardware(1, hingesPerDoor(panel.box.size.y)).map((item) => ({ ...item, lengthMm: null }))
+    : []
+}
+
 function loosePanels(panels: readonly Panel[]): readonly CustomPanelSpec[] {
   return panels.flatMap((panel) => {
     const role = CUSTOM_PANEL_ROLES.find((candidate) => candidate === panel.role)
@@ -59,6 +65,7 @@ function loosePanels(panels: readonly Panel[]): readonly CustomPanelSpec[] {
       edgeBanding,
       grain: turned ? 'width' : 'length',
       hinge: panel.hinge ?? null,
+      hardware: hardwareOf(panel),
       orientation,
       originMm: cornerOf(panel)
     }
@@ -88,16 +95,20 @@ function looseDrawers(spec: CompartmentPieceSpec, panels: readonly Panel[]): rea
 
 function looseHardware(
   build: CabinetBuild,
+  panels: readonly CustomPanelSpec[],
   drawers: readonly CustomDrawerSpec[]
 ): readonly CustomHardwareRow[] {
-  const byDrawers = new Map([
+  const owned = new Map([
     [DRAWER_SLIDE_MATERIAL_ID, drawers.length],
     [HANDLE_MATERIAL_ID, drawers.filter((drawer) => drawer.insetMm === 0).length]
   ])
+  for (const { materialId, quantity } of panels.flatMap((panel) => panel.hardware)) {
+    owned.set(materialId, (owned.get(materialId) ?? 0) + quantity)
+  }
   return build.hardware
     .map(({ materialId, quantity, lengthMm }) => ({
       materialId,
-      quantity: quantity - (byDrawers.get(materialId) ?? 0),
+      quantity: quantity - (owned.get(materialId) ?? 0),
       lengthMm: lengthMm ?? null
     }))
     .filter((row) => row.quantity > 0)
@@ -124,7 +135,7 @@ export function convertToLoosePanels(spec: CompartmentPieceSpec, frontMaterialId
       onPlinth: spec.onPlinth,
       panels,
       drawers,
-      hardware: looseHardware(build, drawers)
+      hardware: looseHardware(build, panels, drawers)
     })
   }
 }

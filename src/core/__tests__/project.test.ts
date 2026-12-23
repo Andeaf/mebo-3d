@@ -97,7 +97,7 @@ describe('project round trip', () => {
 
   it('writes pretty-printed JSON with a fixed key order', () => {
     const text = serializeProject(scene, metadata)
-    expect(text).toContain('\n  "schemaVersion": 6,\n')
+    expect(text).toContain('\n  "schemaVersion": 7,\n')
     const document: unknown = JSON.parse(text)
     expect(Object.keys(node(document))).toEqual(['schemaVersion', 'metadata', 'scene'])
     expect(Object.keys(node(document, 'metadata'))).toEqual([
@@ -140,10 +140,10 @@ describe('schema version', () => {
   it('refuses a file from a newer app', () => {
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 7
+        document.schemaVersion = 8
       }),
       /newer version/,
-      /schema 7/
+      /schema 8/
     )
   })
 

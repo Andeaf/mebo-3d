@@ -134,7 +134,7 @@ describe('custom pieces round-trip through the project file', () => {
     const document = parseProject(text)
     expect(document.scene).toEqual(scene)
     expect(serializeProject(document.scene, document.metadata)).toBe(text)
-    expect(text).toContain('\n  "schemaVersion": 6,\n')
+    expect(text).toContain('\n  "schemaVersion": 7,\n')
   })
 
   it('writes the spec, its panels and their nested objects in a fixed key order', () => {
@@ -162,6 +162,7 @@ describe('custom pieces round-trip through the project file', () => {
       'edgeBanding',
       'grain',
       'hinge',
+      'hardware',
       'orientation',
       'originMm'
     ])
@@ -203,10 +204,10 @@ describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
     const document = parseProject(v1)
     expect(document.schemaVersion).toBe(PROJECT_SCHEMA_VERSION)
     expect(document.scene).toEqual(catalogOnly)
-    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 6')
+    expect(serializeProject(document.scene, document.metadata)).toContain('"schemaVersion": 7')
   })
 
-  it('still refuses schema 0 (no migration) and schema 7 (newer)', () => {
+  it('still refuses schema 0 (no migration) and schema 8 (newer)', () => {
     expectRefusal(
       edited((document) => {
         document.schemaVersion = 0
@@ -215,7 +216,7 @@ describe('schema 1 → 2 → 3 → 4 → 5 → 6', () => {
     )
     expectRefusal(
       edited((document) => {
-        document.schemaVersion = 7
+        document.schemaVersion = 8
       }),
       /newer version/
     )

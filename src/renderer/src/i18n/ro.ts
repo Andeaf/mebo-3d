@@ -97,6 +97,8 @@ export const ro: Record<TranslationKey, string> = {
   'hardware.quantity': 'Cantitate',
   'hardware.remove': 'Elimină',
   'hardware.none': 'Fără feronerie.',
+  'hardware.ofPanel': 'Feroneria acestui panou',
+  'hardware.panelHint': 'Feroneria unei uși stă la ușa respectivă și dispare odată cu ea.',
 
   'piecePrice.title': 'Prețul acestei piese',
 
@@ -167,6 +169,8 @@ export const ro: Record<TranslationKey, string> = {
   'gate.placed': 'Așezat pe {wall}: în locul dorit nu era spațiu.',
   'gate.offerAccept': 'Fă-l de {mm} mm',
   'gate.dismiss': 'Închide',
+  'ceiling.one': '{name} ajunge la {top} mm. Camera are înălțimea de {room} mm.',
+  'ceiling.many': 'Aceste corpuri sunt mai înalte decât camera de {room} mm: {names}.',
   'gate.corner': 'Nu încape: lipsesc {mm} mm. Colțul cu {wall} rămâne liber {clear} mm, ca ușile și sertarele de acolo să se poată deschide.',
   'gate.no-wall': 'Niciun perete nu are loc pentru această piesă la această înălțime.',
   'gate.lineUpOne': '1 corp suspendat nu mai este aliniat cu corpurile de dedesubt.',

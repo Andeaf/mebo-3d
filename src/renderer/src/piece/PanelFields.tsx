@@ -22,6 +22,7 @@ import { useT, type TranslationKey } from '../i18n'
 import { DimensionField } from '../panels/DimensionField'
 import { isEdgeBand, isPanelBoard } from '../panels/materialChoices'
 import { MaterialSelect } from '../panels/MaterialSelect'
+import { HardwareFields } from './HardwareFields'
 import { shownMm } from './shownMm'
 import { Segmented } from '../panels/Segmented'
 
@@ -237,6 +238,16 @@ export function PanelFields({ spec, panel, onSpec }: PanelFieldsProps): ReactEle
           value={panel.edgeBanding.materialId}
           onChange={(materialId) =>
             patch({ edgeBanding: { materialId, edges: bandedEdges } })
+          }
+        />
+      )}
+
+      {(panel.role === 'door' || panel.hardware.length > 0) && (
+        <HardwareFields
+          titleKey="hardware.ofPanel"
+          hardware={panel.hardware}
+          onChange={(hardware, coalesceKey) =>
+            onSpec(withPanel({ hardware }), coalesceKey === undefined ? undefined : `${panel.id}:${coalesceKey}`)
           }
         />
       )}

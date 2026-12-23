@@ -129,6 +129,7 @@ export interface CustomPanelSpec {
   readonly edgeBanding: EdgeBanding | null
   readonly grain: PanelGrain
   readonly hinge: HingeSide | null
+  readonly hardware: readonly CustomHardwareRow[]
   readonly orientation: PanelOrientation
   /** Left/bottom/rear corner of the panel in piece space (mm). */
   readonly originMm: Vec3
@@ -533,6 +534,7 @@ function validatePanel(
   if (panel.materialId.length === 0) {
     errors.push(`${path}.materialId must not be empty`)
   }
+  errors.push(...validateHardwareRows(panel.hardware, `${path}.hardware`))
   const sizeErrors = limitViolations([
     [`${path}.lengthMm`, panel.lengthMm, limits.panelSizeMm],
     [`${path}.widthMm`, panel.widthMm, limits.panelSizeMm],
@@ -620,9 +622,16 @@ export function validateCustomPieceSpec(spec: CustomPieceSpec): string[] {
   if (spec.onPlinth && spec.mountingHeightMm > 0) {
     errors.push('onPlinth must be false while the piece hangs')
   }
+  errors.push(...validateHardwareRows(spec.hardware, 'hardware'))
+  return errors
+}
+
+function validateHardwareRows(rows: readonly CustomHardwareRow[], list: string): string[] {
+  const limits = CUSTOM_PIECE_LIMITS
+  const errors: string[] = []
   const seenHardware = new Set<string>()
-  spec.hardware.forEach((item, index) => {
-    const path = `hardware[${index}]`
+  rows.forEach((item, index) => {
+    const path = `${list}[${index}]`
     if (item.materialId.length === 0) {
       errors.push(`${path}.materialId must not be empty`)
     } else if (seenHardware.has(hardwareRowKey(item))) {
@@ -673,7 +682,7 @@ function clampPanelInto(space: Size3, panel: CustomPanelSpec): CustomPanelSpec {
       within(originMm[axis], { min: 0, max: space[axis] - size[axis] })
     )
   }
-  return { ...panel, lengthMm, widthMm, thicknessMm, originMm }
+  return { ...panel, lengthMm, widthMm, thicknessMm, originMm, hardware: clampHardwareRows(panel.hardware) }
 }
 
 /**
@@ -727,12 +736,20 @@ export function clampCustomPieceSpec(spec: CustomPieceSpec): CustomPieceSpec {
     onPlinth: spec.onPlinth && spec.mountingHeightMm <= 0,
     panels: spec.panels.map((panel) => clampPanelInto(space, panel)),
     drawers: spec.drawers.map((drawer) => clampDrawerInto(envelope, drawer)),
-    hardware: spec.hardware.map((item) => ({
-      materialId: item.materialId,
-      quantity: clampToLimit(item.quantity, limits.hardwareQuantity),
-      lengthMm: item.lengthMm
-    }))
+    hardware: clampHardwareRows(spec.hardware)
   }
+}
+
+function clampHardwareRows(rows: readonly CustomHardwareRow[]): readonly CustomHardwareRow[] {
+  return rows.map((item) => ({
+    materialId: item.materialId,
+    quantity: clampToLimit(item.quantity, CUSTOM_PIECE_LIMITS.hardwareQuantity),
+    lengthMm: item.lengthMm
+  }))
+}
+
+function hardwareItemOf({ materialId, quantity, lengthMm }: CustomHardwareRow): HardwareItem {
+  return lengthMm === null ? { materialId, quantity } : { materialId, quantity, lengthMm }
 }
 
 /**
@@ -1032,7 +1049,8 @@ function cutPanel(panel: CustomPanelSpec): Panel {
 /**
  * spec → panels + hardware. The panels are the spec's own, with their boxes
  * derived; then every drawer's front and box parts. The hardware is the
- * spec's list verbatim, then the drawers' slide pairs and handles.
+ * spec's list verbatim, then what belongs to a panel (the hinges and handle of
+ * a door, gone when that door goes), then the drawers' slide pairs and handles.
  */
 export function generateCustomPiece(spec: CustomPieceSpec): CabinetBuild {
   const errors = validateCustomPieceSpec(spec)
@@ -1059,9 +1077,8 @@ export function generateCustomPiece(spec: CustomPieceSpec): CabinetBuild {
   return {
     panels,
     hardware: [
-      ...spec.hardware.map(({ materialId, quantity, lengthMm }) =>
-        lengthMm === null ? { materialId, quantity } : { materialId, quantity, lengthMm }
-      ),
+      ...spec.hardware.map(hardwareItemOf),
+      ...spec.panels.flatMap((panel) => panel.hardware.map(hardwareItemOf)),
       ...mergeHardware(drawerHardware)
     ],
     boundingSizeMm: { x: spec.widthMm, y: spec.heightMm, z: frontMostZ }
@@ -1161,6 +1178,7 @@ function carcassPanel(
     edgeBanding: bandOf(['length-1']),
     grain: 'length',
     hinge: null,
+    hardware: [],
     orientation,
     originMm
   }
@@ -1329,6 +1347,7 @@ function presetPanel(
         edgeBanding: null,
         grain: 'length',
         hinge: null,
+        hardware: [],
         orientation: 'xy',
         originMm: { x: t - overlap, y: t - overlap, z: BACK_RECESS_MM }
       }
@@ -1391,6 +1410,7 @@ function presetPanel(
         edgeBanding: bandOf(['length-1', 'length-2', 'width-1', 'width-2']),
         grain: 'length',
         hinge: null,
+        hardware: [],
         orientation: 'xy',
         originMm: { x: left, y: reveal, z: d }
       }
