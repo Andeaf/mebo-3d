@@ -3,6 +3,7 @@ import { quoteOutcome } from '@core/customerQuote/outcome'
 import type { ProjectQuote } from '@core/customerQuote/types'
 import { newVersion } from '@core/customerQuote/versions'
 import { compartmentPieceOf, designFootprintSize, generateCabinet, type CabinetDesign } from '@core/design'
+import type { PriceDatabase } from '@core/materials'
 import type { QuoteDocument } from '@core/quoteDocument/types'
 import { effectiveFrontMaterialId, type PlacedCabinet, type SceneDesign } from '@core/scene'
 import { designOf, FILLED_SETTINGS, kitchenQuote, kitchenScene, QUOTE_PRICES, TEST_NAMES } from './quoteFixtures'
@@ -74,14 +75,24 @@ export function openPieceScene(): SceneDesign {
 
 interface Sample {
   readonly scene?: SceneDesign
+  readonly prices?: PriceDatabase
   readonly quote?: Partial<ProjectQuote>
   readonly document?: Partial<QuoteDocument>
   readonly version?: Partial<QuoteDocument['quote']>
 }
 
-export function sampleDocument({ scene = kitchenScene(), quote = {}, document = {}, version = {} }: Sample = {}): QuoteDocument {
+export const EXAMPLE_PRICES: PriceDatabase = {
+  ...QUOTE_PRICES,
+  materials: QUOTE_PRICES.materials.map((material) => ({
+    ...material,
+    name: `${material.name} (voorbeeldprijs)`,
+    example: true
+  }))
+}
+
+export function sampleDocument({ scene = kitchenScene(), prices = QUOTE_PRICES, quote = {}, document = {}, version = {} }: Sample = {}): QuoteDocument {
   const whole = { ...kitchenQuote(), title: 'Keuken voor het voorbeeldhuis', ...quote }
-  const { customer } = quoteOutcome(scene, QUOTE_PRICES, whole, FILLED_SETTINGS, TEST_NAMES)
+  const { customer } = quoteOutcome(scene, prices, whole, FILLED_SETTINGS, TEST_NAMES)
   if (customer === null) {
     throw new Error('no quote')
   }

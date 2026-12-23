@@ -146,6 +146,11 @@ describe('the front view', () => {
     }
   })
 
+  it('draws every wall at the same scale', () => {
+    const scales = viewsOf(bigKitchenScene()).flatMap(({ widths }) => widths.map(({ mm, from, to }) => (to - from) / mm))
+    expect(Math.max(...scales) - Math.min(...scales)).toBeLessThan(1e-9)
+  })
+
   it('gives free-standing cabinets behind each other their own view', () => {
     const views = viewsOf(freeStandingScene())
     expect(views).toHaveLength(2)

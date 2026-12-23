@@ -168,7 +168,7 @@ function viewsHtml(views: readonly FrontView[], { scene }: QuoteDocument, words:
 function pictureHtml({ picture }: QuoteDocument, views: number): string {
   return picture === ''
     ? ''
-    : `<img class="picture" style="width:${views > 1 ? 124 : 132}mm" src="${escapeHtml(picture)}" alt="">`
+    : `<img class="picture" style="width:${views > 2 ? 104 : views > 1 ? 124 : 132}mm" src="${escapeHtml(picture)}" alt="">`
 }
 
 function sizeHtml(size: string): string {

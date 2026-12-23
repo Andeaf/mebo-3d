@@ -4,6 +4,7 @@ import { euros, longDate, percentage, quoteHtml } from '@core/quoteDocument/html
 import type { QuoteDocument } from '@core/quoteDocument/types'
 import {
   bigKitchenScene,
+  EXAMPLE_PRICES,
   freeStandingScene,
   materialIdsOf,
   openPieceScene,
@@ -95,9 +96,10 @@ describe('the page of the quote', () => {
     ['the kitchen', sampleDocument()],
     ['thirty cabinets', sampleDocument({ scene: bigKitchenScene() })],
     ['a wardrobe', sampleDocument({ scene: openPieceScene() })],
-    ['a concept', sampleDocument({ version: { concept: true } })]
+    ['a concept on example prices', sampleDocument({ prices: EXAMPLE_PRICES, version: { concept: true } })]
   ])('names no material id, no cabinet id and no example price: %s', (_name, document) => {
     const text = htmlOf(document)
+    expect(text).toContain('Front saliegroen 18 mm</td>')
     for (const id of [...materialIdsOf(document.scene), ...document.scene.cabinets.map(({ id }) => id)]) {
       expect(text).not.toMatch(new RegExp(`${id}(?![0-9])`))
     }
@@ -197,6 +199,15 @@ describe('long and strange content', () => {
     expect(bodyOf(html)).toContain(name)
     expect(html.slice(0, html.indexOf('<body>'))).not.toContain('M'.repeat(60))
     expect(html).toContain('overflow-wrap: anywhere')
+  })
+})
+
+describe('a very wide logo', () => {
+  it('stays within its place at the top', () => {
+    const base = sampleDocument()
+    const html = htmlOf({ ...base, company: { ...base.company, logo: PIXEL } })
+    expect(html).toMatch(/\.logo \{[^}]*max-width: 80mm; max-height: 22mm;/)
+    expect(html).not.toMatch(/<img class="logo"[^>]*(?:width|height)=/)
   })
 })
 

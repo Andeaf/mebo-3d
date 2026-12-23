@@ -284,33 +284,52 @@ function numberMarks(spots: readonly { readonly number: number; readonly rect: R
   return placed
 }
 
-function layOut(
-  scene: SceneDesign,
-  { group, cabinets }: CabinetGroup,
-  numberOfLine: ReadonlyMap<string, number>,
-  { maxWidth, maxHeight }: Paper
-): FrontView {
+interface Measured extends CabinetGroup {
+  readonly drawn: readonly DrawnCabinet[]
+  readonly rows: readonly SpacePart[]
+  readonly left: number
+  readonly right: number
+  readonly top: number
+}
+
+function measure(scene: SceneDesign, { group, cabinets }: CabinetGroup): Measured {
   const drawn = cabinets.map((placed) => drawnCabinet(scene, placed))
   const rows = rowParts(scene, cabinets)
+  const all = [...drawn.map(({ area }) => area), ...rows]
+  return {
+    group,
+    cabinets,
+    drawn,
+    rows,
+    left: Math.min(...all.map((part) => part.left)),
+    right: Math.max(...all.map((part) => part.right)),
+    top: Math.max(...all.map((part) => part.top))
+  }
+}
+
+function fittingScale({ drawn, left, right, top }: Measured, { maxWidth, maxHeight }: Paper): number {
+  const above = drawn.some(({ hangs }) => hangs) ? LINE_GAP + TEXT_ROW + 1 : 1
+  const below = LINE_GAP + TOTAL_GAP + 2 * TEXT_ROW + 1
+  return Math.min(
+    LARGEST_SCALE,
+    (maxWidth - HEIGHT_COLUMN - SIDE) / (right - left),
+    (maxHeight - above - below) / top
+  )
+}
+
+function layOut(
+  scene: SceneDesign,
+  { group, cabinets, drawn, rows, left, right, top }: Measured,
+  numberOfLine: ReadonlyMap<string, number>,
+  scale: number
+): FrontView {
   const areas = drawn.map(({ area }) => area)
-  const all = [...areas, ...rows]
   const own: SpaceRect = {
     left: Math.min(...areas.map(({ left }) => left)),
     right: Math.max(...areas.map(({ right }) => right)),
     bottom: 0,
     top: Math.max(...areas.map(({ top }) => top))
   }
-  const left = Math.min(...all.map((part) => part.left))
-  const right = Math.max(...all.map((part) => part.right))
-  const top = Math.max(...all.map((part) => part.top))
-  const someHang = drawn.some(({ hangs }) => hangs)
-  const above = someHang ? LINE_GAP + TEXT_ROW + 1 : 1
-  const below = LINE_GAP + TOTAL_GAP + 2 * TEXT_ROW + 1
-  const scale = Math.min(
-    LARGEST_SCALE,
-    (maxWidth - HEIGHT_COLUMN - SIDE) / (right - left),
-    (maxHeight - above - below) / top
-  )
   const across = (mm: number): number => HEIGHT_COLUMN + (mm - left) * scale
   const labelsOf = (hangs: boolean): readonly RowedLabel[] =>
     inRows(
@@ -339,7 +358,7 @@ function layOut(
   return {
     group,
     width: across(right) + SIDE,
-    height: drawn.length === 1 && !someHang ? totalLine : totalLine + TEXT_ROW + 1,
+    height: drawn.length === 1 && lower.length > 0 ? totalLine : totalLine + TEXT_ROW + 1,
     floor,
     parts: [...rows, ...drawn.flatMap(({ parts }) => parts)].map(drawnPart),
     numbers: numberMarks(
@@ -385,5 +404,8 @@ export function frontViews(
 ): readonly FrontView[] {
   const numberOfLine = new Map(lines.map(({ key }, index) => [key, index + 1]))
   const groups = quoteGroups(scene).flatMap((group) => onePlaneEach(scene, group))
-  return groups.map((group) => layOut(scene, group, numberOfLine, paperFor(groups.length)))
+  const measured = groups.map((group) => measure(scene, group))
+  const paper = paperFor(groups.length)
+  const scale = Math.min(...measured.map((view) => fittingScale(view, paper)))
+  return measured.map((view) => layOut(scene, view, numberOfLine, scale))
 }
