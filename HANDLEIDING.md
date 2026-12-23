@@ -186,6 +186,22 @@ verdelen kan daarna niet meer. Met **Ctrl+Z** draai je het terug.
 Het beslag van een deur staat daarna bij die deur. Verwijder je de deur, dan
 verdwijnen haar scharnieren en greep ook uit de lijst en de prijs.
 
+### Andere maatwerkstukken
+
+Klik je op **Klaar**, dan komt het stuk ook in de lijst **Andere
+maatwerkstukken**. Die knop staat onder de vier beginstukken. De lijst geldt
+voor alle projecten op deze computer. Een leeg stuk of een beginstuk waaraan
+je niets veranderd hebt, komt er niet in.
+
+- **Klik op een stuk** om een kopie in je project te plaatsen. Verander je de
+  kopie, dan blijft het stuk in de lijst zoals het was. Met **Klaar** komt de
+  veranderde kopie er als nieuw stuk bij.
+- Open je het eerste stuk zelf weer en verander je het, dan verandert het in
+  de lijst mee.
+- **Hernoemen** en **Verwijderen** gelden alleen voor de lijst, niet voor je
+  projecten. Per ongeluk verwijderd? Klik in de melding op **Ongedaan
+  maken**.
+
 ### Paneel voor paneel
 
 Wil je zelf elk paneel plaatsen, kies dan **Maatwerkstuk → Meer → Paneel voor
