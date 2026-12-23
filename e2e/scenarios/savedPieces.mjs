@@ -226,7 +226,10 @@ export async function savedPieceSavedWhileClosing(world) {
   await startWith(session, 'Kledingkast')
   await setWide(session, 'compartment-widthMm', 1700)
   await session.answer('message', 1)
-  await Promise.all([done(session), session.closeWindow()])
+  await session.page.evaluate(() => {
+    ;[...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Klaar').click()
+  })
+  await session.closeWindow()
   await expectExit(session)
   await named(world, ['Kledingkast'])
 }
@@ -270,7 +273,7 @@ export async function savedPieceTroubles(world) {
 }
 
 export async function savedPieceUnknownMaterial(world) {
-  seed(world, [{ name: 'Oud', design: bookcase('Oud', 1000, 2000, 3, 'oak-that-left'), frontMaterialId: 'front-that-left' }])
+  seed(world, [{ name: 'Oud', design: bookcase('Oud', 1000, 2000, 4, 'oak-that-left'), frontMaterialId: 'front-that-left' }])
   const session = await world.open()
   await openList(session)
   await place(session, 'Oud')
