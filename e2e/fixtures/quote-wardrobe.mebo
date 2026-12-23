@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "projectName": "Kledingkast",
+    "createdAt": "2026-12-23T10:00:00.000Z",
+    "modifiedAt": "2026-12-23T10:00:00.000Z",
+    "appVersion": "0.15.0"
+  },
+  "scene": {
+    "room": {
+      "widthMm": 4000,
+      "lengthMm": 3000,
+      "wallHeightMm": 2600
+    },
+    "worktop": {
+      "enabled": true,
+      "materialId": "worktop-hpl-38",
+      "frontOverhangMm": 30
+    },
+    "frontMaterialId": "melamine-white-18",
+    "plinth": {
+      "heightMm": 100,
+      "materialId": "plinth-dark-18"
+    },
+    "cabinets": [
+      {
+        "id": "cab-1",
+        "design": {
+          "kind": "compartment-piece",
+          "spec": {
+            "name": "Wardrobe",
+            "widthMm": 1800,
+            "heightMm": 2400,
+            "depthMm": 600,
+            "mountingHeightMm": 0,
+            "onPlinth": false,
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge",
+            "frontGrain": "vertical",
+            "root": {
+              "id": "c-1",
+              "direction": "columns",
+              "parts": [
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-2",
+                    "content": {
+                      "type": "shelves",
+                      "count": 4
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "left"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-3",
+                    "content": {
+                      "type": "rail"
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "left"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-4",
+                    "content": {
+                      "type": "drawers",
+                      "count": 4
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "right"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "doors": []
+            }
+          }
+        },
+        "positionX": 0,
+        "positionZ": -1200,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": "piece-1"
+      }
+    ]
+  },
+  "quote": {
+    "customer": {
+      "name": "Testklant",
+      "address": "Teststraat 2",
+      "email": "klant@voorbeeld.example"
+    },
+    "number": null,
+    "date": null,
+    "title": "",
+    "note": "",
+    "installation": {
+      "type": "hours",
+      "hundredths": 400
+    },
+    "extras": [],
+    "suppliedAppliances": [],
+    "presentation": "per-line",
+    "editing": true,
+    "versions": []
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "projectName": "Alles",
+    "createdAt": "2026-12-23T10:00:00.000Z",
+    "modifiedAt": "2026-12-23T10:00:00.000Z",
+    "appVersion": "0.15.0"
+  },
+  "scene": {
+    "room": {
+      "widthMm": 6000,
+      "lengthMm": 4000,
+      "wallHeightMm": 2600
+    },
+    "worktop": {
+      "enabled": true,
+      "materialId": "worktop-hpl-38",
+      "frontOverhangMm": 30
+    },
+    "frontMaterialId": "front-sage-18",
+    "plinth": {
+      "heightMm": 100,
+      "materialId": "plinth-dark-18"
+    },
+    "cabinets": [
+      {
+        "id": "cab-1",
+        "design": {
+          "kind": "drawer-cabinet",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 720,
+            "depthMm": 560,
+            "drawerCount": 3,
+            "shallowDrawerCount": 0,
+            "shallowFrontHeightMm": 150,
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": -1700,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-2",
+        "design": {
+          "kind": "sink-cabinet",
+          "params": {
+            "widthMm": 800,
+            "heightMm": 720,
+            "depthMm": 560,
+            "doorCount": 2,
+            "doorHinge": "left",
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": -1000,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-3",
+        "design": {
+          "kind": "dishwasher-space",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 720,
+            "depthMm": 560,
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": -300,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-4",
+        "design": {
+          "kind": "base-cabinet",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 720,
+            "depthMm": 560,
+            "shelfCount": 1,
+            "doorCount": 2,
+            "doorHinge": "left",
+            "topConstruction": "stretchers",
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": 300,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-5",
+        "design": {
+          "kind": "wall-cabinet",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 720,
+            "depthMm": 320,
+            "mountingHeightMm": 1480,
+            "shelfCount": 2,
+            "doorCount": 2,
+            "doorHinge": "left",
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": -1700,
+        "positionZ": -1840,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-6",
+        "design": {
+          "kind": "oven-hob-cabinet",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 720,
+            "depthMm": 560,
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": 900,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-7",
+        "design": {
+          "kind": "fridge-column",
+          "params": {
+            "widthMm": 600,
+            "heightMm": 2100,
+            "depthMm": 560,
+            "doorHinge": "left",
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge"
+          }
+        },
+        "positionX": 1500,
+        "positionZ": -1720,
+        "rotationDeg": 0,
+        "frontMaterialId": null,
+        "pieceId": null
+      },
+      {
+        "id": "cab-8",
+        "design": {
+          "kind": "compartment-piece",
+          "spec": {
+            "name": "Wardrobe",
+            "widthMm": 1800,
+            "heightMm": 2400,
+            "depthMm": 600,
+            "mountingHeightMm": 0,
+            "onPlinth": false,
+            "carcassMaterialId": "melamine-white-18",
+            "backMaterialId": "hdf-back-3",
+            "edgeBandMaterialId": "abs-edge",
+            "frontGrain": "vertical",
+            "root": {
+              "id": "c-1",
+              "direction": "columns",
+              "parts": [
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-2",
+                    "content": {
+                      "type": "shelves",
+                      "count": 4
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "left"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-3",
+                    "content": {
+                      "type": "rail"
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "left"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "size": "equal",
+                  "content": {
+                    "id": "c-4",
+                    "content": {
+                      "type": "drawers",
+                      "count": 4
+                    },
+                    "doors": [
+                      {
+                        "from": 0,
+                        "to": 0,
+                        "leaves": 1,
+                        "hinge": "right"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "doors": []
+            }
+          }
+        },
+        "positionX": 0,
+        "positionZ": 1700,
+        "rotationDeg": 180,
+        "frontMaterialId": null,
+        "pieceId": "piece-1"
+      }
+    ]
+  },
+  "quote": {
+    "customer": {
+      "name": "Testklant",
+      "address": "Teststraat 2",
+      "email": "klant@voorbeeld.example"
+    },
+    "number": null,
+    "date": null,
+    "title": "",
+    "note": "",
+    "installation": {
+      "type": "hours",
+      "hundredths": 675
+    },
+    "extras": [
+      {
+        "id": "extra-1",
+        "description": "Vaatwasser",
+        "cents": 47319,
+        "withMarkup": true
+      },
+      {
+        "id": "extra-2",
+        "description": "Ledverlichting",
+        "cents": 12345,
+        "withMarkup": false
+      }
+    ],
+    "suppliedAppliances": [
+      "dishwasher"
+    ],
+    "presentation": "per-line",
+    "editing": true,
+    "versions": []
+  }
+}
