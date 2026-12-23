@@ -11,7 +11,7 @@ tool its staff use to lay out a kitchen, build one-off pieces panel by panel
 and quote the material cost — without a CAD licence and without a
 spreadsheet.
 
-**Status:** working internal tool, version 0.13.0, in active development.
+**Status:** working internal tool, version 0.14.0, in active development.
 Everything listed under [What it does](#what-it-does) is implemented, covered
 by unit tests and shipped in the Windows installer. The source is published
 **source-available** for reference and portfolio purposes (see

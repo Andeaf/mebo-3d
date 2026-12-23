@@ -6,7 +6,7 @@ wie het programma installeert en gebruikt.
 
 ## Installeren
 
-1. Je krijgt een bestand `Mebo-3D-Setup-0.13.0.exe`. Dubbelklik erop.
+1. Je krijgt een bestand `Mebo-3D-Setup-0.14.0.exe`. Dubbelklik erop.
 2. Windows toont waarschijnlijk een blauw scherm **"Windows heeft uw pc
    beschermd"** (SmartScreen) met "Onbekende uitgever". Dat komt doordat het
    programma nog niet digitaal ondertekend is, niet doordat er iets mis is.
@@ -18,8 +18,8 @@ wie het programma installeert en gebruikt.
    startmenu.
 
 Een nieuwere versie installeer je gewoon over de oude heen. Je recente
-projecten, je taalkeuze en je eigen prijslijst blijven bewaard — zie
-"Prijzen aanpassen".
+projecten, je taalkeuze, je bewaarde maatwerkstukken en je eigen prijslijst
+blijven staan — zie "Prijzen aanpassen".
 
 ## Het scherm
 
@@ -74,12 +74,16 @@ die er nog geen heeft, en wordt even breed.
   van de kastenlijst. Met het kruisje, **Esc** of nog eens **Meer** gaan ze
   weer dicht.
 
-Maak je een kast breder, dan schuiven de kasten rechts ervan op. Lukt dat
-niet, dan schuift de rij naar links. Past het helemaal niet, dan verandert
-er niets en komt er een melding. Helpt het om ruimte te maken in de rij, dan
-staat erbij hoeveel millimeter je tekortkomt. Maak je een
-kast smaller, dan sluit de rij weer aan. Na verwijderen blijft het gat
-open.
+Maak je een kast breder, dan schuiven eerst de kasten rechts ervan op. Is
+daar niet genoeg plek, dan schuift de rest naar links. Maak je hem smaller,
+dan blijft de linkerkant staan en sluiten de kasten rechts weer aan. Ga je
+terug naar de eerste breedte voordat je iets anders doet, dan staat de hele
+rij weer precies zoals eerst. Na verwijderen blijft het gat open.
+
+Past een breedte niet in de rij, dan verandert er niets en komt er een
+melding. Helpt het om ruimte te maken, dan staat erbij hoeveel millimeter je
+tekortkomt. Is er plek aan een andere wand, dan zet je de kast daar met één
+klik neer, meteen in de nieuwe breedte: **Zet hem daar**.
 
 **Onder Meer** staan, afhankelijk van de kast:
 
@@ -99,7 +103,12 @@ open.
 anders. **Esc** annuleert wat je typte. Een komma en een punt zijn hetzelfde
 (`600,5` en `600.5`) en `1.200` is 1200. Maten worden afgerond op hele
 millimeters. Is het geen getal of is het veld leeg, dan komt de oude waarde
-terug. Pijl omhoog en omlaag tellen 1 mm op of af.
+terug.
+
+**De pijltjes in een veld.** Eén klik telt 10 mm op of af, met **Shift**
+1 mm; bij aantallen telt een klik 1. Houd de knop ingedrukt om door te
+tellen; dat telt als één stap voor Ctrl+Z. Pijl omhoog en omlaag op het
+toetsenbord doen hetzelfde. De maat verandert meteen.
 
 **Slepen.** Sleep een kast met de muis. Schuif je hem in een rij voorbij het
 midden van zijn buurman, dan wisselen ze van plaats. Kasten klikken tegen
@@ -204,6 +213,8 @@ je niets veranderd hebt, komt er niet in.
 - **Hernoemen** en **Verwijderen** gelden alleen voor de lijst, niet voor je
   projecten. Per ongeluk verwijderd? Klik in de melding op **Ongedaan
   maken**.
+- De lijst staat in `saved-pieces.json`, in dezelfde map als je prijslijst.
+  Een update of herinstallatie laat hem staan.
 
 ### Paneel voor paneel
 
@@ -359,4 +370,5 @@ wordt bij de eerste start aangemaakt uit de prijslijst van de installer.
 
 Instellingen → Apps → Geïnstalleerde apps → **Mebo 3D** → Verwijderen (of
 `Uninstall Mebo 3D.exe` in de programmamap). Je projectbestanden, je
-prijslijst en de lijst met recente projecten blijven staan.
+prijslijst, je maatwerkstukken en de lijst met recente projecten blijven
+staan.

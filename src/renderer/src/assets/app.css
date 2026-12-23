@@ -383,6 +383,12 @@ p {
   cursor: pointer;
 }
 
+.field__slider:focus-visible {
+  position: relative;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
 .field__value {
   color: var(--muted);
   white-space: nowrap;
