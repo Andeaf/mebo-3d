@@ -15,9 +15,9 @@ import {
   isCarcassBoard,
   isEdgeBand,
   isFrontBoard,
-  shortMaterialName,
   type MaterialFilter
 } from '../panels/materialChoices'
+import { useMaterialNames } from '../panels/useMaterialNames'
 import { NumberInput } from '../panels/NumberInput'
 import { TextField } from '../panels/TextField'
 import { Choices } from './Choices'
@@ -38,10 +38,11 @@ interface MaterialFieldProps {
 
 function MaterialField({ id, labelKey, accepts, value, onChange, onDefault }: MaterialFieldProps): ReactElement {
   const t = useT()
+  const names = useMaterialNames()
   const priceDb = useAppStore((state) => state.priceDb)
   const offered = priceDb?.materials.filter(accepts) ?? []
   const nameOf = (material: Material): string =>
-    `${shortMaterialName(material)}${material.example === true ? ` (${t('finishes.example')})` : ''}`
+    `${names.short(material)}${names.isExample(material) ? ` (${t('finishes.example')})` : ''}`
   const known = priceDb === null || value === null ? undefined : findMaterial(priceDb, value)
   return (
     <div className="field">

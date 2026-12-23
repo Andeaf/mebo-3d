@@ -1,0 +1,276 @@
+.column:has(.quote-fields) {
+  width: 320px;
+}
+
+.quote-fields {
+  flex-shrink: 0;
+}
+
+.quote-fields__set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quote-fields__set:disabled .field__text,
+.quote-fields__set:disabled .checkbox {
+  color: var(--muted);
+}
+
+.quote-fields__set:disabled .field__text {
+  background: var(--soft);
+}
+
+.quote-fields__set:disabled .segmented__option[aria-pressed='true'] {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: var(--bg);
+}
+
+.quote-entry {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.quote-entry > .field__label {
+  overflow-wrap: anywhere;
+}
+
+.quote-entry .field__text {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.quote-entry__lines {
+  padding-block: 10px;
+  resize: vertical;
+}
+
+.quote-entry__amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.quote-entry__amount .field__text {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quote-extra__foot,
+.quote-removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quote-removed > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quote-sheet,
+.build-up {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 24px 24px;
+  overflow-y: auto;
+}
+
+.quote-sheet > * {
+  max-width: 980px;
+}
+
+.quote-sheet__text {
+  margin-top: 16px;
+  user-select: text;
+}
+
+.quote-sheet__result {
+  flex-shrink: 0;
+  padding: 0 0 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.price-stage > .quote-sheet__result {
+  padding: 12px 24px 0;
+}
+
+.quote-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.quote-sheet > .quote-notice:first-child {
+  margin-top: 0;
+}
+
+.quote-notice + .quote-lines {
+  margin-top: 16px;
+}
+
+.quote-notice__title {
+  font-weight: 600;
+}
+
+.quote-lines {
+  width: 100%;
+  background: var(--bg);
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  user-select: text;
+}
+
+.quote-lines th,
+.quote-lines td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.quote-lines th {
+  border-bottom: 1px solid var(--control-line);
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+
+.quote-lines td {
+  overflow-wrap: anywhere;
+}
+
+.quote-lines tbody tr + tr td,
+.quote-lines tfoot td {
+  border-top: 1px solid var(--line);
+}
+
+.quote-lines tfoot td {
+  font-weight: 600;
+}
+
+.quote-lines .quote-lines__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-lines td.quote-lines__amount {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.quote-lines--build-up {
+  font-size: 14px;
+}
+
+.quote-lines--build-up th,
+.quote-lines--build-up td {
+  padding: 6px;
+}
+
+.quote-totals {
+  margin: 16px 0 0 auto;
+  width: 320px;
+  padding-right: 10px;
+}
+
+.quote-totals > div,
+.build-up__summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.quote-totals dd,
+.build-up__summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-totals__last {
+  margin-top: 4px;
+  border-top: 1px solid var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.quote-versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-versions li {
+  display: flex;
+  gap: 16px;
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.quote-versions__number {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quote-versions__amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-preview {
+  flex: 1;
+  min-height: 0;
+  margin: 16px 24px 24px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.build-up__top {
+  max-width: 980px;
+}
+
+.build-up__summary {
+  width: 320px;
+  margin: 16px 0 0;
+}
+
+.build-up .breakdown {
+  padding: 0;
+  overflow: visible;
+}
+
+.build-up .breakdown > * {
+  max-width: 860px;
+  margin-inline: 0;
+}

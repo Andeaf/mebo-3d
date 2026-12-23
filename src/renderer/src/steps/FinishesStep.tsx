@@ -60,7 +60,7 @@ export function FinishesStep(): ReactElement {
   const worktop = useAppStore((state) => state.scene.worktop)
   const plinth = useAppStore((state) => state.scene.plinth)
   const hasExamples = useAppStore(
-    (state) => state.priceDb?.materials.some((material) => material.example === true) ?? false
+    (state) => !state.customerView && (state.priceDb?.materials.some((material) => material.example === true) ?? false)
   )
   const setProjectFront = useAppStore((state) => state.setProjectFront)
   const updateWorktop = useAppStore((state) => state.updateWorktop)

@@ -3,6 +3,7 @@ import { findMaterial } from '@core/materials'
 import { useAppStore } from '@state/store'
 import { useT, type TranslationKey } from '../i18n'
 import type { MaterialFilter } from './materialChoices'
+import { useMaterialNames } from './useMaterialNames'
 
 interface MaterialSelectProps {
   readonly id: string
@@ -20,7 +21,9 @@ interface MaterialSelectProps {
  */
 export function MaterialSelect({ id, labelKey, accepts, value, onChange }: MaterialSelectProps): ReactElement {
   const t = useT()
+  const names = useMaterialNames()
   const priceDb = useAppStore((state) => state.priceDb)
+  const current = priceDb === null ? undefined : findMaterial(priceDb, value)
   const options = priceDb?.materials.filter(accepts) ?? []
   const listed = options.some((material) => material.id === value)
 
@@ -37,11 +40,11 @@ export function MaterialSelect({ id, labelKey, accepts, value, onChange }: Mater
         onChange={(event) => onChange(event.target.value)}
       >
         {!listed && (
-          <option value={value}>{(priceDb === null ? undefined : findMaterial(priceDb, value))?.name ?? value}</option>
+          <option value={value}>{current === undefined ? value : names.full(current)}</option>
         )}
         {options.map((material) => (
           <option key={material.id} value={material.id}>
-            {material.name}
+            {names.full(material)}
           </option>
         ))}
       </select>

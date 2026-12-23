@@ -4,8 +4,9 @@ import type { MaterialCategory, PriceUnit } from '@core/materials'
 import type { QuoteLine } from '@core/pricing'
 import type { PlinthQuoteLine, SceneQuote, WorktopQuoteLine } from '@core/scenePricing'
 import { useAppStore } from '@state/store'
-import { formatEur, formatQuantity } from '../format'
+import { formatQuantity } from '../format'
 import { useT, type TranslationKey } from '../i18n'
+import { formatInternalEur } from '../internalMoney'
 import { useSharedSceneQuote } from '../shell/SceneQuoteContext'
 
 /** The cabinet material blocks; the worktop category has a block of its own (slabs + any worktop-material line). */
@@ -40,13 +41,13 @@ function QuoteLineRow({ line }: { line: QuoteLine }): ReactElement {
       <td>
         <span className="quote__description">{line.description}</span>
         <span className="quote__unit-price">
-          {formatEur(line.unitPriceEur)}/{unitLabel}
+          {formatInternalEur(line.unitPriceEur)}/{unitLabel}
         </span>
       </td>
       <td className="quote__qty">
         {formatQuantity(line.quantity)} {unitLabel}
       </td>
-      <td className="quote__amount">{formatEur(line.totalEur)}</td>
+      <td className="quote__amount">{formatInternalEur(line.totalEur)}</td>
     </tr>
   )
 }
@@ -73,7 +74,7 @@ function CategoryBlock({
       ))}
       <tr className="quote__subtotal-row">
         <td colSpan={2}>{t('price.subtotal')}</td>
-        <td className="quote__amount">{formatEur(quote.subtotalsEur[category])}</td>
+        <td className="quote__amount">{formatInternalEur(quote.subtotalsEur[category])}</td>
       </tr>
     </tbody>
   )
@@ -93,13 +94,13 @@ function SizedLineRow({
       <td>
         <span className="quote__description">{line.description}</span>
         <span className="quote__unit-price">
-          {size.map(Math.round).join(' × ')} {t('unit.mm')} · {formatEur(line.unitPriceEur)}/{unitLabel}
+          {size.map(Math.round).join(' × ')} {t('unit.mm')} · {formatInternalEur(line.unitPriceEur)}/{unitLabel}
         </span>
       </td>
       <td className="quote__qty">
         {formatQuantity(line.quantity)} {unitLabel}
       </td>
-      <td className="quote__amount">{formatEur(line.totalEur)}</td>
+      <td className="quote__amount">{formatInternalEur(line.totalEur)}</td>
     </tr>
   )
 }
@@ -135,7 +136,7 @@ function WorktopBlock({
       ))}
       <tr className="quote__subtotal-row">
         <td colSpan={2}>{t('price.subtotal')}</td>
-        <td className="quote__amount">{formatEur(quote.subtotalsEur.worktop)}</td>
+        <td className="quote__amount">{formatInternalEur(quote.subtotalsEur.worktop)}</td>
       </tr>
     </tbody>
   )
@@ -159,7 +160,7 @@ function PlinthBlock({
       ))}
       <tr className="quote__subtotal-row">
         <td colSpan={2}>{t('price.subtotal')}</td>
-        <td className="quote__amount">{formatEur(subtotalEur)}</td>
+        <td className="quote__amount">{formatInternalEur(subtotalEur)}</td>
       </tr>
     </tbody>
   )
@@ -194,7 +195,7 @@ export function QuoteTable({
       {children}
       <div className="quote__total-row">
         <span>{t('price.total')}</span>
-        <span className="quote__total-amount">{formatEur(quote.totalEur)}</span>
+        <span className="quote__total-amount">{formatInternalEur(quote.totalEur)}</span>
       </div>
       {quote.missingMaterialIds.length > 0 && (
         <p className="error">
@@ -239,7 +240,7 @@ function CabinetList({ sceneQuote }: { sceneQuote: SceneQuote }): ReactElement |
             <span className="cabinet-list__width">
               {designFootprintSize(placed.design).widthMm} {t('unit.mm')}
             </span>
-            <span className="cabinet-list__total">{formatEur(entry.quote.totalEur)}</span>
+            <span className="cabinet-list__total">{formatInternalEur(entry.quote.totalEur)}</span>
           </button>
         )
       })}

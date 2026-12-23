@@ -3,6 +3,7 @@ import { hardwareRowKey, CUSTOM_PIECE_LIMITS, type CustomHardwareRow } from '@co
 import { useAppStore } from '@state/store'
 import { useT, type TranslationKey } from '../i18n'
 import { NumberInput } from '../panels/NumberInput'
+import { useMaterialNames } from '../panels/useMaterialNames'
 import { shownMm } from './shownMm'
 
 interface HardwareFieldsProps {
@@ -20,6 +21,7 @@ interface HardwareFieldsProps {
  */
 export function HardwareFields({ titleKey = 'hardware.title', hardware, onChange }: HardwareFieldsProps): ReactElement {
   const t = useT()
+  const names = useMaterialNames()
   const priceDb = useAppStore((state) => state.priceDb)
   const options = priceDb?.materials.filter((material) => material.category === 'hardware') ?? []
   const listed = new Set(hardware.map((item) => item.materialId))
@@ -67,7 +69,7 @@ export function HardwareFields({ titleKey = 'hardware.title', hardware, onChange
                   value={material.id}
                   disabled={material.id !== item.materialId && listed.has(material.id)}
                 >
-                  {material.name}
+                  {names.full(material)}
                 </option>
               ))}
             </select>
