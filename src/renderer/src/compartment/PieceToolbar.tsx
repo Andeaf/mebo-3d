@@ -19,13 +19,14 @@ export function PieceToolbar({ spec }: { readonly spec: CompartmentPieceSpec }):
       <h2 className="piece-bar__name" title={name}>
         {name}
       </h2>
-      <div className="segmented" role="group" aria-label={t('compartment.view')}>
+      <div className="segmented piece-bar__views" role="group" aria-label={t('compartment.view')}>
         {VIEWS.map((view) => (
           <button
             key={view}
             type="button"
             className="segmented__option"
             aria-pressed={pieceView === view}
+            title={t(`pieceView.${view}`)}
             onClick={() => setPieceView(view)}
           >
             {t(`compartment.view.${view}`)}

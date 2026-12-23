@@ -3,15 +3,18 @@ import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { MOUSE, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
-import { placedCabinetRect, placedVerticalInterval } from '@core/footprint'
+import { isCompartmentPieceDesign } from '@core/design'
 import type { RoomDesign } from '@core/room'
 import { findPlacedCabinet } from '@core/scene'
 import { useAppStore, type ViewMode } from '@state/store'
 import {
   lookDirection,
+  obliqueDirection,
   orthographicFrame,
   perspectiveFrame,
+  pieceBounds,
   sceneBounds,
+  showsDepth,
   wallNormal,
   wallSegment,
   type BoundsMm,
@@ -27,7 +30,8 @@ const INSETS: Readonly<Record<ViewMode, Insets>> = {
   front: { top: 72, bottom: 156, side: 32 },
   top: { top: 72, bottom: 96, side: 32 }
 }
-const PIECE_INSETS: Insets = { top: 70, bottom: 110, side: 110 }
+const PANEL_PIECE_INSETS: Insets = { top: 70, bottom: 110, side: 110 }
+const DIVIDED_PIECE_INSETS: Insets = { top: 100, bottom: 40, side: 60 }
 const PAN_WITH_LEFT = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
 const ORBIT_WITH_LEFT = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
 
@@ -130,19 +134,19 @@ function frameView(view: ViewMode, rig: Rig, size: ViewSize, shown: Shown): void
   camera.updateProjectionMatrix()
 }
 
-function framePiece(id: string, { camera, target }: Rig, size: ViewSize): void {
+function framePiece(id: string, { camera, target }: Rig, size: ViewSize, turnToFront: boolean): void {
   const { scene } = useAppStore.getState()
   const placed = findPlacedCabinet(scene, id)
   if (placed === undefined) {
     return
   }
-  const { bottomMm, topMm } = placedVerticalInterval(placed, scene.plinth.heightMm)
+  const current = camera.position.clone().sub(target)
   const frame = perspectiveFrame(
-    { ...placedCabinetRect(placed), minY: bottomMm, maxY: topMm },
-    camera.position.clone().sub(target),
+    pieceBounds(placed, scene.plinth.heightMm),
+    !turnToFront && showsDepth(placed, current) ? current : obliqueDirection(scene, placed, current),
     FOV_DEG,
     size,
-    PIECE_INSETS
+    isCompartmentPieceDesign(placed.design) ? DIVIDED_PIECE_INSETS : PANEL_PIECE_INSETS
   )
   camera.position.copy(frame.position)
   target.copy(frame.target)
@@ -154,6 +158,7 @@ interface Seen {
   readonly nonce: number
   readonly editingId: string | null
   readonly pieceKey: string
+  readonly rotationDeg: number | null
 }
 
 export function CameraRig({
@@ -168,15 +173,11 @@ export function CameraRig({
   const editingId = useAppStore((state) => state.editor.editingPieceId)
   const pieceKey = useAppStore((state) => {
     const piece = editingId === null ? undefined : findPlacedCabinet(state.scene, editingId)
-    return piece === undefined
-      ? ''
-      : [
-          piece.positionX,
-          piece.positionZ,
-          piece.rotationDeg,
-          placedVerticalInterval(piece, state.scene.plinth.heightMm).bottomMm
-        ].join('|')
+    return piece === undefined ? '' : Object.values(pieceBounds(piece, state.scene.plinth.heightMm)).join('|')
   })
+  const rotationDeg = useAppStore((state) =>
+    editingId === null ? null : (findPlacedCabinet(state.scene, editingId)?.rotationDeg ?? null)
+  )
   const set = useThree((state) => state.set)
   const invalidate = useThree((state) => state.invalidate)
   const width = useThree((state) => state.size.width)
@@ -186,6 +187,7 @@ export function CameraRig({
   const seen = useRef<Seen | null>(null)
   const framed = useRef<Pose | null>(null)
   const shown = useRef<Shown | null>(null)
+  const pieceFramed = useRef<Pose | null>(null)
   const beforeEdit = useRef<{ readonly pose: Pose; readonly untouched: boolean } | null>(null)
 
   useLayoutEffect(() => {
@@ -199,7 +201,7 @@ export function CameraRig({
     }
     const size = { width, height }
     const before = seen.current
-    const now: Seen = { view, frontWall, nonce, editingId, pieceKey }
+    const now: Seen = { view, frontWall, nonce, editingId, pieceKey, rotationDeg }
     seen.current = now
     controls.target = rig.target
     fitShape(rig.camera, size)
@@ -217,8 +219,10 @@ export function CameraRig({
         }
         beforeEdit.current = { pose: poseOf(rig), untouched: atPose(rig, framed.current) }
       }
-      if (before?.editingId !== editingId || before.pieceKey !== pieceKey) {
-        framePiece(editingId, rig, size)
+      const turned = before?.editingId !== editingId || before.rotationDeg !== rotationDeg
+      if (turned || before.pieceKey !== pieceKey || atPose(rig, pieceFramed.current)) {
+        framePiece(editingId, rig, size, turned)
+        pieceFramed.current = poseOf(rig)
       }
     } else if (!fresh && before.editingId !== null && beforeEdit.current !== null) {
       applyPose(rigs['3d'], beforeEdit.current.pose)
@@ -247,6 +251,7 @@ export function CameraRig({
     nonce,
     editingId,
     pieceKey,
+    rotationDeg,
     width,
     height,
     room.widthMm,

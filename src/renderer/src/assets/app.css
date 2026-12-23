@@ -191,6 +191,31 @@ p {
   cursor: not-allowed;
 }
 
+.door-side__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.door-side__drawing {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.door-side__handle {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.door-side__leaf {
+  fill: currentcolor;
+  fill-opacity: 0.3;
+}
+
 .stepper {
   display: inline-flex;
   align-items: center;
@@ -678,6 +703,24 @@ p {
   min-width: 38px;
 }
 
+.bar .door-side {
+  flex-shrink: 0;
+}
+
+.bar .door-side__option {
+  flex-direction: column;
+  gap: 1px;
+  min-width: 52px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 13px;
+}
+
+.bar .door-side__drawing {
+  width: 30px;
+  height: 22px;
+}
+
 .bar__row > .button {
   flex-shrink: 0;
 }
@@ -721,6 +764,25 @@ p {
 
   .bar .button--disclosure {
     padding: 0 6px 0 10px;
+  }
+
+  .bar__row:has(.door-side) {
+    gap: 6px;
+  }
+
+  .bar__row:has(.door-side) > .bar__width,
+  .bar__row:has(.door-side) > .bar__choice {
+    gap: 4px;
+  }
+
+  .bar__row:has(.door-side) .field__number {
+    width: 80px;
+    padding-right: 34px;
+  }
+
+  .bar .door-side__option {
+    min-width: 48px;
+    padding: 0 3px;
   }
 
   .bar__name strong {

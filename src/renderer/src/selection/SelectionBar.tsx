@@ -8,16 +8,19 @@ import {
 import { DRAWER_CABINET_LIMITS } from '@core/catalog/drawerCabinet'
 import type { DesignOfKind } from '@core/catalog/registry'
 import {
+  designDoorHinge,
   designFootprintSize,
   designOwnName,
   designVerticalExtent,
-  designWidthLimits
+  designWidthLimits,
+  designWithDoorHinge
 } from '@core/design'
 import { SINK_DOOR_COUNTS } from '@core/catalog/sinkCabinet'
 import type { PlacedCabinet } from '@core/scene'
 import { buildForPlaced, useSelectedCabinet } from '@state/selectors'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
+import { DoorSide } from '../panels/DoorSide'
 import { NumberInput } from '../panels/NumberInput'
 import { Segmented } from '../panels/Segmented'
 import { ChevronIcon, DeleteIcon, DuplicateIcon } from '../shell/icons'
@@ -123,6 +126,14 @@ function DoorChoice<C extends DoorCount>({
         onChange={onChange}
       />
     </div>
+  )
+}
+
+function DoorSideChoice({ design }: { readonly design: CabinetDesign }): ReactElement | null {
+  const update = useAppStore((state) => state.updateSelectedDesign)
+  const hinge = designDoorHinge(design)
+  return hinge === null ? null : (
+    <DoorSide value={hinge} onChoose={(side) => update(designWithDoorHinge(design, side))} />
   )
 }
 
@@ -290,6 +301,7 @@ function Bar({ placed, more, setMore }: SelectionBarProps & { readonly placed: P
             />
           ))}
         <MainChoice design={design} />
+        <DoorSideChoice design={design} />
         <button
           type="button"
           className="button bar__action"

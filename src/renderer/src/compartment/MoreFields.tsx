@@ -1,9 +1,6 @@
 import type { ReactElement } from 'react'
-import { setHinge } from '@core/compartment/edit'
 import {
-  findCompartment,
   COMPARTMENT_PIECE_LIMITS,
-  HINGE_SIDES,
   MAX_NAME_LENGTH,
   type CompartmentPieceSpec
 } from '@core/compartment/spec'
@@ -23,7 +20,6 @@ import {
 } from '../panels/materialChoices'
 import { NumberInput } from '../panels/NumberInput'
 import { TextField } from '../panels/TextField'
-import { hingeOf } from './offers'
 import { Choices } from './Choices'
 import { ConvertDialog } from './ConvertDialog'
 import { filled } from './problemText'
@@ -79,32 +75,6 @@ interface MoreFieldsProps {
   readonly spec: CompartmentPieceSpec
   readonly asking: boolean
   readonly setAsking: (asking: boolean) => void
-}
-
-function HingeFields({ spec }: { readonly spec: CompartmentPieceSpec }): ReactElement {
-  const t = useT()
-  const selected = useAppStore((state) => state.editor.selectedCompartmentIds)
-  const editPiece = useAppStore((state) => state.editPiece)
-  const ids = selected.filter((id) => findCompartment(spec.root, id) !== null)
-  const hinge = hingeOf(spec.root, ids)
-  return (
-    <div>
-      <div className="part-panel__row">
-        <span className="part-panel__name">{t('compartment.hinge')}</span>
-        <Choices
-          label={t('compartment.hinge')}
-          choices={HINGE_SIDES.map((side) => ({
-            value: side,
-            label: t(`compartment.hinge.${side}`),
-            ...(hinge === 'none' ? { disabledReason: t('compartment.hinge.none') } : {})
-          }))}
-          value={hinge === 'none' ? null : hinge}
-          onChoose={(side) => editPiece({ spec: setHinge(spec, ids, side), selectedIds: selected })}
-        />
-      </div>
-      {hinge === 'none' && <p className="field__hint">{t('compartment.hinge.none')}</p>}
-    </div>
-  )
 }
 
 function StandingFields({ spec }: { readonly spec: CompartmentPieceSpec }): ReactElement {
@@ -167,7 +137,6 @@ export function MoreFields({ placed, spec, asking, setAsking }: MoreFieldsProps)
     updateSelectedDesign(compartmentPieceOf({ ...spec, ...patch }))
   return (
     <div id="compartment-more" className="part-panel__options">
-      <HingeFields spec={spec} />
       <div>
         <p className="part-panel__label">{t('compartment.grain')}</p>
         <Choices
