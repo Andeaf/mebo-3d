@@ -741,8 +741,30 @@ p {
   color: var(--muted);
 }
 
+@container (max-width: 1180px) {
+  .bar__row:has(.door-side) .bar__action-text {
+    display: none;
+  }
+}
+
 @container (max-width: 1080px) {
   .bar__action-text {
+    display: none;
+  }
+}
+
+@container (max-width: 970px) {
+  .bar__row:has(.door-side) {
+    gap: 8px;
+  }
+
+  .bar__row:has(.door-side) .bar__name strong {
+    max-width: 110px;
+    line-height: 1.2;
+    -webkit-line-clamp: 2;
+  }
+
+  .bar__row:has(.door-side) .bar__name span {
     display: none;
   }
 }

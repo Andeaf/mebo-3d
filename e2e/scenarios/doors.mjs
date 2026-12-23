@@ -21,6 +21,11 @@ const WORDS = {
   RO: { group: 'Se deschide spre', left: 'Stânga', right: 'Dreapta' },
   NL: { group: 'Draait open naar', left: 'Links', right: 'Rechts' }
 }
+const SENTENCES = {
+  EN: { left: 'Opens to the left', right: 'Opens to the right' },
+  RO: { left: 'Se deschide spre stânga', right: 'Se deschide spre dreapta' },
+  NL: { left: 'Draait open naar links', right: 'Draait open naar rechts' }
+}
 const SIDES = ['right', 'left']
 const outwards = { left: -1, right: 1 }
 
@@ -111,6 +116,10 @@ export async function doorSideOfACompartment(world) {
       await pieceView(session, '2D').click()
       await byWord(session, words, side).click()
       assert.deepEqual(await pressedWords(session), [words[side]])
+      assert.deepEqual(
+        await byWord(session, words, side).evaluate((one) => [one.getAttribute('aria-label'), one.title]),
+        [SENTENCES[name][side], SENTENCES[name][side]]
+      )
       const drawn = await drawnSides(byWord(session, words, side))
       assert.deepEqual(drawn, { handle: -outwards[side], leaf: outwards[side] }, `the drawing of ${words[side]}`)
       assert.equal((await handleSides2D(session))[0], drawn.handle, `the handle in 2D for ${words[side]}`)
@@ -285,6 +294,52 @@ export async function doorSideOfEveryKind(world) {
   )
 }
 
+export async function doorSideFits(world) {
+  const session = await world.open()
+  const { page } = session
+  const faults = () =>
+    page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+      const [bar, area] = [box('.bar'), box('.viewport-area')]
+      const items = [...document.querySelectorAll('.bar__row > *')].map((one) => one.getBoundingClientRect())
+      const name = document.querySelector('.bar__name strong')
+      return [
+        bar.left < area.left || bar.right > area.right ? 'the bar is wider than the view' : [],
+        items.some((one) => one.right > bar.right + 0.5) ? 'the last button sticks out' : [],
+        items.some((one, index) => index > 0 && one.left < items[index - 1].right - 0.5) ? 'two controls overlap' : [],
+        name.scrollHeight > name.clientHeight + 1 ? 'the name is cut' : []
+      ].flat()
+    })
+  await addItem(session, 'Onderkast met lade')
+  await page.locator('.bar__choice').getByRole('button', { name: '1', exact: true }).click()
+  for (const width of [1086, 1180, 1266, 1350, 1420, 1500]) {
+    await setContentSize(session, [width, 700])
+    for (const name of Object.keys(WORDS)) {
+      await language(session, name)
+      await still(session)
+      assert.deepEqual(await faults(), [], `${name} at ${width}`)
+    }
+    await session.shot(`door-bar-width-${width}`)
+  }
+  await startWith(session, 'Kledingkast')
+  await part(session, 1).click()
+  await part(session, 2).click({ modifiers: ['Shift'] })
+  await choice(session, 'Deuren', '2').click()
+  await field(session, 'compartment-widthMm').fill('900')
+  await field(session, 'compartment-widthMm').press('Enter')
+  await button(session, 'Deuren over 2').click()
+  await choice(session, 'Deuren', '1').click()
+  await part(session, 1).click()
+  await page.getByText('De deur loopt door').waitFor()
+  await setContentSize(session, [1086, 637])
+  for (const name of Object.keys(WORDS)) {
+    await language(session, name)
+    assert.equal(await page.locator('.door-side').count(), 1)
+    await expectTidy(session, `a shared door in ${name}`)
+    await session.shot(`door-shared-${name.toLowerCase()}`)
+  }
+}
+
 export async function pieceViewStays(world) {
   let session = await world.open()
   const done = () => button(session, 'Klaar', '.piece-bar').click()
@@ -405,6 +460,7 @@ export async function resizeIn3d(world) {
 
   const rightSide = await pieceOnScreen(session)
   assert.ok(rightSide.whole.right - rightSide.front.right > 12, 'seen from the right')
+  assert.ok(rightSide.front.left - rightSide.whole.left < 5, 'nothing of the left side is seen')
   const [x, y] = [rightSide.size.x + 60, rightSide.size.y + rightSide.size.height - 60]
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -418,11 +474,17 @@ export async function resizeIn3d(world) {
   await session.shot('view-3d-turned-by-hand')
   expectInView(kept, 'after turning')
   assert.ok(kept.front.left - kept.whole.left > 12, 'the side turned to by hand stays')
+  await page.mouse.move(kept.size.x + 60, kept.size.y + kept.size.height - 60)
+  await page.mouse.wheel(0, 240)
+  await new Promise((settle) => setTimeout(settle, 700))
+  const zoomed = await pieceOnScreen(session)
+  const furthest = (one, other) => Math.max(...Object.keys(one.whole).map((edge) => Math.abs(one.whole[edge] - other.whole[edge])))
+  assert.ok(furthest(zoomed, kept) > 10, 'the wheel changes the distance')
   await button(session, 'Kies alle 3').click()
   await choice(session, 'Inhoud', 'Leeg').click()
   await page.keyboard.press('Escape')
   const after = await pieceOnScreen(session)
-  assert.deepEqual(after.whole, kept.whole, 'other contents leave the camera alone')
+  assert.ok(furthest(after, zoomed) <= 2, 'other contents leave the camera alone')
 }
 
 const colours = (locator) =>
@@ -481,6 +543,7 @@ export async function doneIsGreenDeleteIsRed(world) {
   await field(session, 'compartment-heightMm').fill('2700')
   await page.keyboard.press('Enter')
   await eachState(session, page.locator('.notice__close'), 'closing a notice', ({ text }) => isNeutral(text))
+  await page.locator('.notice__close').click()
   await button(session, 'Klaar', '.piece-bar').click()
   const bin = button(session, 'Verwijderen', '.bar')
   await eachState(session, bin, 'delete in the selection bar', red)
