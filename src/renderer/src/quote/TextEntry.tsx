@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react'
+import { useT } from '../i18n'
 import { useDraft } from '../panels/useDraft'
+import { withValues } from './words'
 
 interface TextEntryProps {
   readonly id: string
@@ -11,6 +13,7 @@ interface TextEntryProps {
 }
 
 export function TextEntry({ id, label, value, maxLength, rows, onChange }: TextEntryProps): ReactElement {
+  const t = useT()
   const { inputProps } = useDraft(value, (text) => {
     const trimmed = text.trim()
     if (trimmed !== value) {
@@ -37,6 +40,11 @@ export function TextEntry({ id, label, value, maxLength, rows, onChange }: TextE
             }
           }}
         />
+      )}
+      {rows !== undefined && inputProps.value.length >= maxLength && (
+        <p className="quote-entry__full" role="status">
+          {withValues(t('quote.textFull'), { count: String(maxLength) })}
+        </p>
       )}
     </div>
   )

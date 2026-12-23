@@ -112,15 +112,15 @@ function cabinetFurniture(
       const subtotals = quotes.get(placed.id)?.subtotalsEur
       const footprint = designFootprintSize(placed.design)
       const { bottomMm, topMm } = designVerticalExtent(placed.design)
-      const fronts = generateCabinet(placed.design, effectiveFrontMaterialId(scene, placed)).panels.filter(({ role }) =>
-        FRONT_ROLES.includes(role)
-      )
+      const { panels } = generateCabinet(placed.design, effectiveFrontMaterialId(scene, placed))
+      const fronts = panels.filter(({ role }) => FRONT_ROLES.includes(role))
+      const onlyFronts = panels.length > 0 && fronts.length === panels.length
       return {
         key: placed.id,
         kind: 'cabinet',
         cabinetId: placed.id,
         name: quoteNameOf(placed, names),
-        size: sizeText(footprint.widthMm, topMm - bottomMm, footprint.depthMm),
+        size: sizeText(footprint.widthMm, topMm - bottomMm, ...(onlyFronts ? [] : [footprint.depthMm])),
         material: materialNames(db, fronts.map(({ materialId }) => materialId)),
         exact: {
           board: (subtotals?.board ?? 0) + (subtotals?.edgeband ?? 0),
@@ -241,6 +241,9 @@ function installationLines(
     case 'amount':
       return [addedLine({ ...line, costCents: installation.cents }, installation.cents, null)]
     case 'hours': {
+      if (installation.hundredths === 0) {
+        return []
+      }
       const exact = Math.floor((installation.hundredths * pricing.hourlyRateCents + 50) / 100)
       return [addedLine({ ...line, costCents: exact }, exact, pricing.roundingCents)]
     }
@@ -313,7 +316,7 @@ export function buildUpQuote(
   const supplied = new Set<NotIncluded>(quote.suppliedAppliances)
   const notIncluded: readonly NotIncluded[] = [
     ...drawnAppliances(scene).filter((kind) => !supplied.has(kind)),
-    ...(quote.installation.type === 'none' ? (['installation'] as const) : [])
+    ...(lines.every(({ kind }) => kind !== 'installation') ? (['installation'] as const) : [])
   ]
   return {
     status: 'ready',

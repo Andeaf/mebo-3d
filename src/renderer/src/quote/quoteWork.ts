@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import type { CompanySettings } from '@core/companySettings'
+import { dayOf } from '@core/customerQuote/days'
 import { quoteOutcome } from '@core/customerQuote/outcome'
 import type { ProjectQuote, QuoteVersion } from '@core/customerQuote/types'
-import { newVersion, quoteFileName } from '@core/customerQuote/versions'
+import { latestNumber, newVersion, quoteFileName } from '@core/customerQuote/versions'
 import type { PriceDatabase } from '@core/materials'
 import type { SceneDesign } from '@core/scene'
 import { useAppStore } from '@state/store'
@@ -15,6 +16,7 @@ import { saveInOrder, type FinishedPdf, type Made, type SaveOutcome } from './sa
 import { numberAndDate } from './stamp'
 
 interface Sources {
+  readonly day: string
   readonly scene: SceneDesign
   readonly quote: ProjectQuote
   readonly priceDb: PriceDatabase | null
@@ -40,12 +42,13 @@ export const useQuoteWork = create<QuoteWork>(() => ({ busy: false, preview: nul
 function sourcesNow(): Sources {
   const { scene, quote, priceDb } = useAppStore.getState()
   const { status, settings } = companySettings.getState()
-  return { scene, quote, priceDb, settings: status === 'ready' ? settings : null }
+  return { day: dayOf(new Date()), scene, quote, priceDb, settings: status === 'ready' ? settings : null }
 }
 
 function isCurrent(sources: Sources): boolean {
   const now = sourcesNow()
   return (
+    now.day === sources.day &&
     now.scene === sources.scene &&
     now.quote === sources.quote &&
     now.priceDb === sources.priceDb &&
@@ -127,12 +130,19 @@ function keepNumber({ version, sources }: MadeQuote): Promise<boolean> {
   const previous = sources.quote.versions.at(-1)
   return previous?.number === version.number
     ? Promise.resolve(true)
-    : companySettings.getState().change((settings) => ({ ...settings, lastQuoteNumber: version.number }))
+    : companySettings.getState().change((settings) => ({
+        ...settings,
+        lastQuoteNumber: latestNumber(settings.lastQuoteNumber, version.number)
+      }))
 }
 
 export function saveQuotePdf(saveProject: () => Promise<boolean>): Promise<void> {
   return whileBusy(async () => {
     const outcome = await saveInOrder<MadeQuote>({
+      settingsStored: () => {
+        const { saveError, change } = companySettings.getState()
+        return saveError === null ? Promise.resolve(true) : change((settings) => ({ ...settings }))
+      },
       projectHasFile: () => useAppStore.getState().project.path !== null,
       saveProject,
       make: () => {

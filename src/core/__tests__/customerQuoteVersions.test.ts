@@ -6,6 +6,7 @@ import { quoteOutcome } from '@core/customerQuote/outcome'
 import { createEmptyQuote, type CustomerAmounts, type ProjectQuote } from '@core/customerQuote/types'
 import {
   compareWithVersion,
+  latestNumber,
   newVersion,
   nextQuoteNumber,
   quoteFileName,
@@ -171,5 +172,52 @@ describe('numbers, days and file names', () => {
     expect(quoteFileName({ ...version, version: 2, concept: true }, words)).toBe(
       'Offerte 2026-014 - Testklant - versie 2 - CONCEPT'
     )
+  })
+})
+
+describe('quote numbers and file names at their limits', () => {
+  it.each(['X'.repeat(60), '9'.repeat(60)])('never suggest a number that the project file refuses', (last) => {
+    expect(nextQuoteNumber(last, 2026)).toBe('2026-001')
+  })
+
+  it.each([
+    ['2026-020', '2026-003', '2026-020'],
+    ['2026-020', '2026-021', '2026-021'],
+    ['2026-020', '2025-099', '2026-020'],
+    ['2026-020', '2027-001', '2027-001'],
+    ['2026-020', 'A-1', 'A-1'],
+    [null, '2026-003', '2026-003']
+  ])('remember after %s and %s the number %s', (last, used, kept) => {
+    expect(latestNumber(last, used)).toBe(kept)
+  })
+
+  it('shorten the customer name, never the version or CONCEPT', () => {
+    const name = quoteFileName(
+      { number: '2026-014', version: 2, concept: true, customer: { name: 'N'.repeat(200), address: '', email: '' } },
+      { quote: 'Offerte', version: 'versie', concept: 'CONCEPT' }
+    )
+    expect(name).toMatch(/^Offerte 2026-014 - N+ - versie 2 - CONCEPT$/)
+    expect(name.length).toBeLessThanOrEqual(120)
+  })
+})
+
+describe('what a quote may not promise', () => {
+  const outcome = (change: Partial<ProjectQuote>): ReturnType<typeof quoteOutcome> =>
+    quoteOutcome(kitchenScene(), QUOTE_PRICES, { ...kitchenQuote(), ...change }, FILLED_SETTINGS, TEST_NAMES)
+
+  it('lists the installation as not included while the hours are still zero', () => {
+    const { customer } = outcome({ installation: { type: 'hours', hundredths: 0 } })
+    expect(customer?.notIncluded).toContain('installation')
+    expect(customer?.lines.map(({ key }) => key)).not.toContain('installation')
+  })
+
+  it('cannot be made with an extra line without a description', () => {
+    const extras = [{ id: 'extra-1', description: ' ', cents: 500, withMarkup: false }]
+    expect(outcome({ extras }).block).toEqual({ kind: 'nameless-extra' })
+  })
+
+  it('gives a front without a cabinet no depth', () => {
+    const sizes = new Map(outcome({}).customer?.lines.map(({ name, size }) => [name, size]))
+    expect([...sizes.values()].filter((size) => size.split(' × ').length === 2)).toHaveLength(3)
   })
 })

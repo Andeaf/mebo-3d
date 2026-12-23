@@ -19,7 +19,7 @@ export function numberAndDate(
   }
   const date = quote.date ?? dayOf(now)
   return {
-    number: quote.number ?? nextQuoteNumber(settings?.lastQuoteNumber ?? null, Number(date.slice(0, 4))),
+    number: quote.number ?? lastVersion(quote)?.number ?? nextQuoteNumber(settings?.lastQuoteNumber ?? null, Number(date.slice(0, 4))),
     date
   }
 }

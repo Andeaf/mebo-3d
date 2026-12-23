@@ -338,6 +338,10 @@ export interface GateNotice {
   readonly nonce: number
 }
 
+export function isHistoryHidden(state: Pick<AppState, 'settingsOpen' | 'step' | 'priceTab'>): boolean {
+  return state.settingsOpen || (state.step === 'price' && state.priceTab === 'quote')
+}
+
 /** Unsaved changes exist exactly when the scene or the quote is not the saved reference. */
 export function isProjectDirty(
   state: Pick<AppState, 'scene' | 'savedScene' | 'quote' | 'savedQuote'>
@@ -844,7 +848,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   recordQuoteVersion: (version) => set((state) => quoteChange(state, withSavedVersion(state.quote, version))),
 
-  startQuoteVersion: () => set((state) => quoteChange(state, { ...state.quote, editing: true })),
+  startQuoteVersion: () => set((state) => quoteChange(state, { ...state.quote, editing: true, date: null })),
 
   clearQuote: () => set((state) => quoteChange(state, createEmptyQuote())),
 
@@ -1307,7 +1311,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   undo: () =>
     set((state) => {
-      if (state.gestureBase !== null || state.flowBusy) {
+      if (state.gestureBase !== null || state.flowBusy || isHistoryHidden(state)) {
         return {}
       }
       const step = undoHistory(state.history, state.scene)
@@ -1326,7 +1330,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   redo: () =>
     set((state) => {
-      if (state.gestureBase !== null || state.flowBusy) {
+      if (state.gestureBase !== null || state.flowBusy || isHistoryHidden(state)) {
         return {}
       }
       const step = redoHistory(state.history, state.scene)

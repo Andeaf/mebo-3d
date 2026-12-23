@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { canRedo, canUndo } from '@state/history'
-import { isProjectDirty, useAppStore } from '@state/store'
+import { isProjectDirty, isHistoryHidden, useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { materialRepository } from '../materialRepository'
 import { startUp } from './recovery'
@@ -26,7 +26,7 @@ export function ProjectBridge(): null {
   const recentProjects = useAppStore((state) => state.recentProjects)
   const language = useAppStore((state) => state.language)
   const customerView = useAppStore((state) => state.customerView)
-  const settingsOpen = useAppStore((state) => state.settingsOpen)
+  const historyHidden = useAppStore(isHistoryHidden)
   const canUndoNow = useAppStore((state) => canUndo(state.history))
   const canRedoNow = useAppStore((state) => canRedo(state.history))
 
@@ -64,11 +64,11 @@ export function ProjectBridge(): null {
         companySettings: t('menu.companySettings')
       },
       recent: recentProjects.map((entry) => ({ path: entry.path, name: entry.name })),
-      canUndo: canUndoNow && !settingsOpen,
-      canRedo: canRedoNow && !settingsOpen,
+      canUndo: canUndoNow && !historyHidden,
+      canRedo: canRedoNow && !historyHidden,
       customerView
     })
-  }, [language, recentProjects, canUndoNow, canRedoNow, customerView, settingsOpen, t])
+  }, [language, recentProjects, canUndoNow, canRedoNow, customerView, historyHidden, t])
 
   // Subscriptions read the latest commands through a ref, so a language
   // switch mid-session does not tear down and re-register the IPC listeners.

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { QuoteVersion } from '@core/customerQuote/types'
+import type { ProjectQuote, QuoteVersion } from '@core/customerQuote/types'
 import { useAppStore } from '@state/store'
 import { useT } from '../i18n'
 import { formatDate } from '../format'
@@ -56,6 +56,40 @@ function EarlierVersions({ versions }: { readonly versions: readonly QuoteVersio
   )
 }
 
+function CheckNotice({ quote }: { readonly quote: ProjectQuote }): ReactElement | null {
+  const t = useT()
+  const saved = quote.versions.at(-1)
+  const { installation, extras } = quote
+  const free = [
+    ...(installation.type === 'amount' && installation.cents === 0 ? [t('quote.installation')] : []),
+    ...extras
+      .filter(({ cents, description }) => cents === 0 && description !== '')
+      .map(({ description }) => description)
+  ]
+  const checks = [
+    ...(quote.customer.name.trim() === '' ? [t('quote.check.noName')] : []),
+    ...(free.length === 0 ? [] : [withValues(t('quote.check.free'), { names: free.join(', ') })])
+  ]
+  if (saved === undefined && checks.length === 0) {
+    return null
+  }
+  return (
+    <div className="quote-notice" role="status">
+      {saved !== undefined && (
+        <p>
+          {withValues(t('quote.check.version'), {
+            n: String(saved.version + 1),
+            clear: t('quote.clear')
+          })}
+        </p>
+      )}
+      {checks.map((check) => (
+        <p key={check}>{check}</p>
+      ))}
+    </div>
+  )
+}
+
 export function QuoteStage(): ReactElement {
   const t = useT()
   const preview = useQuoteWork((state) => state.preview)
@@ -66,7 +100,6 @@ export function QuoteStage(): ReactElement {
   const locked = quote.editing ? null : saved
   const amounts = locked ?? now
   const isConcept = locked === null ? concept : locked.concept
-  const nameless = quote.editing && quote.extras.some(({ description }) => description === '')
 
   if (preview !== null) {
     return (
@@ -80,15 +113,20 @@ export function QuoteStage(): ReactElement {
     <section className="quote-sheet" aria-label={t('quote.title')}>
       <ResultNotice />
       {locked !== null && <SavedNotice version={locked} />}
-      {outcome !== null && outcome.block !== null && <BlockNotice block={outcome.block} />}
+      {quote.editing && outcome !== null && outcome.block !== null && <BlockNotice block={outcome.block} />}
+      {customerView && quote.editing && quote.extras.some(({ description }) => description === '') && (
+        <p className="quote-notice">{t('quote.namelessExtra')}</p>
+      )}
+      {!customerView && quote.editing && outcome !== null && <CheckNotice quote={quote} />}
       {amounts !== null && <QuoteLines amounts={amounts} />}
       {amounts === null && customerView && <p className="note">{t('customerView.notAvailable')}</p>}
-      {!customerView && nameless && <p className="quote-notice">{t('quote.namelessExtra')}</p>}
       {isConcept &&
         (locked === null && outcome !== null && outcome.concept !== null ? (
           <ConceptNotice reasons={outcome.concept} />
         ) : (
-          <p className="quote-notice">{t('quote.conceptCustomer')}</p>
+          <p className="quote-notice">
+            {t(outcome !== null && outcome.buildUp !== null && outcome.concept === null ? 'quote.conceptReady' : 'quote.conceptCustomer')}
+          </p>
         ))}
       {!customerView && <EarlierVersions versions={locked === null ? quote.versions : quote.versions.slice(0, -1)} />}
     </section>

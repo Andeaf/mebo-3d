@@ -265,6 +265,7 @@ export const ro: Record<TranslationKey, string> = {
   'menu.reloadPrices': 'Reîncarcă prețurile',
 
   'project.untitled': 'Fără titlu',
+  'project.saveTitle': 'Salvează proiectul',
   'project.fileFilter': 'Proiect Mebo 3D',
   'project.unsavedTitle': 'Modificări nesalvate',
   'project.unsavedMessage': 'Proiectul are modificări care nu au fost salvate. Vrei să le salvezi?',

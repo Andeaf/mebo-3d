@@ -179,7 +179,8 @@ function sizeHtml(size: string): string {
     .join(' + ')
 }
 
-function linesHtml({ lines, presentation }: Quote, { columns, sizeNote }: QuoteWords): string {
+function linesHtml({ lines, presentation }: Quote, { columns, sizeNote, sizeNotePlinth }: QuoteWords): string {
+  const notes = [sizeNote, ...(lines.some(({ key }) => key === 'plinth') ? [sizeNotePlinth] : [])]
   const priced = presentation === 'per-line'
   const amount = (content: string): string => (priced ? content : '')
   const rows = lines.map(
@@ -193,7 +194,7 @@ function linesHtml({ lines, presentation }: Quote, { columns, sizeNote }: QuoteW
   )}</tr></thead><tbody>
 ${rows.join('\n')}
 </tbody></table>
-<p class="small">${escapeHtml(sizeNote)}</p>`
+<p class="small">${escapeHtml(notes.join(' '))}</p>`
 }
 
 function totalsHtml({ exclCents, btwBasisPoints, btwCents, inclCents }: Quote, words: QuoteWords): string {

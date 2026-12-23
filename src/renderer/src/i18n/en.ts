@@ -266,6 +266,7 @@ export const en: Record<TranslationKey, string> = {
   'menu.reloadPrices': 'Reload prices',
 
   'project.untitled': 'Untitled',
+  'project.saveTitle': 'Save project',
   'project.fileFilter': 'Mebo 3D project',
   'project.unsavedTitle': 'Unsaved changes',
   'project.unsavedMessage': 'The project has changes that have not been saved. Do you want to save them?',

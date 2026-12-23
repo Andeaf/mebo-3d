@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { copyApp, poll } from '../harness.mjs'
 import { amountsIn, leaksIn, numberFrom, pageContent } from '../leaks.mjs'
 import { pdfPages } from '../pdfText.mjs'
+import { button, startWith } from '../pieces.mjs'
 import { pricesMenu } from '../settings.mjs'
-import { expectTitle, goToStep, openMore, openPriceTab, sleep, STEPS, total } from '../world.mjs'
+import { addPanelPiece, expectTitle, goToStep, openMore, openPriceTab, sleep, STEPS, total } from '../world.mjs'
 
 const fixture = (name) => fileURLToPath(new URL(`../fixtures/${name}.mebo`, import.meta.url))
 const PRICES = fileURLToPath(new URL('../../src/core/__tests__/fixtures/quotePrices.json', import.meta.url))
@@ -156,6 +157,42 @@ export async function customerSeesNoCost(world) {
   await goToStep(session, 'price')
   await expectNoLeak(session, { ...rules, forbidden: [...rules.forbidden, 14.5] }, 'an unreadable price list')
   await session.shot('customer-view-no-prices')
+}
+
+export async function customerSeesNoCostInTheEditors(world) {
+  const { session } = await open(world, RATES.ordinary)
+  const { page } = session
+  const known = await rulesOf(session, RATES.ordinary)
+  const check = async (where) =>
+    expectNoLeak(session, { ...known, allowed: [...known.allowed, numberFrom(await total(session))] }, where)
+  await page.locator('.customer-switch').click()
+  await startWith(session, 'Kledingkast')
+  await check('the compartment editor')
+  await session.shot('customer-view-compartments')
+  await page.locator('.front-picture__part').first().click()
+  await check('a chosen compartment')
+  await button(session, 'Klaar').first().click()
+  await addPanelPiece(session)
+  for (const preset of ['Zijkant', 'Legplank']) {
+    await page.locator('.column').getByRole('button', { name: new RegExp(preset) }).first().click()
+  }
+  await check('the panel editor')
+  await session.shot('customer-view-panels')
+}
+
+export async function refusedProjectShowsNoAmount(world) {
+  const { session } = await open(world, RATES.ordinary)
+  const { page } = session
+  const broken = JSON.parse(readFileSync(fixture('quote-everything'), 'utf-8'))
+  broken.quote.extras[0].cents = 47319.5
+  writeFileSync(world.file('Kapot.mebo'), JSON.stringify(broken))
+  await page.locator('.customer-switch').click()
+  await session.answer('open', world.file('Kapot.mebo'))
+  await session.menu('CmdOrCtrl+O')
+  await page.getByText('Het projectbestand kan niet worden geopend of opgeslagen.').waitFor()
+  assert.doesNotMatch(await pageContent(page), /47319/)
+  await page.locator('.customer-switch').click()
+  await page.getByText('47319', { exact: false }).waitFor()
 }
 
 async function pdfWithoutCost(world, rates, name) {

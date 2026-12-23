@@ -66,7 +66,8 @@ export const quoteWords: QuoteWords = {
     material: 'Materiaal',
     amount: 'Bedrag'
   },
-  sizeNote: 'Kasten: breedte × hoogte × diepte. De hoogte is zonder plint.',
+  sizeNote: 'Kasten: breedte × hoogte × diepte.',
+  sizeNotePlinth: 'De hoogte is zonder plint.',
   exclBtw: 'Totaal excl. btw',
   btw: 'Btw {percent}%',
   inclBtw: 'Totaal incl. btw',

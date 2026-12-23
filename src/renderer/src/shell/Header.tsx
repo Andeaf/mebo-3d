@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { canRedo, canUndo } from '@state/history'
-import { useAppStore, type WorkflowStep } from '@state/store'
+import { isHistoryHidden, useAppStore, type WorkflowStep } from '@state/store'
 import { useT } from '../i18n'
 import { formatInternalEur } from '../internalMoney'
 import { LanguageSwitcher } from '../LanguageSwitcher'
@@ -39,8 +39,8 @@ function Steps({ onStep }: { readonly onStep: () => void }): ReactElement {
 
 function HistoryButtons(): ReactElement {
   const t = useT()
-  const canUndoNow = useAppStore((state) => canUndo(state.history) && !state.settingsOpen)
-  const canRedoNow = useAppStore((state) => canRedo(state.history) && !state.settingsOpen)
+  const canUndoNow = useAppStore((state) => canUndo(state.history) && !isHistoryHidden(state))
+  const canRedoNow = useAppStore((state) => canRedo(state.history) && !isHistoryHidden(state))
   const undo = useAppStore((state) => state.undo)
   const redo = useAppStore((state) => state.redo)
   return (

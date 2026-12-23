@@ -16,6 +16,7 @@ export type QuoteBlock =
   | { readonly kind: 'no-cabinets' }
   | { readonly kind: 'unknown-materials'; readonly materials: readonly UnknownMaterial[] }
   | { readonly kind: 'too-many-versions' }
+  | { readonly kind: 'nameless-extra' }
 
 export interface ConceptReasons {
   readonly pricesUnchecked: boolean
@@ -27,6 +28,13 @@ export interface QuoteOutcome {
   readonly customer: CustomerAmounts | null
   readonly block: QuoteBlock | null
   readonly concept: ConceptReasons | null
+}
+
+function blockOf({ versions, extras }: ProjectQuote): QuoteBlock | null {
+  if (versions.length >= QUOTE_LIMITS.versions) {
+    return { kind: 'too-many-versions' }
+  }
+  return extras.some(({ description }) => description.trim() === '') ? { kind: 'nameless-extra' } : null
 }
 
 const blocked = (block: QuoteBlock): QuoteOutcome => ({ buildUp: null, customer: null, block, concept: null })
@@ -61,7 +69,7 @@ export function quoteOutcome(
   return {
     buildUp,
     customer: customerQuoteOf(buildUp, quote.presentation),
-    block: quote.versions.length >= QUOTE_LIMITS.versions ? { kind: 'too-many-versions' } : null,
+    block: blockOf(quote),
     concept: pricesUnchecked || exampleMaterials.length > 0 ? { pricesUnchecked, exampleMaterials } : null
   }
 }

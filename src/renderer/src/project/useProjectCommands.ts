@@ -77,9 +77,11 @@ function buildCommands(t: Translate): ProjectCommands {
   }
 
   const saveAs = async (): Promise<boolean> => {
-    const { project } = store.getState()
+    const { project, quote } = store.getState()
+    const customer = quote.customer.name.replace(/[\\/:*?"<>|\s]+/g, ' ').slice(0, 60).replace(/^[. ]+|[. ]+$/g, '')
     const path = await api.showSaveProjectDialog({
-      suggestedName: project.name ?? t('project.untitled'),
+      title: t('project.saveTitle'),
+      suggestedName: project.name ?? (customer === '' ? t('project.untitled') : customer),
       currentDir: project.path === null ? null : dirname(project.path),
       filterName: t('project.fileFilter')
     })

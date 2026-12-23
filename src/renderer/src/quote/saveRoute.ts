@@ -16,6 +16,7 @@ export type Made<P extends FinishedPdf> = { readonly status: 'made'; readonly pd
 export type SaveOutcome =
   | { readonly status: 'saved'; readonly fileName: string; readonly numberKept: boolean }
   | { readonly status: 'no-file' }
+  | { readonly status: 'settings-not-saved' }
   | { readonly status: 'cancelled' }
   | {
       readonly status: 'write-failed'
@@ -27,6 +28,7 @@ export type SaveOutcome =
   | MadeFailure
 
 export interface SaveSteps<P extends FinishedPdf> {
+  readonly settingsStored: () => Promise<boolean>
   readonly projectHasFile: () => boolean
   readonly saveProject: () => Promise<boolean>
   readonly make: () => Promise<Made<P>>
@@ -54,6 +56,9 @@ async function written<P extends FinishedPdf>(steps: SaveSteps<P>, pdf: P): Prom
 }
 
 export async function saveInOrder<P extends FinishedPdf>(steps: SaveSteps<P>): Promise<SaveOutcome> {
+  if (!(await succeeded(steps.settingsStored))) {
+    return { status: 'settings-not-saved' }
+  }
   if (!steps.projectHasFile() && !(await succeeded(steps.saveProject))) {
     return { status: 'no-file' }
   }

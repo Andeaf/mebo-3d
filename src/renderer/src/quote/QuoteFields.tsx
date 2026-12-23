@@ -145,6 +145,7 @@ function InstallationFields({ installation }: { readonly installation: Installat
           unit={t('quote.hoursUnit')}
           decimals="when-needed"
           value={installation.hundredths}
+          max={QUOTE_LIMITS.hundredths}
           onChange={(hundredths) => edit(() => ({ installation: { type: 'hours', hundredths } }))}
         />
       )}
@@ -155,6 +156,7 @@ function InstallationFields({ installation }: { readonly installation: Installat
           unit="€"
           decimals="always"
           value={installation.cents}
+          max={QUOTE_LIMITS.cents}
           onChange={(cents) => edit(() => ({ installation: { type: 'amount', cents } }))}
         />
       )}
@@ -188,6 +190,7 @@ function ExtraFields({ line, number, onRemove }: ExtraFieldsProps): ReactElement
         unit="€"
         decimals="always"
         value={line.cents}
+        max={QUOTE_LIMITS.cents}
         onChange={(cents) => change({ cents })}
       />
       <div className="quote-extra__foot">
@@ -290,6 +293,7 @@ function SuppliedFields({ quote }: { readonly quote: ProjectQuote }): ReactEleme
           {t(tick.labelKey)}
         </label>
       ))}
+      <p className="note">{t('quote.weSupplyHint')}</p>
     </div>
   )
 }

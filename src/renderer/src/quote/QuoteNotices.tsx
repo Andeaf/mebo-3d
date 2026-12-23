@@ -34,6 +34,8 @@ function blockText(t: Translate, block: QuoteBlock): string {
           )
           .join(', ')
       })
+    case 'nameless-extra':
+      return t('quote.namelessExtra')
     case 'too-many-versions':
       return t('quote.block.tooManyVersions')
   }
@@ -57,7 +59,7 @@ export function ConceptNotice({ reasons }: { readonly reasons: ConceptReasons })
     <div className="quote-notice" role="status">
       <p className="quote-notice__title">{t('quote.concept')}</p>
       {reasons.exampleMaterials.length > 0 && (
-        <p>{withValues(t('quote.conceptMaterials'), { names: reasons.exampleMaterials.join(', ') })}</p>
+        <p>{withValues(t('quote.conceptMaterials'), { names: reasons.exampleMaterials.join('; ') })}</p>
       )}
       {reasons.pricesUnchecked && (
         <>
@@ -79,6 +81,8 @@ function resultText(t: Translate, result: QuoteResult): string {
       return t('quote.result.noFile')
     case 'cancelled':
       return t('quote.result.cancelled')
+    case 'settings-not-saved':
+      return t('settings.saveError')
     case 'blocked':
       return t('quote.result.blocked')
     case 'changed':

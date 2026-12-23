@@ -278,3 +278,8 @@
   max-width: 860px;
   margin-inline: 0;
 }
+
+.quote-entry__full {
+  grid-column: 2;
+  font-size: 13px;
+}

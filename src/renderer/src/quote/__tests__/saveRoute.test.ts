@@ -18,6 +18,7 @@ function pdf(): FinishedPdf {
 function route(changes: Partial<SaveSteps<FinishedPdf>> = {}): { readonly steps: SaveSteps<FinishedPdf>; readonly log: string[] } {
   const log: string[] = []
   const steps: SaveSteps<FinishedPdf> = {
+    settingsStored: async () => true,
     projectHasFile: () => true,
     saveProject: async () => true,
     make: async () => ({ status: 'made', pdf: pdf() }),
@@ -33,6 +34,7 @@ function route(changes: Partial<SaveSteps<FinishedPdf>> = {}): { readonly steps:
   return {
     log,
     steps: {
+      settingsStored: steps.settingsStored,
       projectHasFile: steps.projectHasFile,
       saveProject: noted('project', steps.saveProject),
       make: noted('make', steps.make),
@@ -46,6 +48,14 @@ function route(changes: Partial<SaveSteps<FinishedPdf>> = {}): { readonly steps:
 const fails = async (): Promise<never> => {
   throw new Error('stuk')
 }
+
+describe('settings that were not stored', () => {
+  it.each([async () => false, fails])('stop the quote before anything is written', async (settingsStored) => {
+    const { steps, log } = route({ settingsStored })
+    expect(await saveInOrder(steps)).toEqual({ status: 'settings-not-saved' })
+    expect(log).toEqual([])
+  })
+})
 
 describe('saving a quote', () => {
   it('writes the PDF first, then the version, the number and the project', async () => {

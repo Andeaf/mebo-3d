@@ -406,9 +406,10 @@ function registerIpc(): void {
 
   ipcMain.handle(
     'project:save-dialog',
-    async (event, { suggestedName, currentDir, filterName }: SaveDialogOptions): Promise<string | null> => {
+    async (event, { suggestedName, currentDir, filterName, title }: SaveDialogOptions): Promise<string | null> => {
       const window = windowOf(event)
       const options = {
+        title,
         defaultPath: join(currentDir ?? documentsDir(), `${suggestedName}.${PROJECT_EXTENSION}`),
         filters: [{ name: filterName, extensions: [PROJECT_EXTENSION] }]
       }

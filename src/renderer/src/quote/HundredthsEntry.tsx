@@ -8,13 +8,14 @@ interface HundredthsEntryProps {
   readonly unit: string
   readonly decimals: 'always' | 'when-needed'
   readonly value: number
+  readonly max: number
   readonly onChange: (hundredths: number) => void
 }
 
-export function HundredthsEntry({ id, label, unit, decimals, value, onChange }: HundredthsEntryProps): ReactElement {
+export function HundredthsEntry({ id, label, unit, decimals, value, max, onChange }: HundredthsEntryProps): ReactElement {
   const { inputProps } = useDraft(hundredthsAsText(value, decimals), (text) => {
     const typed = hundredthsFromText(text)
-    if (typed !== null && typed !== value) {
+    if (typed !== null && typed <= max && typed !== value) {
       onChange(typed)
     }
   })

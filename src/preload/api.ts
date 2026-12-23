@@ -56,6 +56,7 @@ export interface SaveDialogOptions {
   readonly currentDir: string | null
   /** Translated name of the `.mebo` filter. */
   readonly filterName: string
+  readonly title: string
 }
 
 export interface ExportRequest {

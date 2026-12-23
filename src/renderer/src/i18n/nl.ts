@@ -269,6 +269,7 @@ export const nl = {
   'menu.reloadPrices': 'Prijzen herladen',
 
   'project.untitled': 'Naamloos',
+  'project.saveTitle': 'Project opslaan',
   'project.fileFilter': 'Mebo 3D-project',
   'project.unsavedTitle': 'Niet-opgeslagen wijzigingen',
   'project.unsavedMessage': 'Het project bevat wijzigingen die nog niet zijn opgeslagen. Wil je ze opslaan?',

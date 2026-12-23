@@ -30,6 +30,7 @@ export interface QuoteWords {
     readonly amount: string
   }
   readonly sizeNote: string
+  readonly sizeNotePlinth: string
   readonly exclBtw: string
   readonly btw: string
   readonly inclBtw: string

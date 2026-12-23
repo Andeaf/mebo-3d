@@ -26,6 +26,31 @@ const VERSION: QuoteVersion = {
 
 beforeEach(() => useAppStore.setState(useAppStore.getInitialState(), true))
 
+describe('undo on the quote tab', () => {
+  it('leaves the design alone, because the design is not in view there', () => {
+    state().addCabinet('base-cabinet')
+    const { scene } = state()
+    state().setStep('price')
+    state().undo()
+    expect(state().scene).toBe(scene)
+    state().setPriceTab('build-up')
+    state().undo()
+    expect(state().scene.cabinets).toHaveLength(0)
+    state().setPriceTab('quote')
+    state().redo()
+    expect(state().scene.cabinets).toHaveLength(0)
+  })
+})
+
+describe('a new version', () => {
+  it('starts with the date of today, not with a typed date of the last version', () => {
+    state().updateQuote({ customer, date: '2026-01-05' })
+    state().recordQuoteVersion(VERSION)
+    state().startQuoteVersion()
+    expect(state().quote).toMatchObject({ date: null, editing: true })
+  })
+})
+
 describe('the quote in the store', () => {
   it('makes the project unsaved, and clean again when the old value is typed back', () => {
     state().updateQuote({ customer })
