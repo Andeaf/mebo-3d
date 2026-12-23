@@ -9,7 +9,7 @@ interface DimensionFieldProps {
   readonly value: number
   readonly min: number
   readonly max: number
-  /** Slider step in mm (the numeric input always takes whole mm); 10 for the sizes of a custom piece. */
+  /** Slider step in mm; 10 for the sizes of a custom piece. */
   readonly step?: number
   readonly slider?: boolean
   readonly onChange: (value: number) => void
@@ -51,7 +51,7 @@ export function DimensionField({
         <label className="field__label" htmlFor={id}>
           {t(labelKey)}
         </label>
-        <NumberInput id={id} value={value} min={min} max={max} onCommit={onChange} />
+        <NumberInput id={id} name={t(labelKey)} value={value} min={min} max={max} onCommit={onChange} />
       </div>
       {slider && (
         <input

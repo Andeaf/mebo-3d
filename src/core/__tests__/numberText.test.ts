@@ -89,21 +89,26 @@ describe('parseNumberText', () => {
 })
 
 describe('stepNumber', () => {
-  it('moves by one within the limits', () => {
-    expect(stepNumber(600, 1, 300, 1200)).toBe(601)
-    expect(stepNumber(600, -1, 300, 1200)).toBe(599)
-    expect(stepNumber(0, -1, -2000, 2000)).toBe(-1)
+  it('moves by the given step within the limits', () => {
+    expect(stepNumber(600, 1, 10, 300, 1200)).toBe(610)
+    expect(stepNumber(600, -1, 10, 300, 1200)).toBe(590)
+    expect(stepNumber(600, 1, 1, 300, 1200)).toBe(601)
+    expect(stepNumber(600, -1, 1, 300, 1200)).toBe(599)
+    expect(stepNumber(0, -1, 10, -2000, 2000)).toBe(-10)
   })
 
   it('stops at the limits and returns to them from outside', () => {
-    expect(stepNumber(1200, 1, 300, 1200)).toBe(1200)
-    expect(stepNumber(300, -1, 300, 1200)).toBe(300)
-    expect(stepNumber(5, 1, 300, 1200)).toBe(300)
-    expect(stepNumber(9999, -1, 300, 1200)).toBe(1200)
+    expect(stepNumber(1195, 1, 10, 300, 1200)).toBe(1200)
+    expect(stepNumber(1200, 1, 10, 300, 1200)).toBe(1200)
+    expect(stepNumber(300, -1, 10, 300, 1200)).toBe(300)
+    expect(stepNumber(5, 1, 10, 300, 1200)).toBe(300)
+    expect(stepNumber(9999, -1, 10, 300, 1200)).toBe(1200)
   })
 
-  it('steps a fraction to the next whole number', () => {
-    expect(stepNumber(600.5, 1, 300, 1200)).toBe(601)
-    expect(stepNumber(600.5, -1, 300, 1200)).toBe(600)
+  it('keeps the fraction and does not go to round tens', () => {
+    expect(stepNumber(1234.5, 1, 10, 300, 4000)).toBe(1244.5)
+    expect(stepNumber(1234.5, -1, 1, 300, 4000)).toBe(1233.5)
+    expect(stepNumber(542.7, 1, 10, 100, 4000)).toBe(552.7)
+    expect(stepNumber(64.1, 1, 10, 0, 4000)).toBe(74.1)
   })
 })

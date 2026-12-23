@@ -244,6 +244,67 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+.field__number--bare {
+  padding-right: 8px;
+}
+
+.field__number-wrap--arrows .field__number {
+  width: 112px;
+  padding-right: 54px;
+}
+
+.field__number-wrap--arrows .field__number--bare {
+  width: 76px;
+  padding-right: 30px;
+}
+
+.field__number-wrap--arrows .field__unit {
+  right: 29px;
+}
+
+.field__arrows {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: flex;
+  flex-direction: column;
+  width: 25px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 7px 7px 0;
+  overflow: hidden;
+}
+
+.field__arrows .field__arrow {
+  display: grid;
+  flex: 1;
+  width: 24px;
+  min-height: 20px;
+  padding: 0;
+  place-items: center;
+  background: var(--bg);
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.field__arrows .field__arrow + .field__arrow {
+  border-top: 1px solid var(--line);
+}
+
+.field__arrows .field__arrow:hover:not([aria-disabled='true']) {
+  background: var(--soft);
+}
+
+.field__arrows .field__arrow:active:not([aria-disabled='true']) {
+  background: var(--line);
+}
+
+.field__arrows .field__arrow[aria-disabled='true'] {
+  background: var(--bg);
+  color: #b9b9b3;
+  cursor: default;
+}
+
 .field__unit {
   position: absolute;
   top: 0;
@@ -1111,8 +1172,6 @@ p {
 
 .hardware-row .field__number {
   flex-shrink: 0;
-  width: 60px;
-  padding-right: 8px;
 }
 
 .hardware-row:has(.hardware-row__length) {

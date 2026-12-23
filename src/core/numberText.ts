@@ -33,7 +33,15 @@ export function parseNumberText(text: string): number | null {
   return negative && value !== 0 ? -value : value
 }
 
-export function stepNumber(value: number, direction: 1 | -1, min: number, max: number): number {
-  const next = direction === 1 ? Math.floor(value) + 1 : Math.ceil(value) - 1
+export type StepDirection = 1 | -1
+
+export function stepNumber(
+  value: number,
+  direction: StepDirection,
+  step: number,
+  min: number,
+  max: number
+): number {
+  const next = Math.round((value + direction * step) * 1000) / 1000
   return Math.min(max, Math.max(min, next))
 }

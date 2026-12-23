@@ -65,6 +65,7 @@ function PieceFields({ spec }: { readonly spec: CompartmentPieceSpec }): ReactEl
             </label>
             <NumberInput
               id={`compartment-${field}`}
+              name={t(label)}
               value={spec[field]}
               min={COMPARTMENT_PIECE_LIMITS[field].min}
               max={COMPARTMENT_PIECE_LIMITS[field].max}

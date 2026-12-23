@@ -254,11 +254,15 @@
   color: #1d4fc4;
 }
 
+.size-tag--typing {
+  z-index: 3;
+}
+
 .size-tag .field__number {
-  width: 70px;
-  min-height: 34px;
-  padding: 0 8px;
-  text-align: center;
+  display: block;
+  width: 88px;
+  min-height: 44px;
+  padding-left: 6px;
 }
 
 .drawing {

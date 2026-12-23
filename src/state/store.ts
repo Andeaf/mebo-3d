@@ -639,12 +639,16 @@ function startOfWork(
   return { step, view: '3d', frontWall: 'back', doorsOpen: false, widthEditId: null, startersOpen: false }
 }
 
+function designBefore(state: Pick<AppState, 'scene' | 'gestureBase'>, placed: PlacedCabinet): CabinetDesign {
+  return (findPlacedCabinet(state.gestureBase ?? state.scene, placed.id) ?? placed).design
+}
+
 function designChange(
   state: AppState,
   selected: PlacedCabinet,
   design: CabinetDesign,
   coalesceKey: string | undefined,
-  shown: CabinetDesign = selected.design
+  shown: CabinetDesign = designBefore(state, selected)
 ): Partial<AppState> {
   const clamped = clampDesign(design)
   const problem = problemOf(clamped)
@@ -735,7 +739,7 @@ function widthChange(
   const base = rowBefore(state, current.id)
   const selected = findPlacedCabinet(base, current.id) ?? current
   const design = designResizedToWidth(selected.design, Math.round(widthMm))
-  const change = designChange({ ...state, scene: base }, selected, design, coalesceKey, state.gestureBase === null ? current.design : selected.design)
+  const change = designChange({ ...state, scene: base }, selected, design, coalesceKey, designBefore(state, current))
   if (change.scene === undefined && change.gateNotice !== undefined) {
     const found = wallOfferFor(state, current.id, designFootprintSize(clampDesign(design)).widthMm)
     return found === null

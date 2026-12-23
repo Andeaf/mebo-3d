@@ -72,7 +72,8 @@ export function HardwareFields({ titleKey = 'hardware.title', hardware, onChange
               ))}
             </select>
             <NumberInput
-              ariaLabel={t('hardware.quantity')}
+              name={t('hardware.quantity')}
+              step={1}
               value={item.quantity}
               min={min}
               max={max}

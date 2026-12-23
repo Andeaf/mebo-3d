@@ -120,6 +120,7 @@ function StandingFields({ spec }: { readonly spec: CompartmentPieceSpec }): Reac
         </label>
         <NumberInput
           id="compartment-mountingHeightMm"
+          name={t('compartment.hanging')}
           value={spec.mountingHeightMm}
           min={Math.max(1, min)}
           max={max}

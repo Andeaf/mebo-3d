@@ -10,13 +10,13 @@ interface DraftInputProps {
 
 interface Draft {
   readonly inputProps: DraftInputProps
-  readonly replaceText: (element: HTMLInputElement, text: string) => void
+  readonly isPending: boolean
+  readonly take: () => string | null
 }
 
 export function useDraft(shown: string, onCommit: (text: string) => void): Draft {
   const [draft, setDraft] = useState<string | null>(null)
   const textRef = useRef<string | null>(null)
-  const replacedRef = useRef(false)
   const typedRef = useRef(false)
   const fieldRef = useRef<PendingField | null>(null)
   const commitRef = useRef(onCommit)
@@ -24,17 +24,23 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
 
   const drop = (): void => {
     textRef.current = null
-    replacedRef.current = false
     releasePendingField(fieldRef.current)
     fieldRef.current = null
     setDraft(null)
   }
 
-  const commit = (): void => {
+  const take = (): string | null => {
     typedRef.current = false
     const text = textRef.current
     if (text !== null) {
       drop()
+    }
+    return text
+  }
+
+  const commit = (): void => {
+    const text = take()
+    if (text !== null) {
       commitRef.current(text)
     }
   }
@@ -46,13 +52,8 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
     }
     textRef.current = text
     setDraft(text)
-    fieldRef.current ??= { element, commit }
+    fieldRef.current ??= { element: element.closest('.field__number-wrap') ?? element, commit }
     holdPendingField(fieldRef.current)
-  }
-
-  const replaceText = (element: HTMLInputElement, text: string): void => {
-    setText(element, text)
-    replacedRef.current = textRef.current !== null
   }
 
   useEffect(
@@ -79,17 +80,12 @@ export function useDraft(shown: string, onCommit: (text: string) => void): Draft
         } else if (event.key === 'Escape') {
           drop()
           event.currentTarget.blur()
-        } else if (replacedRef.current && (event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) {
-          event.preventDefault()
-          event.stopPropagation()
-          if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
-            drop()
-          }
         } else if (typedRef.current && (event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) {
           event.stopPropagation()
         }
       }
     },
-    replaceText
+    isPending: draft !== null,
+    take
   }
 }

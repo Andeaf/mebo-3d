@@ -75,6 +75,8 @@ function WidthControl({
       </button>
       <NumberInput
         id="dim-params.width"
+        name={t('params.width')}
+        arrows={false}
         inputRef={inputRef}
         value={widthMm}
         min={min}

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import { endHold } from './hold'
 
 export interface PendingField {
-  readonly element: HTMLElement
+  readonly element: Element
   readonly commit: () => void
 }
 
@@ -9,7 +10,7 @@ let pending: PendingField | null = null
 const listeners = new Set<() => void>()
 
 function onPointerDown(event: PointerEvent): void {
-  if (pending !== null && event.target !== pending.element) {
+  if (pending !== null && !(event.target instanceof Node && pending.element.contains(event.target))) {
     pending.commit()
   }
 }
@@ -39,6 +40,7 @@ export function releasePendingField(field: PendingField | null): void {
 }
 
 export function commitPendingField(): void {
+  endHold()
   pending?.commit()
 }
 

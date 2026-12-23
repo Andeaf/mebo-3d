@@ -45,7 +45,7 @@ export function SizeTag({
   const label = filled(t('compartment.size'), { what, mm: shownMm(t, value) })
   const unlock = filled(t('compartment.unlock'), { what })
   return (
-    <div className="size-tag" style={{ left: x, top: y }} data-size={id}>
+    <div className={typing ? 'size-tag size-tag--typing' : 'size-tag'} style={{ left: x, top: y }} data-size={id}>
       {typing ? (
         <span
           onKeyDownCapture={(event) => {
@@ -69,7 +69,7 @@ export function SizeTag({
             value={value}
             min={min}
             max={max}
-            ariaLabel={what}
+            name={what}
             showUnit={false}
             onCommit={onCommit}
           />
