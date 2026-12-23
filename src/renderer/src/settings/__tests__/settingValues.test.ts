@@ -24,10 +24,10 @@ describe('a typed percentage or amount', () => {
     ['237.25', 23725],
     ['100', 10000],
     ['1.000', 100000],
-    ['1000,01', 100000],
-    ['5000', 100000],
+    ['1000,01', 4000],
+    ['5000', 4000],
     ['0', 0],
-    ['-5', 0],
+    ['-5', 4000],
     ['1,0050', 101],
     ['0,004', 0],
     [' 12,5 ', 1250],
@@ -43,14 +43,14 @@ describe('a typed percentage or amount', () => {
     ['hourlyRateCents', '1,25', 0, 125],
     ['preparationFeeCents', '1.250,50', 0, 125050],
     ['roundingCents', '', 1000, 1000],
-    ['roundingCents', '0', 1000, 1],
+    ['roundingCents', '0', 1000, 1000],
     ['btwBasisPoints', '', 2100, 2100],
     ['btwBasisPoints', '9', 2100, 900],
-    ['btwBasisPoints', '101', 2100, 10000],
+    ['btwBasisPoints', '101', 2100, 2100],
     ['validDays', '', 30, 30],
     ['validDays', 'abc', 30, 30],
     ['validDays', '14', 30, 14],
-    ['validDays', '1000', 30, 365]
+    ['validDays', '1000', 30, 30]
   ])('reads %s %j', (field, text, current, expected) => {
     expect(typedSetting(field, text, current)).toBe(expected)
   })

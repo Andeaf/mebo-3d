@@ -14,6 +14,9 @@ window.addEventListener(
       return
     }
     event.stopImmediatePropagation()
+    if (command === 'undo' || command === 'redo') {
+      event.preventDefault()
+    }
     if (command === 'escape') {
       closeScreen()
     }

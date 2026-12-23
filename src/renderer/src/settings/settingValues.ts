@@ -43,7 +43,7 @@ export function typedSetting(field: PricingField, text: string, current: number 
   }
   const { min, max } = PRICING_LIMITS[field]
   const units = Math.round(Number((typed * UNITS_PER_ONE[field]).toPrecision(12)))
-  return Math.min(max, Math.max(min, units))
+  return units < min || units > max ? current : units
 }
 
 export function withPricing(pricing: PricingSettings, field: PricingField, text: string): PricingSettings {

@@ -26,6 +26,7 @@ export function ProjectBridge(): null {
   const recentProjects = useAppStore((state) => state.recentProjects)
   const language = useAppStore((state) => state.language)
   const customerView = useAppStore((state) => state.customerView)
+  const settingsOpen = useAppStore((state) => state.settingsOpen)
   const canUndoNow = useAppStore((state) => canUndo(state.history))
   const canRedoNow = useAppStore((state) => canRedo(state.history))
 
@@ -63,11 +64,11 @@ export function ProjectBridge(): null {
         companySettings: t('menu.companySettings')
       },
       recent: recentProjects.map((entry) => ({ path: entry.path, name: entry.name })),
-      canUndo: canUndoNow,
-      canRedo: canRedoNow,
+      canUndo: canUndoNow && !settingsOpen,
+      canRedo: canRedoNow && !settingsOpen,
       customerView
     })
-  }, [language, recentProjects, canUndoNow, canRedoNow, customerView, t])
+  }, [language, recentProjects, canUndoNow, canRedoNow, customerView, settingsOpen, t])
 
   // Subscriptions read the latest commands through a ref, so a language
   // switch mid-session does not tear down and re-register the IPC listeners.
@@ -99,7 +100,9 @@ export function ProjectBridge(): null {
         // the priceDb selectors; the history and the dirty flag are untouched.
         void useAppStore.getState().loadMaterials(materialRepository)
       } else if (action === 'company-settings') {
-        useAppStore.getState().setSettingsOpen(true)
+        if (document.querySelector('dialog[open]') === null) {
+          useAppStore.getState().setSettingsOpen(true)
+        }
       } else {
         run(() => current.openRecent(action.openRecent))
       }
